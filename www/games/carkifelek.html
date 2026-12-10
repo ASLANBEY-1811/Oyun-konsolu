@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Çarkıfelek</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#3b1f6b;--bg2:#120827;--panel:#4b2a86;--panel2:#5a339e}
+#app{justify-content:flex-start}
+.info{display:flex;gap:8px;width:100%;max-width:520px;flex:none;margin-bottom:8px}
+.info .sbox{flex:1;min-width:0;padding:6px 8px}
+.info .sbox b{font-size:19px}
+#cat{font-weight:900;color:var(--accent);letter-spacing:2px;font-size:14px;text-align:center;margin:2px 0 6px;flex:none}
+#board{display:flex;flex-direction:column;align-items:center;gap:5px;background:linear-gradient(180deg,#1d5e3a,#103a24);border:4px solid #e3b341;border-radius:16px;padding:10px 8px;width:100%;max-width:520px;flex:none;box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 20px rgba(0,0,0,.3)}
+.brow{display:flex;gap:4px;justify-content:center;flex-wrap:nowrap}
+.word{display:flex;gap:3px}
+.t{width:var(--tw);height:calc(var(--tw)*1.25);border-radius:5px;background:linear-gradient(180deg,#2fa35f,#1f7d47);display:grid;place-items:center;font-weight:900;font-size:calc(var(--tw)*.68);color:#1b2140;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.t.on{background:#fff;animation:flip .35s}
+.t.typed{background:#ffe27a}
+.t.hit{background:#7cf3ff}
+@keyframes flip{0%{transform:rotateY(90deg)}100%{transform:none}}
+.sp{width:calc(var(--tw)*.6)}
+#wheelBox{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%;margin:6px 0}
+#wheel{max-width:100%;max-height:100%}
+#pointer{position:absolute;top:calc(50% - var(--wr) - 4px);left:50%;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid #fff;filter:drop-shadow(0 3px 2px rgba(0,0,0,.5));z-index:2}
+#spinBtn{position:absolute;width:var(--hub);height:var(--hub);border-radius:50%;border:4px solid #e3b341;background:radial-gradient(circle at 35% 30%,#fff1a8,#ffb937 60%,#c98611);font-weight:900;font-size:15px;color:#3a2000;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.5);font-family:inherit}
+#spinBtn:disabled{filter:grayscale(.8) brightness(.8)}
+#msg{min-height:24px;text-align:center;font-weight:800;font-size:15px;flex:none;margin-bottom:6px}
+.kb{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;width:100%;max-width:520px;flex:none}
+.k{border:none;border-radius:8px;padding:9px 0;font-size:16px;font-weight:900;background:#fff;color:#2b1d5c;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.3);font-family:inherit}
+.k.v{background:#ffd6f0;color:#8a1d5c}
+.k:disabled{opacity:.22}
+.k.used{background:#555;color:#999;opacity:.35}
+.actions{display:flex;gap:8px;width:100%;max-width:520px;margin-top:8px;flex:none}
+.actions .btn{margin:0;padding:12px 6px;font-size:16px}
+.hearts{letter-spacing:2px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>Çarkıfelek</h1>
+    <div style="width:46px"></div>
+  </div>
+  <div class="info">
+    <div class="sbox"><span>TUR</span><b id="round">1/5</b></div>
+    <div class="sbox"><span>BU TUR</span><b id="rMoney">0</b></div>
+    <div class="sbox best"><span>KASA</span><b id="bank">0</b></div>
+    <div class="sbox"><span>HAK</span><b class="hearts" id="hearts">❤❤❤</b></div>
+  </div>
+  <div id="cat"></div>
+  <div id="board"></div>
+  <div id="wheelBox"><div id="pointer"></div><canvas id="wheel"></canvas><button id="spinBtn">ÇEVİR</button></div>
+  <div id="msg">Çarkı çevir!</div>
+  <div class="kb" id="kb"></div>
+  <div class="actions"><button class="btn sec" id="solveBtn">💡 Çöz</button><button class="btn sec" id="cancelBtn" style="display:none">⌫ Sil</button><button class="btn" id="okBtn" style="display:none">Onayla</button></div>
+</div>
+<div class="overlay show" id="start"><div class="card">
+  <h2>🎡 Çarkıfelek</h2>
+  <div class="sub" style="text-align:left;line-height:1.6">• Çarkı çevir, gelen tutar için bir <b>ünsüz harf</b> seç.<br>• Harf kaç kez geçiyorsa o kadar kazanırsın.<br>• <b>Sesli harf</b> 250'ye satın alınır.<br>• <b>İFLAS</b> bu turdaki paranı sıfırlar, <b>PAS</b> ve yanlış harf hak götürür.<br>• Bildiğin an <b>Çöz</b>'e bas, ifadeyi tamamla, kasaya +1000 bonus!</div>
+  <div class="sub" id="bestTxt"></div>
+  <button class="btn" id="goBtn">▶ BAŞLA</button>
+</div></div>
+<div class="overlay" id="roundOver"><div class="card">
+  <h2 id="roTitle"></h2>
+  <div class="sub" id="roPhrase" style="font-weight:900;color:#fff;font-size:18px"></div>
+  <div class="big" id="roMoney"></div>
+  <div class="sub" id="roSub"></div>
+  <button class="btn" id="roNext">Sonraki Tur ▶</button>
+</div></div>
+<div class="overlay" id="gameOver"><div class="card">
+  <h2>Oyun Bitti 🎉</h2>
+  <div id="goRec" class="newrec" style="display:none">🏆 YENİ REKOR! 🏆</div>
+  <div class="big" id="goBank">0</div>
+  <div class="sub" id="goSub"></div>
+  <button class="btn" id="goAgain">↻ Yeni Oyun</button>
+  <button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script src="cark-ifadeler.js"></script>
+<script>
+{
+const ID = "cark", $ = id => document.getElementById(id), D = window.CARK_IFADELER;
+const VOWELS = "AEIİOÖUÜ", LETTERS = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ", VOWEL_COST = 250, ROUNDS = 5;
+const SEG = [500,"İFLAS",300,800,200,"PAS",600,1000,400,250,700,"İFLAS",350,1500,450,900];
+const SEGC = ["#e53935","#111","#fb8c00","#fdd835","#43a047","#eee","#00acc1","#8e24aa","#1e88e5","#d81b60","#7cb342","#111","#f4511e","#ffb300","#5e35b1","#00897b"];
+let phrase, cat, revealed, used, roundMoney, bank, round, hearts, phase, landed, spinning = false, angle = 0, typed, best = OK.best(ID), recent = OK.load(ID+"_recent", []);
+const cv = $("wheel"), g = cv.getContext("2d");
+let R = 120;
+// ---------- Çark ----------
+function sizeWheel(){
+  const box = $("wheelBox").getBoundingClientRect();
+  const s = Math.max(150, Math.min(box.width, box.height, 360));
+  const d = devicePixelRatio||1; cv.width = cv.height = s*d; cv.style.width = cv.style.height = s+"px"; g.setTransform(d,0,0,d,0,0);
+  R = s/2; document.documentElement.style.setProperty("--wr", (R)+"px"); document.documentElement.style.setProperty("--hub", (R*0.42)+"px");
+  drawWheel();
+}
+function drawWheel(){
+  const n = SEG.length, a = Math.PI*2/n;
+  g.clearRect(0,0,R*2,R*2);
+  g.save(); g.translate(R,R);
+  g.fillStyle = "#e3b341"; g.beginPath(); g.arc(0,0,R-1,0,7); g.fill();
+  g.rotate(angle);
+  for(let i=0;i<n;i++){
+    g.beginPath(); g.moveTo(0,0); g.arc(0,0,R-7,i*a,(i+1)*a); g.closePath(); g.fillStyle = SEGC[i]; g.fill();
+    g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 1.5; g.stroke();
+    g.save(); g.rotate(i*a + a/2); g.textAlign = "right"; g.textBaseline = "middle";
+    const lab = String(SEG[i]); g.fillStyle = (SEGC[i]==="#eee"||SEGC[i]==="#fdd835") ? "#222" : "#fff";
+    g.font = `900 ${Math.max(10, R*(lab.length>4?0.095:0.12))}px system-ui,sans-serif`;
+    g.fillText(lab, R-16, 1); g.restore();
+  }
+  for(let i=0;i<n;i++){ const x = Math.cos(i*a)*(R-4), y = Math.sin(i*a)*(R-4); g.fillStyle = "#fff8d0"; g.beginPath(); g.arc(x,y,2.5,0,7); g.fill(); }
+  g.restore();
+}
+function segmentAtPointer(){
+  const n = SEG.length, a = Math.PI*2/n;
+  let t = (-Math.PI/2 - angle) % (Math.PI*2); if(t<0) t += Math.PI*2;
+  return Math.floor(t/a);
+}
+function spin(){
+  if(spinning || phase!=="spin") return;
+  OK.ctx(); spinning = true; $("spinBtn").disabled = true; setMsg("Çark dönüyor…");
+  const start = angle, total = Math.PI*2*(4+Math.random()*2) + Math.random()*Math.PI*2, dur = 3800 + Math.random()*800, t0 = performance.now();
+  let lastSeg = segmentAtPointer();
+  const step = now => {
+    const p = Math.min(1, (now-t0)/dur), e = 1 - Math.pow(1-p, 4);
+    angle = start + total*e; drawWheel();
+    const s = segmentAtPointer(); if(s!==lastSeg){ lastSeg = s; OK.tone(1400,0.02,"square",0.04); }
+    if(p<1) requestAnimationFrame(step); else { spinning = false; land(SEG[s]); }
+  };
+  requestAnimationFrame(step);
+}
+function land(v){
+  if(v==="İFLAS"){ roundMoney = 0; loseHeart("💥 İFLAS! Bu turdaki paran sıfırlandı."); OK.sfx.over(); OK.vib([60,40,60]); }
+  else if(v==="PAS"){ loseHeart("😶 PAS! Bir hakkın gitti."); OK.sfx.bad(); }
+  else { landed = v; phase = "guess"; setMsg(`🎯 ${v} geldi! Bir ünsüz harf seç.`); OK.sfx.good(); }
+  update();
+}
+// ---------- Tahta ----------
+function buildBoard(){
+  const words = phrase.split(" "), maxRow = 12, rows = [[]]; let len = 0;
+  words.forEach(w=>{ const L = [...w].length; if(len && len + 1 + L > maxRow){ rows.push([]); len = 0; } rows[rows.length-1].push(w); len += (len?1:0) + L; });
+  const longest = Math.max(...rows.map(r=>r.reduce((a,w)=>a+[...w].length,0) + (r.length-1)*0.6));
+  const W = Math.min(innerWidth-40, 500), tw = Math.max(16, Math.min(34, Math.floor((W - longest*3)/longest)));
+  document.documentElement.style.setProperty("--tw", tw+"px");
+  let k = 0;
+  $("board").innerHTML = rows.map(r=>`<div class="brow">${r.map(w=>`<div class="word">${[...w].map(ch=>`<div class="t" data-k="${k++}" data-c="${ch}"></div>`).join("")}</div>`).join('<div class="sp"></div>')}</div>`).join("");
+}
+function tiles(){ return [...document.querySelectorAll("#board .t")]; }
+function renderBoard(anim){
+  tiles().forEach(t=>{ const c = t.dataset.c; if(revealed.has(c) && !t.classList.contains("on")){ t.textContent = c; t.classList.add("on"); } });
+}
+function setMsg(m){ $("msg").textContent = m; }
+function update(){
+  $("round").textContent = `${round}/${ROUNDS}`; $("rMoney").textContent = roundMoney; $("bank").textContent = bank;
+  $("hearts").textContent = "❤".repeat(hearts) + "♡".repeat(Math.max(0,3-hearts));
+  const consLeft = [...new Set([...phrase.replace(/ /g,"")])].some(c=>!VOWELS.includes(c) && !revealed.has(c));
+  document.querySelectorAll("#kb .k").forEach(b=>{
+    const c = b.dataset.c, v = VOWELS.includes(c);
+    b.classList.toggle("used", used.has(c));
+    if(phase==="solve") b.disabled = false;
+    else if(phase==="guess") b.disabled = v || used.has(c);
+    else if(phase==="spin") b.disabled = !v || used.has(c) || (consLeft && roundMoney < VOWEL_COST);
+    else b.disabled = true;
+  });
+  $("spinBtn").disabled = phase!=="spin" || spinning || !consLeft;
+  $("solveBtn").style.display = phase==="solve" ? "none" : "flex";
+  $("solveBtn").disabled = phase!=="spin" && phase!=="guess";
+  $("cancelBtn").style.display = $("okBtn").style.display = phase==="solve" ? "flex" : "none";
+  if(phase==="spin" && !consLeft && !spinning) setMsg("Ünsüz kalmadı: sesli harfler ücretsiz ya da Çöz!");
+}
+function loseHeart(m){
+  hearts--; setMsg(m); phase = "spin";
+  if(hearts<=0){ phase = "off"; setTimeout(()=>endRound(false), 900); }
+}
+// ---------- Harf seçimi ----------
+function pickLetter(c){
+  OK.ctx();
+  if(phase==="solve") return typeLetter(c);
+  const v = VOWELS.includes(c);
+  if(used.has(c)) return;
+  const consLeft = [...new Set([...phrase.replace(/ /g,"")])].some(x=>!VOWELS.includes(x) && !revealed.has(x));
+  if(phase==="spin" && v){ if(consLeft){ if(roundMoney<VOWEL_COST) return; roundMoney -= VOWEL_COST; } }
+  else if(phase!=="guess" || v) return;
+  used.add(c);
+  const n = [...phrase].filter(x=>x===c).length;
+  if(n){
+    revealed.add(c);
+    if(!v) roundMoney += landed*n;
+    tiles().filter(t=>t.dataset.c===c).forEach((t,i)=>setTimeout(()=>{ t.textContent = c; t.classList.add("on"); OK.tone(900,0.05,"triangle",0.1); }, i*180));
+    setMsg(v ? `"${c}" harfinden ${n} tane var.` : `✅ "${c}" harfinden ${n} tane! +${landed*n}`);
+    OK.vib(12);
+    phase = "spin";
+    if(tiles().every(t=>revealed.has(t.dataset.c))) { phase = "off"; setTimeout(()=>endRound(true), 900); }
+  } else {
+    OK.sfx.bad(); phase = "spin";
+    if(v) setMsg(`"${c}" harfi yok.`); else loseHeart(`❌ "${c}" harfi yok, bir hak gitti.`);
+  }
+  update();
+}
+// ---------- Çözme ----------
+function blanks(){ return tiles().filter(t=>!revealed.has(t.dataset.c)); }
+function startSolve(){ if(phase!=="spin" && phase!=="guess") return; phase = "solve"; typed = []; setMsg("Boşlukları sırayla doldur, sonra Onayla."); highlightTyped(); update(); }
+function typeLetter(c){ const b = blanks(); if(typed.length>=b.length) return; typed.push(c); OK.tone(700,0.03,"triangle",0.06); highlightTyped(); }
+function highlightTyped(){ blanks().forEach((t,i)=>{ t.classList.toggle("typed", i<typed.length); t.textContent = i<typed.length ? typed[i] : ""; t.classList.toggle("hit", i===typed.length); }); }
+function cancelSolve(){ blanks().forEach(t=>{ t.textContent=""; t.classList.remove("typed","hit"); }); phase = "spin"; setMsg("Çarkı çevir!"); update(); }
+function confirmSolve(){
+  const b = blanks(); if(typed.length<b.length){ setMsg("Tüm boşlukları doldurmalısın."); return; }
+  const ok = b.every((t,i)=>t.dataset.c===typed[i]);
+  b.forEach(t=>t.classList.remove("typed","hit"));
+  if(ok){ phase = "off"; [...new Set([...phrase.replace(/ /g,"")])].forEach(c=>revealed.add(c)); tiles().forEach((t,i)=>setTimeout(()=>{ t.textContent=t.dataset.c; t.classList.add("on"); }, i*40)); setTimeout(()=>endRound(true), 1000); }
+  else { b.forEach(t=>t.textContent=""); OK.sfx.bad(); OK.vib([40,40,40]); loseHeart("❌ Çözüm yanlış, bir hak gitti."); update(); }
+}
+// ---------- Tur akışı ----------
+function newPhrase(){
+  const cats = Object.keys(D); let c, p, tries = 0;
+  do { c = cats[(Math.random()*cats.length)|0]; const list = D[c]; p = list[(Math.random()*list.length)|0]; } while(recent.includes(p) && tries++<50);
+  recent.push(p); if(recent.length>150) recent.shift(); OK.save(ID+"_recent", recent);
+  return [c, p];
+}
+function startRound(){
+  [cat, phrase] = newPhrase(); revealed = new Set(); used = new Set(); roundMoney = 0; hearts = 3; phase = "spin"; typed = [];
+  $("cat").textContent = "KATEGORİ: " + cat; buildBoard(); renderBoard(); setMsg("Çarkı çevir!"); update();
+}
+function endRound(win){
+  phase = "off";
+  const gain = win ? roundMoney + 1000 : 0; bank += gain;
+  $("roTitle").textContent = win ? "🎉 Bildin!" : "😕 Tur kaybedildi";
+  $("roPhrase").textContent = phrase; $("roMoney").textContent = win ? "+"+gain : "0";
+  $("roSub").textContent = win ? `${roundMoney} kazanç + 1000 bonus` : "Hakların bitti.";
+  $("roNext").textContent = round<ROUNDS ? "Sonraki Tur ▶" : "Sonucu Gör";
+  win ? OK.sfx.win() : OK.sfx.over(); update(); OK.show("roundOver");
+}
+$("roNext").onclick = ()=>{ OK.hide("roundOver"); if(round<ROUNDS){ round++; startRound(); } else finish(); };
+function finish(){
+  const rec = bank > best; if(rec){ best = bank; OK.setBest(ID, best); }
+  $("goBank").textContent = bank; $("goRec").style.display = rec ? "block" : "none"; $("goSub").textContent = `En yüksek kasa: ${best}`;
+  OK.show("gameOver");
+}
+function newGame(){ round = 1; bank = 0; OK.hide("start"); OK.hide("gameOver"); startRound(); }
+// klavye
+$("kb").innerHTML = [...LETTERS].map(c=>`<button class="k${VOWELS.includes(c)?" v":""}" data-c="${c}">${c}</button>`).join("");
+$("kb").addEventListener("click", e=>{ const b = e.target.closest(".k"); if(b && !b.disabled) pickLetter(b.dataset.c); });
+addEventListener("keydown", e=>{ const c = e.key.toLocaleUpperCase("tr"); if(LETTERS.includes(c) && c.length===1){ const b = document.querySelector(`.k[data-c="${c}"]`); if(b && !b.disabled) pickLetter(c); } if(e.key==="Backspace" && phase==="solve"){ typed.pop(); highlightTyped(); } if(e.key==="Enter" && phase==="solve") confirmSolve(); if(e.key===" " ) spin(); });
+$("spinBtn").onclick = spin;
+$("solveBtn").onclick = startSolve;
+$("cancelBtn").onclick = ()=>{ if(typed.length){ typed.pop(); highlightTyped(); } else cancelSolve(); };
+$("okBtn").onclick = confirmSolve;
+$("goBtn").onclick = ()=>{ OK.ctx(); OK.sfx.click(); newGame(); };
+$("goAgain").onclick = newGame;
+$("bestTxt").textContent = best ? `En yüksek kasa: ${best}` : "";
+addEventListener("resize", ()=>{ sizeWheel(); if(phrase){ buildBoard(); tiles().forEach(t=>{ if(revealed.has(t.dataset.c)){ t.textContent=t.dataset.c; t.classList.add("on"); } }); } });
+requestAnimationFrame(sizeWheel);
+}
+</script>
+</body>
+</html>

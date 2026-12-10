@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Blok Düşür</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#16213e;--bg2:#05070f;--panel:#1f2b50;--panel2:#273566}
+.wrap{display:flex;gap:10px;align-items:flex-start;justify-content:center;flex:1;min-height:0;width:100%}
+#cv{border-radius:10px;box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 0 3px rgba(255,255,255,.08);touch-action:none}
+.side{display:flex;flex-direction:column;gap:8px;width:84px}
+.mini{background:var(--panel);border-radius:12px;padding:6px;text-align:center;font-size:11px;font-weight:800;color:var(--muted);letter-spacing:1px}
+.mini canvas{display:block;margin:4px auto 0}
+.mini b{display:block;font-size:20px;color:#fff;letter-spacing:0}
+.ctrl{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:100%;max-width:460px;margin-top:10px;flex:none}
+.ctrl button{border:none;border-radius:14px;padding:14px 0;font-size:22px;background:var(--panel2);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.35);font-family:inherit;font-weight:900}
+.ctrl button:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>Blok Düşür</h1>
+    <button class="iconbtn" id="pauseBtn" aria-label="Duraklat"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="#fff"/></svg></button>
+  </div>
+  <div class="wrap">
+    <div class="side"><div class="mini">SAKLA<canvas id="hold" width="72" height="54"></canvas></div><div class="mini">SKOR<b id="score">0</b></div><div class="mini">SATIR<b id="lines">0</b></div><div class="mini">SEVİYE<b id="lvl">1</b></div></div>
+    <canvas id="cv"></canvas>
+    <div class="side"><div class="mini">SIRADAKİ<canvas id="next" width="72" height="170"></canvas></div><div class="mini">EN İYİ<b id="best">0</b></div></div>
+  </div>
+  <div class="ctrl"><button id="bL" aria-label="Sol">◀</button><button id="bRot" aria-label="Döndür">⟳</button><button id="bR" aria-label="Sağ">▶</button><button id="bD" aria-label="Hızlı in">⤓</button><button id="bH" aria-label="Sakla">⇄</button></div>
+  <div class="hint">Tahtada: sürükle = kaydır, dokun = döndür, aşağı fırlat = bırak</div>
+</div>
+<div class="overlay show" id="start"><div class="card">
+  <h2>🧱 Blok Düşür</h2>
+  <div class="sub">Satırları tamamla, patlat! Seviye arttıkça bloklar hızlanır.</div>
+  <button class="btn" id="goBtn">▶ BAŞLA</button>
+  <button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<div class="overlay" id="over"><div class="card">
+  <h2 id="oTitle">Oyun Bitti</h2>
+  <div id="oRec" class="newrec" style="display:none">🎉 YENİ REKOR! 🎉</div>
+  <div class="big" id="oScore">0</div><div class="sub" id="oSub"></div>
+  <button class="btn" id="oAgain">↻ Tekrar</button>
+  <button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const ID = "tetris", W = 10, H = 20, $ = id => document.getElementById(id);
+const cv = $("cv"), g = cv.getContext("2d"), hc = $("hold").getContext("2d"), nc = $("next").getContext("2d");
+const P = {
+  I:{c:"#29d3f0", s:[[0,1],[1,1],[2,1],[3,1]]}, O:{c:"#ffd93b", s:[[1,0],[2,0],[1,1],[2,1]]}, T:{c:"#b65cff", s:[[1,0],[0,1],[1,1],[2,1]]},
+  S:{c:"#5bd85b", s:[[1,0],[2,0],[0,1],[1,1]]}, Z:{c:"#ff5d5d", s:[[0,0],[1,0],[1,1],[2,1]]}, J:{c:"#4d7dff", s:[[0,0],[0,1],[1,1],[2,1]]}, L:{c:"#ffa53b", s:[[2,0],[0,1],[1,1],[2,1]]}
+};
+let cs, board, cur, bag = [], queue = [], hold = null, canHold, score, lines, level, dropT, running = false, paused = false, last = 0, lockT = 0, clearing = null, best = OK.best(ID), startBest;
+$("best").textContent = best;
+function layout(){
+  const avH = innerHeight - 290, avW = Math.min(innerWidth, 520) - 2*94 - 20;
+  cs = Math.max(14, Math.floor(Math.min(avH/H, avW/W)));
+  const d = devicePixelRatio||1; cv.width = W*cs*d; cv.height = H*cs*d; cv.style.width = W*cs+"px"; cv.style.height = H*cs+"px"; g.setTransform(d,0,0,d,0,0);
+}
+function nextFromBag(){ if(!bag.length){ bag = Object.keys(P); for(let i=bag.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [bag[i],bag[j]]=[bag[j],bag[i]]; } } return bag.pop(); }
+function spawn(type){
+  type = type || queue.shift(); while(queue.length<3) queue.push(nextFromBag());
+  cur = {t:type, cells:P[type].s.map(a=>a.slice()), x:3, y: type==="I" ? -1 : 0};
+  canHoldReset(); drawSide();
+  if(collide(cur.cells, cur.x, cur.y)) gameOver();
+}
+let holdUsed = false; function canHoldReset(){ holdUsed = false; }
+function collide(cells, x, y){ return cells.some(([cx,cy])=>{ const X=x+cx, Y=y+cy; return X<0||X>=W||Y>=H||(Y>=0&&board[Y][X]); }); }
+function rotate(dir){
+  if(cur.t==="O") return;
+  const size = cur.t==="I" ? 4 : 3;
+  const rot = cur.cells.map(([x,y])=> dir>0 ? [size-1-y, x] : [y, size-1-x]);
+  for(const k of [0,-1,1,-2,2]) if(!collide(rot, cur.x+k, cur.y)){ cur.cells = rot; cur.x += k; lockT = 0; OK.tone(600,0.03,"triangle",0.05); return; }
+  if(!collide(rot, cur.x, cur.y-1)){ cur.cells = rot; cur.y--; }
+}
+function move(dx){ if(!collide(cur.cells, cur.x+dx, cur.y)){ cur.x += dx; lockT = 0; OK.tone(300,0.02,"triangle",0.04); } }
+function softDrop(){ if(!collide(cur.cells, cur.x, cur.y+1)){ cur.y++; score += 1; return true; } return false; }
+function hardDrop(){ let n = 0; while(!collide(cur.cells, cur.x, cur.y+1)){ cur.y++; n++; } score += n*2; lock(); OK.vib(15); }
+function ghostY(){ let y = cur.y; while(!collide(cur.cells, cur.x, y+1)) y++; return y; }
+function doHold(){
+  if(holdUsed) return; holdUsed = true; OK.sfx.click();
+  const t = cur.t; if(hold){ const h = hold; hold = t; spawn(h); } else { hold = t; spawn(); }
+  holdUsed = true; drawSide();
+}
+function lock(){
+  cur.cells.forEach(([cx,cy])=>{ const Y = cur.y+cy; if(Y>=0) board[Y][cur.x+cx] = P[cur.t].c; });
+  if(cur.cells.some(([,cy])=>cur.y+cy<0)) return gameOver();
+  OK.tone(160,0.08,"sine",0.18,0,90);
+  const full = []; for(let y=0;y<H;y++) if(board[y].every(Boolean)) full.push(y);
+  if(full.length){
+    clearing = {rows:full, t:0};
+    const pts = [0,100,300,500,800][full.length]*level; score += pts; lines += full.length;
+    OK.tone(500+full.length*150,0.18,"triangle",0.14); if(full.length===4){ OK.sfx.win(); } OK.vib(full.length>1?[20,30,20]:20);
+    level = 1 + (lines/10|0);
+    cur = null;
+  } else spawn();
+  hud();
+}
+function finishClear(){
+  clearing.rows.forEach(y=>{ board.splice(y,1); board.unshift(Array(W).fill(null)); });
+  clearing = null; spawn();
+}
+function hud(){ $("score").textContent = score; $("lines").textContent = lines; $("lvl").textContent = level; }
+function speed(){ return Math.max(60, 800 * Math.pow(0.85, level-1)); }
+function block(ctx, x, y, s, c, alpha){
+  ctx.globalAlpha = alpha||1; ctx.fillStyle = c; ctx.fillRect(x+1, y+1, s-2, s-2);
+  ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(x+1, y+1, s-2, s*0.18);
+  ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(x+1, y+s*0.8, s-2, s*0.2-1); ctx.globalAlpha = 1;
+}
+function draw(){
+  g.fillStyle = "#0b1022"; g.fillRect(0,0,W*cs,H*cs);
+  g.strokeStyle = "rgba(255,255,255,.04)"; g.lineWidth = 1;
+  for(let x=1;x<W;x++){ g.beginPath(); g.moveTo(x*cs+.5,0); g.lineTo(x*cs+.5,H*cs); g.stroke(); }
+  for(let y=1;y<H;y++){ g.beginPath(); g.moveTo(0,y*cs+.5); g.lineTo(W*cs,y*cs+.5); g.stroke(); }
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(board[y][x]){
+    if(clearing && clearing.rows.includes(y)){ const p = clearing.t/250; block(g, x*cs, y*cs, cs, p%0.2<0.1?"#fff":board[y][x], 1-p*0.8); }
+    else block(g, x*cs, y*cs, cs, board[y][x]);
+  }
+  if(cur){
+    const gy = ghostY(); cur.cells.forEach(([cx,cy])=>{ if(gy+cy>=0){ g.strokeStyle = P[cur.t].c; g.globalAlpha = .55; g.lineWidth = 2; g.strokeRect((cur.x+cx)*cs+2,(gy+cy)*cs+2,cs-4,cs-4); g.globalAlpha = 1; } });
+    cur.cells.forEach(([cx,cy])=>{ if(cur.y+cy>=0) block(g, (cur.x+cx)*cs, (cur.y+cy)*cs, cs, P[cur.t].c); });
+  }
+}
+function miniPiece(ctx, t, ox, oy, s){
+  const cells = P[t].s, minx = Math.min(...cells.map(c=>c[0])), maxx = Math.max(...cells.map(c=>c[0])), miny = Math.min(...cells.map(c=>c[1])), maxy = Math.max(...cells.map(c=>c[1]));
+  const w = (maxx-minx+1)*s, h = (maxy-miny+1)*s;
+  cells.forEach(([x,y])=>block(ctx, ox - w/2 + (x-minx)*s, oy - h/2 + (y-miny)*s, s, P[t].c));
+}
+function drawSide(){
+  hc.clearRect(0,0,72,54); if(hold){ hc.globalAlpha = holdUsed ? .4 : 1; miniPiece(hc, hold, 36, 27, 14); hc.globalAlpha = 1; }
+  nc.clearRect(0,0,72,170); queue.slice(0,3).forEach((t,i)=>miniPiece(nc, t, 36, 28+i*56, 14));
+}
+function loop(t){
+  const dt = Math.min(100, t-last); last = t;
+  if(running && !paused){
+    if(clearing){ clearing.t += dt; if(clearing.t>=250) finishClear(); }
+    else if(cur){
+      dropT += dt;
+      if(dropT >= speed()){ dropT = 0; if(!collide(cur.cells, cur.x, cur.y+1)) cur.y++; }
+      if(collide(cur.cells, cur.x, cur.y+1)){ lockT += dt; if(lockT>500){ lockT = 0; lock(); } } else lockT = 0;
+    }
+    hud();
+  }
+  draw(); requestAnimationFrame(loop);
+}
+function start(){
+  OK.ctx(); OK.hide("start"); OK.hide("over");
+  board = [...Array(H)].map(()=>Array(W).fill(null)); bag = []; queue = []; hold = null; score = 0; lines = 0; level = 1; dropT = 0; lockT = 0; clearing = null; startBest = best;
+  while(queue.length<3) queue.push(nextFromBag()); spawn(); running = true; paused = false; hud();
+}
+function gameOver(){
+  running = false; cur = null;
+  if(score>best){ best = score; OK.setBest(ID, best); $("best").textContent = best; }
+  $("oScore").textContent = score; $("oSub").textContent = `${lines} satır · Seviye ${level}`; $("oRec").style.display = score>startBest ? "block" : "none";
+  OK.sfx.over(); OK.vib([50,50,50]); setTimeout(()=>OK.show("over"), 400);
+}
+function act(fn){ if(!running || paused || !cur || clearing) return; fn(); }
+// butonlar (basılı tutunca tekrar)
+function holdRepeat(btn, fn){
+  let t1, t2; const stop = ()=>{ clearTimeout(t1); clearInterval(t2); };
+  btn.addEventListener("pointerdown", e=>{ e.preventDefault(); act(fn); t1 = setTimeout(()=>t2 = setInterval(()=>act(fn), 55), 170); });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>btn.addEventListener(ev, stop));
+}
+holdRepeat($("bL"), ()=>move(-1)); holdRepeat($("bR"), ()=>move(1));
+$("bRot").addEventListener("pointerdown", e=>{ e.preventDefault(); act(()=>rotate(1)); });
+$("bD").addEventListener("pointerdown", e=>{ e.preventDefault(); act(hardDrop); });
+$("bH").addEventListener("pointerdown", e=>{ e.preventDefault(); act(doHold); });
+// tahtada jest
+let gs = null;
+cv.addEventListener("pointerdown", e=>{ gs = {x:e.clientX, y:e.clientY, t:performance.now(), ax:e.clientX, moved:false}; });
+addEventListener("pointermove", e=>{
+  if(!gs) return; const dx = e.clientX - gs.ax;
+  if(Math.abs(dx) > cs*0.9){ act(()=>move(Math.sign(dx))); gs.ax = e.clientX; gs.moved = true; }
+  if(e.clientY - gs.y > cs*1.5 && !gs.moved){ act(softDrop); gs.y = e.clientY; gs.soft = true; }
+});
+addEventListener("pointerup", e=>{
+  if(!gs) return; const dy = e.clientY - gs.y, dt = performance.now()-gs.t;
+  if(!gs.moved && !gs.soft && Math.abs(e.clientX-gs.x)<10 && Math.abs(dy)<10) act(()=>rotate(1));
+  else if(dy > 60 && dt < 250) act(hardDrop);
+  gs = null;
+});
+addEventListener("keydown", e=>{
+  const k = e.key;
+  if(k==="ArrowLeft") act(()=>move(-1)); else if(k==="ArrowRight") act(()=>move(1));
+  else if(k==="ArrowUp"||k==="x") act(()=>rotate(1)); else if(k==="z") act(()=>rotate(-1));
+  else if(k==="ArrowDown") act(softDrop); else if(k===" "){ e.preventDefault(); act(hardDrop); } else if(k==="c"||k==="Shift") act(doHold);
+  else if(k==="p") togglePause();
+});
+function togglePause(){ if(!running) return; paused = !paused; paused ? OK.show("start") : OK.hide("start"); $("goBtn").textContent = paused ? "▶ DEVAM" : "▶ BAŞLA"; }
+$("goBtn").onclick = ()=>{ if(paused){ togglePause(); } else start(); };
+$("oAgain").onclick = start;
+$("pauseBtn").onclick = togglePause;
+$("backBtn").onclick = ()=>{ if(running && !paused) togglePause(); else OK.goCatalog(); };
+window.onBack = ()=>{ $("backBtn").onclick(); return true; };
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden && running && !paused) togglePause(); });
+addEventListener("resize", layout);
+board = [...Array(H)].map(()=>Array(W).fill(null)); layout(); requestAnimationFrame(t=>{ last=t; loop(t); });
+}
+</script>
+</body>
+</html>

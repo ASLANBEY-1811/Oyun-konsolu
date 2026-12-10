@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Renk Sıralama</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#123c5a;--bg2:#06121e;--panel:#1b4f73;--panel2:#22628d}
+#tubes{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:var(--gap);flex:1;width:100%;max-width:560px;padding:10px 0}
+.tube{width:var(--tw);height:calc(var(--tw)*3.4);border:3px solid rgba(255,255,255,.75);border-top:none;border-radius:0 0 calc(var(--tw)*.5) calc(var(--tw)*.5);position:relative;overflow:hidden;cursor:pointer;transition:transform .18s;background:rgba(255,255,255,.06);display:flex;flex-direction:column-reverse;padding:3px 3px calc(var(--tw)*.12)}
+.tube::before{content:"";position:absolute;top:0;left:-4px;right:-4px;height:6px;background:rgba(255,255,255,.8);border-radius:4px}
+.tube.up{transform:translateY(-22px)}
+.tube.done{border-color:#7cf08a;box-shadow:0 0 14px rgba(124,240,138,.6)}
+.tube.done::after{content:"✓";position:absolute;top:8px;left:0;right:0;text-align:center;font-weight:900;color:#7cf08a}
+.seg{height:calc((100% - var(--tw)*.12) / 4);border-radius:4px;transition:all .2s;flex:none}
+.seg:first-child{border-radius:4px 4px calc(var(--tw)*.4) calc(var(--tw)*.4)}
+.seg.in{animation:fillin .25s}
+@keyframes fillin{from{transform:scaleY(0);transform-origin:bottom}}
+.tools{display:flex;gap:10px;flex:none;margin-top:8px}
+.tools .btn{margin:0;width:auto;padding:12px 18px;font-size:16px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1 id="title">Bölüm 1</h1>
+    <button class="iconbtn" id="restartBtn" aria-label="Yeniden">↻</button>
+  </div>
+  <div class="hint" style="margin-top:0">Renkleri sırala: her tüpte tek renk kalsın. Üstteki renk, aynı rengin üstüne ya da boş tüpe dökülebilir.</div>
+  <div id="tubes"></div>
+  <div class="tools"><button class="btn sec" id="undoBtn">↶ Geri al (<span id="undoN">5</span>)</button><button class="btn sec" id="addBtn">＋ Tüp</button></div>
+</div>
+<div class="overlay" id="over"><div class="card">
+  <h2>🎉 Bölüm tamam!</h2>
+  <div class="big" id="oLvl">1</div>
+  <div class="sub" id="oSub"></div>
+  <button class="btn" id="oNext">Sonraki Bölüm ▶</button>
+  <button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const ID = "renk", CAP = 4, $ = id => document.getElementById(id), box = $("tubes");
+const COLS = ["#ff4b4b","#3d7bff","#3fd16b","#ffd23b","#b65cff","#ff8c1a","#38d6e8","#ff6fc4","#8a5a2b","#9aa4b2","#1f9e5a","#7a2fd6","#ffffff","#2b3a8f"];
+let level = OK.load(ID+"_level", 1), tubes, hist, undos, added, sel = -1, moves;
+function mulberry(a){ return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function colorsFor(l){ return Math.min(12, 3 + Math.floor((l-1)/3)); }
+const key = ts => ts.map(t=>t.join(",")).sort().join("|");
+function solvable(ts){
+  const seen = new Set(); let budget = 40000;
+  const rec = s => {
+    if(--budget<0) return true;
+    if(s.every(t=>!t.length || (t.length===CAP && t.every(x=>x===t[0])))) return true;
+    const k = key(s); if(seen.has(k)) return false; seen.add(k);
+    for(let i=0;i<s.length;i++){ const a = s[i]; if(!a.length) continue; const c = a[a.length-1];
+      if(a.length===CAP && a.every(x=>x===c)) continue;
+      let emptyTried = false;
+      for(let j=0;j<s.length;j++){ if(i===j) continue; const b = s[j];
+        if(b.length>=CAP) continue; if(b.length && b[b.length-1]!==c) continue;
+        if(!b.length){ if(emptyTried || a.every(x=>x===c)) continue; emptyTried = true; }
+        const n = pourCount(a,b); const s2 = s.map(t=>t.slice()); for(let q=0;q<n;q++) s2[j].push(s2[i].pop());
+        if(rec(s2)) return true; } }
+    return false;
+  };
+  return rec(ts.map(t=>t.slice()));
+}
+function pourCount(a,b){ const c = a[a.length-1]; let run = 0; for(let i=a.length-1;i>=0 && a[i]===c;i--) run++; return Math.min(run, CAP-b.length); }
+function gen(l){
+  const n = colorsFor(l);
+  for(let v=0; v<50; v++){
+    const rnd = mulberry(l*1000+v), units = [];
+    for(let c=0;c<n;c++) for(let k=0;k<CAP;k++) units.push(c);
+    for(let i=units.length-1;i>0;i--){ const j=(rnd()*(i+1))|0; [units[i],units[j]]=[units[j],units[i]]; }
+    const ts = []; for(let i=0;i<n;i++) ts.push(units.slice(i*CAP,(i+1)*CAP)); ts.push([],[]);
+    if(ts.some(t=>t.length===CAP && t.every(x=>x===t[0]))) continue;
+    if(solvable(ts)) return ts;
+  }
+  return null;
+}
+function layout(){
+  const n = tubes.length, perRow = n<=7 ? n : Math.ceil(n/2), rows = Math.ceil(n/perRow);
+  const W = Math.min(innerWidth-24, 560), H = innerHeight - 260;
+  const gap = perRow>6 ? 10 : 16;
+  const tw = Math.floor(Math.min((W - (perRow-1)*gap - 2)/perRow - 6, (H/rows - 40)/3.4, 64));
+  document.documentElement.style.setProperty("--tw", tw+"px"); document.documentElement.style.setProperty("--gap", gap+"px");
+}
+function render(newSeg){
+  box.innerHTML = tubes.map((t,i)=>{
+    const done = t.length===CAP && t.every(x=>x===t[0]);
+    return `<div class="tube${i===sel?" up":""}${done?" done":""}" data-i="${i}">${t.map((c,k)=>`<div class="seg${newSeg && newSeg.i===i && k>=newSeg.from?" in":""}" style="background:linear-gradient(90deg,${COLS[c]}cc,${COLS[c]},${COLS[c]}cc)"></div>`).join("")}</div>`;
+  }).join("");
+  $("undoN").textContent = undos; $("addBtn").disabled = added; $("addBtn").style.opacity = added ? .4 : 1;
+}
+function start(){
+  sel = -1; hist = []; undos = 5; added = false; moves = 0;
+  tubes = gen(level) || gen(level+7777);
+  $("title").textContent = "Bölüm " + level; layout(); render();
+}
+box.addEventListener("click", e=>{
+  const t = e.target.closest(".tube"); if(!t) return; OK.ctx(); const i = +t.dataset.i;
+  if(sel<0){ if(!tubes[i].length) return; sel = i; OK.tone(500,0.04,"triangle",0.08); render(); return; }
+  if(sel===i){ sel = -1; render(); return; }
+  const a = tubes[sel], b = tubes[i];
+  if(b.length>=CAP || (b.length && b[b.length-1]!==a[a.length-1])){ OK.sfx.bad(); sel = tubes[i].length ? i : -1; render(); return; }
+  hist.push(tubes.map(x=>x.slice()));
+  const n = pourCount(a,b), from = b.length; for(let k=0;k<n;k++) b.push(a.pop());
+  moves++; sel = -1; OK.tone(300,0.15,"sine",0.12,0,700); OK.vib(10);
+  render({i, from});
+  if(b.length===CAP && b.every(x=>x===b[0])) { OK.sfx.good(); }
+  if(tubes.every(t=>!t.length || (t.length===CAP && t.every(x=>x===t[0])))) setTimeout(win, 500);
+});
+function win(){
+  const mx = Math.max(OK.load(ID+"_max",1), level+1); OK.save(ID+"_max", mx); OK.setBest(ID, mx-1);
+  $("oLvl").textContent = "Bölüm "+level; $("oSub").textContent = `${moves} hamlede çözdün`; OK.sfx.win(); OK.show("over");
+}
+$("oNext").onclick = ()=>{ OK.hide("over"); level++; OK.save(ID+"_level", level); start(); };
+$("undoBtn").onclick = ()=>{ if(!hist.length || !undos) return OK.sfx.bad(); tubes = hist.pop(); undos--; sel = -1; OK.sfx.click(); render(); };
+$("addBtn").onclick = ()=>{ if(added) return; added = true; tubes.push([]); OK.sfx.click(); layout(); render(); };
+$("restartBtn").onclick = ()=>{ OK.sfx.click(); start(); };
+addEventListener("resize", ()=>{ layout(); render(); });
+start();
+}
+</script>
+</body>
+</html>

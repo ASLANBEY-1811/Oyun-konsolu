@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Kelimelik</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#1e2a38;--bg2:#0c1118;--panel:#2c3e50;--panel2:#34495e}
+.modes{width:100%;max-width:420px;flex:none}
+#grid{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;flex:none;margin:8px 0}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.row.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.cell{width:var(--cs);height:var(--cs);border:2px solid #3e5266;border-radius:8px;display:grid;place-items:center;font-size:calc(var(--cs)*.5);font-weight:900;text-transform:uppercase}
+.cell.f{border-color:#7f97ad;animation:pp .1s}
+@keyframes pp{50%{transform:scale(1.1)}}
+.cell.g,.cell.y,.cell.x{border-color:transparent;animation:flip .5s backwards}
+.cell.g{background:#3fa34d}.cell.y{background:#d4a72c}.cell.x{background:#3a4654}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.cell.win{animation:bounce .5s backwards}
+@keyframes bounce{40%{transform:translateY(-14px)}}
+.kb{width:100%;max-width:520px;display:flex;flex-direction:column;gap:6px;flex:none;margin-top:auto}
+.kr{display:flex;gap:4px;justify-content:center}
+.k{flex:1;max-width:44px;border:none;border-radius:8px;padding:14px 0;font-size:16px;font-weight:900;background:#8aa0b5;color:#0c1118;cursor:pointer;font-family:inherit}
+.k.wide{max-width:68px;flex:1.6;font-size:13px}
+.k.g{background:#3fa34d;color:#fff}.k.y{background:#d4a72c;color:#fff}.k.x{background:#2a3440;color:#6b7c8d}
+#toast{position:fixed;top:120px;left:50%;transform:translateX(-50%);background:#fff;color:#111;font-weight:900;padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
+#toast.on{opacity:1}
+.dist{text-align:left;margin:10px 0}
+.dist div{display:flex;align-items:center;gap:6px;margin:4px 0;font-weight:800;font-size:14px}
+.dist i{display:block;background:#4a5d70;height:20px;border-radius:5px;min-width:22px;text-align:right;padding-right:6px;font-style:normal;line-height:20px;font-size:12px}
+.dist i.me{background:#3fa34d}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>Kelimelik</h1>
+    <button class="iconbtn" id="statBtn" aria-label="İstatistik">📊</button>
+  </div>
+  <div class="modes"><div class="seg" id="mode"><button data-m="gun">📅 Günün Kelimesi</button><button data-m="sinirsiz">♾️ Sınırsız</button></div></div>
+  <div id="grid"></div>
+  <div class="kb" id="kb"></div>
+</div>
+<div id="toast"></div>
+<div class="overlay" id="over"><div class="card">
+  <h2 id="oTitle"></h2>
+  <div class="sub">Kelime: <b id="oWord" style="color:#fff;font-size:20px"></b></div>
+  <div class="scores" style="margin:8px 0"><div class="sbox"><span>OYUN</span><b id="sPlayed">0</b></div><div class="sbox"><span>KAZANMA</span><b id="sPct">0%</b></div><div class="sbox best"><span>SERİ</span><b id="sStreak">0</b></div></div>
+  <div class="dist" id="dist"></div>
+  <button class="btn" id="oNext">Yeni Kelime ▶</button>
+  <button class="btn sec" id="oClose">Kapat</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const ID = "kelimelik", $ = id => document.getElementById(id);
+const WORDS = ["KALEM","KİTAP","MASAL","BAHAR","DENİZ","GÜNEŞ","BULUT","ÇİÇEK","ARABA","ASLAN","AYRAN","BALIK","BARIŞ","BEBEK","BİBER","BİLGİ","BÖCEK","BÖREK","CEVİZ","ÇADIR","ÇANTA","ÇARŞI","ÇAYIR","ÇELİK","ÇİLEK","ÇOCUK","DALGA","DAVUL","DEMİR","DÜNYA","DÜĞÜN","EKMEK","ELMAS","FENER","FİDAN","GÖLGE","GÜMÜŞ","GÜZEL","HAMAM","HAVUZ","HAYAL","HIRKA","IRMAK","İNSAN","İPLİK","KADIN","KAĞIT","KALIP","KAPAK","KARGA","KAVUN","KAYAK","KAZAN","KEBAP","KEMAN","KİLİM","KİRAZ","KOMŞU","KORKU","KÖPEK","KUMAŞ","KUZEY","LİMON","MAKAS","MANTI","MARUL","MASKE","MEYVE","MISIR","MÜZİK","NEHİR","ORMAN","ÖRDEK","ÖRNEK","PALTO","PAMUK","PASTA","PEMBE","PERDE","PİLAV","RADYO","SABAH","SAKAL","SAMAN","SEPET","SEVGİ","SİMİT","SOKAK","SOĞAN","ŞAPKA","ŞEKER","ŞEHİR","ŞERİT","TABAK","TAKSİ","TARLA","TATİL","TAVUK","TEPSİ","TURNA","VAPUR","VATAN","YAYLA","YEMEK","YILAN","YÜZÜK","ZAMAN","ZEBRA","ÇORBA","KÖPRÜ","SİNEK","HALAT","MERAK","AKŞAM","ARMUT","BAKIR","BİLET","BOYUN","ÇEKİÇ","DOLAP","EKRAN","HASTA","İKLİM","KABAK","KAHVE","KANAT","KAŞIK","KUTUP","LAMBA","MOTOR","NOHUT","PİLİÇ","ROKET","SAYGI","SEHPA","SINIF","SUCUK","ŞİMDİ","TAHTA","UYGUN","VAKİT","YASAK","YAZAR","YÜREK","ZEMİN","ÇATAL","ÇUBUK","DAMLA","DÜĞME","FİLİZ","HALKA","İNCİR","KALAY","KAZAK","KOVAN","ÖĞLEN","PAZAR","SARAY","TAVAN","ÜZGÜN","VİŞNE","YATAK","ZİHİN","BEYAZ","SİYAH","YEŞİL","BAYAT","DOĞRU","EĞLEN","FIRIN","GÜLÜŞ","HAYAT","HUZUR","KALBİ","KUMRU","MİNİK","NİMET","OKYAN","ONLAR","SABIR","SAHİL","SEBZE","SÜRÜŞ","TARİH","UMUTL","YAZIK","YOLCU","ZEKİL","BİLEK","DİREK","GECEL","HEDEF","KİLİT","KÖMÜR","MEKAN","ÖDEVL","PUSLA","RESİM","SİLGİ","TOPAÇ","UĞRAŞ","YÖNEL","ÇAMUR","DUMAN","FİKİR","GÖREV","ISLAK","KARAR","KOLAY","MEDYA","OKUMA","RAKAM","SESLİ","TAKIM","YARIN","ZORLU","ÇEVRE","DOSYA","GURUR","HIZLI","İLHAM","KAYIT","KONAK","MUTLU","ÖZLEM","SALON","SÜNGER","TUZLU","VERGİ","YUMUŞ"];
+// Hatalı/şüpheli girişleri ayıkla
+const BAD = new Set(["KALBİ","OKYAN","UMUTL","ZEKİL","GECEL","ÖDEVL","YÖNEL","YUMUŞ","SÜNGER","EĞLEN","SÜRÜŞ","ONLAR","YAZIK"]);
+const LIST = [...new Set(WORDS)].filter(w=>!BAD.has(w) && [...w].length===5);
+const ROWS = ["ERTYUIOPĞÜ","ASDFGHJKLŞİ","ZCVBNMÖÇ"];
+let mode = OK.load(ID+"_mode","gun"), answer, guesses, cur, done, keyState;
+const up = s => s.toLocaleUpperCase("tr");
+function dayIndex(){ const d = new Date(); return Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate()) - new Date(2026,0,1))/86400000); }
+function toast(t){ const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove("on"), 1400); }
+function layout(){ const cs = Math.floor(Math.min((Math.min(innerWidth,420)-60)/5, (innerHeight-420)/6, 62)); document.documentElement.style.setProperty("--cs", cs+"px"); }
+function build(){
+  $("grid").innerHTML = [...Array(6)].map(()=>`<div class="row">${'<div class="cell"></div>'.repeat(5)}</div>`).join("");
+  $("kb").innerHTML = ROWS.map((r,i)=>`<div class="kr">${i===2?'<button class="k wide" data-k="ENTER">GİR</button>':""}${[...r].map(c=>`<button class="k" data-k="${c}">${c}</button>`).join("")}${i===2?'<button class="k wide" data-k="DEL">⌫</button>':""}</div>`).join("");
+}
+function start(){
+  document.querySelectorAll("#mode button").forEach(b=>b.classList.toggle("on", b.dataset.m===mode));
+  if(mode==="gun"){
+    answer = LIST[((dayIndex()*7919)%LIST.length+LIST.length)%LIST.length];
+    const s = OK.load(ID+"_day", null);
+    if(s && s.day===dayIndex()){ guesses = s.guesses; done = s.done; } else { guesses = []; done = false; }
+  } else {
+    const s = OK.load(ID+"_inf", null);
+    if(s && !s.done){ answer = s.answer; guesses = s.guesses; done = false; } else { answer = LIST[(Math.random()*LIST.length)|0]; guesses = []; done = false; }
+  }
+  cur = []; keyState = {}; build(); guesses.forEach((g,i)=>paintRow(i, g, false)); renderCur();
+  if(done) setTimeout(showStats, 300);
+}
+function score(g){
+  const a = [...answer], r = Array(5).fill("x"), left = {};
+  a.forEach((c,i)=>{ if(g[i]===c) r[i]="g"; else left[c]=(left[c]||0)+1; });
+  g.forEach((c,i)=>{ if(r[i]!=="g" && left[c]){ r[i]="y"; left[c]--; } });
+  return r;
+}
+function paintRow(i, g, anim){
+  const row = $("grid").children[i], res = score(g);
+  [...row.children].forEach((cell,j)=>{ cell.textContent = g[j]; cell.className = "cell "+res[j]; cell.style.animationDelay = anim ? (j*0.25)+"s" : "0s"; });
+  g.forEach((c,j)=>{ const p = {g:3,y:2,x:1}[res[j]]; if(!keyState[c] || keyState[c] < p) keyState[c] = p; });
+  setTimeout(()=>document.querySelectorAll("#kb .k").forEach(b=>{ const s = keyState[b.dataset.k]; b.classList.remove("g","y","x"); if(s) b.classList.add({3:"g",2:"y",1:"x"}[s]); }), anim ? 1300 : 0);
+}
+function renderCur(){
+  if(done || guesses.length>=6) return;
+  const row = $("grid").children[guesses.length];
+  [...row.children].forEach((cell,j)=>{ cell.textContent = cur[j]||""; cell.className = "cell"+(cur[j]?" f":""); });
+}
+function save(){
+  if(mode==="gun") OK.save(ID+"_day", {day:dayIndex(), guesses, done});
+  else OK.save(ID+"_inf", {answer, guesses, done});
+}
+function key(k){
+  if(done) return; OK.ctx();
+  if(k==="DEL"){ cur.pop(); renderCur(); return; }
+  if(k==="ENTER"){
+    if(cur.length<5){ toast("5 harf girmelisin"); const r=$("grid").children[guesses.length]; r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake"); OK.sfx.bad(); return; }
+    const g = cur.slice(); guesses.push(g); cur = []; paintRow(guesses.length-1, g, true); OK.tone(600,0.06,"triangle",0.1);
+    const win = g.join("")===answer;
+    if(win || guesses.length===6){ done = true; record(win); setTimeout(()=>{ if(win){ [...$("grid").children[guesses.length-1].children].forEach((c,j)=>{ c.classList.add("win"); c.style.animationDelay=(j*0.1)+"s"; }); OK.sfx.win(); } else OK.sfx.over(); }, 1300); setTimeout(showStats, 2300); }
+    save(); return;
+  }
+  if(cur.length<5){ cur.push(k); OK.tone(400,0.03,"triangle",0.05); renderCur(); }
+}
+function record(win){
+  const st = OK.load(ID+"_stats", {played:0, won:0, streak:0, maxStreak:0, dist:[0,0,0,0,0,0]});
+  st.played++; if(win){ st.won++; st.streak++; st.maxStreak = Math.max(st.maxStreak, st.streak); st.dist[guesses.length-1]++; } else st.streak = 0;
+  OK.save(ID+"_stats", st); OK.setBest(ID, st.won);
+}
+function showStats(){
+  const st = OK.load(ID+"_stats", {played:0, won:0, streak:0, maxStreak:0, dist:[0,0,0,0,0,0]});
+  const win = done && guesses.length && guesses[guesses.length-1].join("")===answer;
+  $("oTitle").textContent = !done ? "İstatistikler" : win ? ["Dahi! 🤯","Muhteşem!","Harika!","Çok iyi!","Güzel!","Son anda! 😅"][guesses.length-1] : "Olmadı 😕";
+  $("oWord").textContent = done ? answer : "—";
+  $("sPlayed").textContent = st.played; $("sPct").textContent = (st.played ? Math.round(st.won/st.played*100) : 0)+"%"; $("sStreak").textContent = st.streak;
+  const mx = Math.max(1, ...st.dist);
+  $("dist").innerHTML = st.dist.map((n,i)=>`<div>${i+1} <i class="${win && i===guesses.length-1?"me":""}" style="width:${8+n/mx*80}%">${n}</i></div>`).join("");
+  $("oNext").style.display = mode==="sinirsiz" || !done ? "flex" : "none";
+  $("oNext").textContent = mode==="sinirsiz" ? "Yeni Kelime ▶" : "Sınırsız Moda Geç";
+  OK.show("over");
+}
+$("oNext").onclick = ()=>{ OK.hide("over"); if(mode==="sinirsiz"){ OK.save(ID+"_inf", null); } else { mode = "sinirsiz"; OK.save(ID+"_mode", mode); } start(); };
+$("oClose").onclick = ()=>OK.hide("over");
+$("statBtn").onclick = showStats;
+document.querySelectorAll("#mode button").forEach(b=>b.onclick=()=>{ mode = b.dataset.m; OK.save(ID+"_mode", mode); OK.sfx.click(); start(); });
+$("kb").addEventListener("click", e=>{ const b = e.target.closest(".k"); if(b) key(b.dataset.k); });
+addEventListener("keydown", e=>{ if(e.key==="Enter") key("ENTER"); else if(e.key==="Backspace") key("DEL"); else { const c = up(e.key); if(c.length===1 && /[A-ZÇĞİÖŞÜ]/.test(c)) key(c); } });
+addEventListener("resize", layout);
+layout(); start();
+}
+</script>
+</body>
+</html>

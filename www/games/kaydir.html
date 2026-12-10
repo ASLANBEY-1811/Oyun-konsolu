@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Kaydırmalı Bulmaca</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#4a2c1d;--bg2:#160b05;--panel:#6b4229;--panel2:#7d4f31}
+.diffrow{width:100%;max-width:420px;flex:none}
+#board{position:relative;background:#2a1a10;border-radius:16px;padding:6px;box-shadow:0 14px 40px rgba(0,0,0,.5),inset 0 0 0 3px rgba(255,255,255,.08)}
+.tile{position:absolute;left:0;top:0;border-radius:10px;display:grid;place-items:center;font-weight:900;color:#fff;cursor:pointer;transition:transform .13s ease-out;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),inset 0 4px 0 rgba(255,255,255,.25),0 3px 6px rgba(0,0,0,.4);text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.tile.ok{filter:brightness(1.12)}
+#board.solved .tile{animation:wave .6s backwards}
+@keyframes wave{50%{transform:var(--t) scale(1.1)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>Kaydırmalı Bulmaca</h1>
+    <button class="iconbtn" id="newBtn" aria-label="Karıştır">↻</button>
+  </div>
+  <div class="diffrow"><div class="seg" id="diff"><button data-n="3">3×3</button><button data-n="4">4×4</button><button data-n="5">5×5</button></div></div>
+  <div class="scores"><div class="sbox"><span>HAMLE</span><b id="moves">0</b></div><div class="sbox"><span>SÜRE</span><b id="time">0:00</b></div><div class="sbox best"><span>EN AZ</span><b id="best">–</b></div></div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center"><div id="board"></div></div>
+  <div class="hint">Taşları boşluğa kaydırarak 1'den başlayıp sırala.</div>
+</div>
+<div class="overlay" id="over"><div class="card">
+  <h2>🧩 Çözdün!</h2>
+  <div class="big" id="oMoves">0</div><div class="sub" id="oSub"></div>
+  <button class="btn" id="oAgain">↻ Yeni Bulmaca</button>
+  <button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const ID = "kaydir", $ = id => document.getElementById(id), board = $("board");
+let n = OK.load(ID+"_n", 4), cells, cs, moves, t0, timer, over, els;
+function layout(){ const s = Math.min(innerWidth-36, 440, innerHeight-320); cs = s/n; board.style.width = board.style.height = s+12+"px"; els && els.forEach((el,v)=>{ if(el){ el.style.width = el.style.height = (cs-6)+"px"; el.style.fontSize = cs*0.4+"px"; } }); render(); }
+function color(v){ const r = ((v-1)/n)|0, c = (v-1)%n; return `linear-gradient(145deg,hsl(${20+r*25+c*8},75%,58%),hsl(${10+r*25+c*8},70%,42%))`; }
+function render(){ if(!cells) return; cells.forEach((v,i)=>{ if(!v) return; const el = els[v], x = 6+(i%n)*cs+3, y = 6+((i/n)|0)*cs+3; el.style.transform = `translate(${x}px,${y}px)`; el.style.setProperty("--t", `translate(${x}px,${y}px)`); el.classList.toggle("ok", v===i+1); }); }
+function shuffle(){
+  cells = [...Array(n*n)].map((_,i)=>(i+1)%(n*n)); let e = n*n-1, prev = -1;
+  for(let k=0;k<n*n*40;k++){ const opts = nbrs(e).filter(x=>x!==prev); const p = opts[(Math.random()*opts.length)|0]; [cells[e],cells[p]]=[cells[p],cells[e]]; prev = e; e = p; }
+  if(isSolved()) return shuffle();
+}
+function nbrs(i){ const r=(i/n)|0, c=i%n, o=[]; if(r>0)o.push(i-n); if(r<n-1)o.push(i+n); if(c>0)o.push(i-1); if(c<n-1)o.push(i+1); return o; }
+function isSolved(){ return cells.every((v,i)=>v===(i+1)%(n*n)); }
+function newGame(){
+  over = false; moves = 0; clearInterval(timer); t0 = 0; $("moves").textContent = 0; $("time").textContent = "0:00"; board.classList.remove("solved");
+  document.querySelectorAll("#diff button").forEach(b=>b.classList.toggle("on", +b.dataset.n===n));
+  const b = OK.load(ID+"_best"+n, 0); $("best").textContent = b || "–";
+  shuffle(); board.innerHTML = ""; els = [null];
+  for(let v=1; v<n*n; v++){ const el = document.createElement("div"); el.className = "tile"; el.textContent = v; el.dataset.v = v; el.style.background = color(v); board.appendChild(el); els.push(el); }
+  layout();
+}
+function tap(v){
+  if(over) return; OK.ctx();
+  const i = cells.indexOf(v), e = cells.indexOf(0), r = (i/n)|0, c = i%n, er = (e/n)|0, ec = e%n;
+  if(r!==er && c!==ec) return OK.sfx.bad();
+  // aynı satır/sütundaki birden çok taşı birlikte kaydır
+  const step = r===er ? (c<ec?1:-1) : (r<er?n:-n);
+  let k = e; while(k!==i){ const nx = k - step; cells[k] = cells[nx]; k = nx; } cells[i] = 0;
+  moves++; $("moves").textContent = moves; OK.tone(420,0.04,"triangle",0.08);
+  if(!t0){ t0 = Date.now(); timer = setInterval(()=>{ const s=((Date.now()-t0)/1000)|0; $("time").textContent = ((s/60)|0)+":"+String(s%60).padStart(2,"0"); }, 500); }
+  render();
+  if(isSolved()) win();
+}
+function win(){
+  over = true; clearInterval(timer); const s = ((Date.now()-t0)/1000)|0;
+  const prev = OK.load(ID+"_best"+n, 0), rec = !prev || moves<prev; if(rec) OK.save(ID+"_best"+n, moves);
+  const cnt = OK.load(ID+"_wins",0)+1; OK.save(ID+"_wins", cnt); OK.setBest(ID, cnt);
+  board.classList.add("solved"); OK.sfx.win();
+  $("oMoves").textContent = moves+" hamle"; $("oSub").textContent = `${n}×${n} · ${((s/60)|0)}:${String(s%60).padStart(2,"0")}` + (rec ? " · Yeni rekor!" : "");
+  setTimeout(()=>OK.show("over"), 700);
+}
+board.addEventListener("pointerdown", e=>{ const t = e.target.closest(".tile"); if(t) tap(+t.dataset.v); });
+addEventListener("keydown", e=>{ const e0 = cells.indexOf(0); const m = {ArrowUp:e0+n, ArrowDown:e0-n, ArrowLeft:e0+1, ArrowRight:e0-1}[e.key]; if(m!=null && m>=0 && m<n*n && (e.key.includes("Up")||e.key.includes("Down")||((m/n)|0)===((e0/n)|0))) tap(cells[m]); });
+document.querySelectorAll("#diff button").forEach(b=>b.onclick=()=>{ n=+b.dataset.n; OK.save(ID+"_n",n); OK.sfx.click(); newGame(); });
+$("newBtn").onclick = ()=>{ OK.sfx.click(); newGame(); };
+$("oAgain").onclick = ()=>{ OK.hide("over"); newGame(); };
+addEventListener("resize", layout);
+newGame();
+}
+</script>
+</body>
+</html>

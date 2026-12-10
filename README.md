@@ -4,6 +4,12 @@ Tek uygulamada Türkçe mini oyun koleksiyonu. Açılışta katalogdan istediği
 
 | Oyun | Nasıl oynanır |
 |---|---|
+| 🎡 Çarkıfelek | Çarkı çevir, ünsüz seç, sesli harf satın al, ifadeyi çöz. 12 kategoride 450+ Türkçe ifade, 5 turluk oyun |
+| 🟩 Kelimelik | Türkçe Wordle: günün kelimesi + sınırsız mod, istatistikler |
+| 🍬 Şeker Patlat | Üçlü eşleştirme, çizgili ve bomba şekerler, sonsuz bölüm |
+| 🧱 Blok Düşür | Tetris: sakla, gölge parça, sıradaki 3 parça, hızlanan seviyeler |
+| 🧪 Renk Sıralama | Renkleri tüplere ayır; her bölüm çözülebilir olarak üretilir, sonsuz bölüm |
+| 🧩 Kaydırmalı Bulmaca | 3×3, 4×4, 5×5 |
 | ❓ Bilgi Yarışması | İslam (İnanç ve İbadet, Kur'an, Siyer, İslam Tarihi), 9. sınıf ve üstü dersler (Matematik, Fizik, Kimya, Biyoloji, Tarih, Coğrafya, Edebiyat), Zeka (sayı dizileri), Genel Kültür. 10 soruluk turlar, süre, joker ve açıklamalar. Matematik ve Zeka soruları sonsuz üretilir |
 | 🔢 Sudoku | Sonsuz üretilen, tek çözümlü bulmacalar; 4 zorluk, not alma, ipucu |
 | 💣 Mayın Tarlası | 3 zorluk, bayrak modu, basılı tutarak bayrak |
