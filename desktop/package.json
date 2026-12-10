@@ -1,0 +1,43 @@
+{
+  "name": "blok-patlat",
+  "productName": "Blok Patlat",
+  "version": "1.0.0",
+  "description": "Blok Patlat - blok yerleştirme bulmaca oyunu",
+  "author": "Aslanbey",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:linux": "electron-builder --linux --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.aslanbey.blokpatlat",
+    "productName": "Blok Patlat",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "www/**/*"],
+    "icon": "build/icon.png",
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Blok Patlat",
+      "artifactName": "BlokPatlat-Windows-Kurulum-${version}.${ext}"
+    },
+    "portable": { "artifactName": "BlokPatlat-Windows-Tasinabilir-${version}.${ext}" },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "category": "public.app-category.puzzle-games",
+      "identity": null,
+      "artifactName": "BlokPatlat-Mac-${version}.${ext}"
+    },
+    "linux": { "target": ["AppImage"], "category": "Game", "artifactName": "BlokPatlat-Linux-${version}.${ext}" }
+  }
+}

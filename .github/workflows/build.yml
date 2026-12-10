@@ -1,0 +1,112 @@
+name: Derle ve yayınla
+
+# main dalına her gönderimde (ve elle "Run workflow" ile) Android APK,
+# Windows kurulum/taşınabilir EXE ve Mac DMG derlenir, "Releases" sayfasına konur.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VERSION: 1.0.${{ github.run_number }}
+
+jobs:
+  android:
+    name: Android (APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      - name: APK derle
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: ${{ env.VERSION }}
+        run: |
+          gradle assembleRelease --no-daemon --stacktrace
+          mkdir -p ../dist
+          cp app/build/outputs/apk/release/app-release.apk "../dist/BlokPatlat-Android-${VERSION}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*.apk
+          retention-days: 7
+
+  desktop:
+    name: Masaüstü (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+            cmd: dist:win
+            files: |
+              desktop/dist/*.exe
+          - os: macos-latest
+            name: Mac
+            cmd: dist:mac
+            files: |
+              desktop/dist/*.dmg
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Oyun dosyalarını kopyala
+        run: cp -r ../www ./www
+      - name: Bağımlılıkları kur
+        run: |
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          npm install --no-audit --no-fund
+      - name: Derle
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run ${{ matrix.cmd }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.name }}
+          path: ${{ matrix.files }}
+          retention-days: 7
+
+  release:
+    name: Sürüm yayınla
+    needs: [android, desktop]
+    if: always() && (needs.android.result == 'success' || needs.desktop.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: ls -la dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          name: Blok Patlat v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: dist/*
+          body: |
+            **Blok Patlat v${{ env.VERSION }}**
+
+            - 📱 **Android:** `BlokPatlat-Android-…apk` dosyasını telefona indirip kurun (bilinmeyen kaynaklara izin vermeniz gerekebilir).
+            - 🪟 **Windows:** `BlokPatlat-Windows-Kurulum-…exe` (kurulum) veya `BlokPatlat-Windows-Tasinabilir-…exe` (kurmadan çalışır).
+            - 🍎 **Mac:** `BlokPatlat-Mac-…dmg` dosyasını açıp uygulamayı Applications'a sürükleyin. İlk açılışta sağ tık → Aç deyin.

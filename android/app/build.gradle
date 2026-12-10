@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+// İmza: CI'da ANDROID_KEYSTORE_* gizli değişkenleri varsa onlar kullanılır;
+// yoksa repodaki anahtar (keystore/blokpatlat.jks). Aynı anahtar = güncellemeler üstüne kurulur.
+def ksFile = System.getenv("ANDROID_KEYSTORE_FILE") ?: "${rootDir}/keystore/blokpatlat.jks"
+
+android {
+    namespace 'com.aslanbey.blokpatlat'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.aslanbey.blokpatlat'
+        minSdk 24
+        targetSdk 35
+        versionCode((System.getenv("VERSION_CODE") ?: "1").toInteger())
+        versionName(System.getenv("VERSION_NAME") ?: "1.0.0")
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(ksFile)
+            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: "blokpatlat"
+            keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: "blokpatlat"
+            keyPassword System.getenv("ANDROID_KEY_PASSWORD") ?: "blokpatlat"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    // Oyun dosyaları (www klasörü) APK'nın içine gömülür
+    sourceSets {
+        main {
+            assets.srcDirs += ["${rootDir}/../www"]
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
