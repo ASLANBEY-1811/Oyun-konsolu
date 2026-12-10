@@ -4,7 +4,10 @@ Tek uygulamada Türkçe mini oyun koleksiyonu. Açılışta katalogdan istediği
 
 | Oyun | Nasıl oynanır |
 |---|---|
-| 🎓 Ders Pratik | 7 ders, 51 alıştırma türü, sonsuz üretilen sorular. **Türkçe:** eş/zıt anlam, doğru yazım, deyimler, atasözü tamamlama, hece, büyük ünlü uyumu, harf karıştırma, alfabetik sıra. **Matematik:** çarpım tablosu, dört işlem, kesirler, yüzdeler, denklemler, üslü/köklü, geometri, birim dönüşümü, bölünebilme, asal, EBOB-EKOK, örüntüler. **Fen:** sistemler, canlı sınıfları, Güneş Sistemi, maddenin hâlleri, besinler, birimler, hız-yol-zaman, enerji. **Sosyal:** il-bölge, komşular, millî günler, vatandaşlık, ölçek. **Tarih:** kronolojik sıralama, hangisi önce, olay-yıl, yüzyıl. **Müzik:** porteden nota okuma, kulak eğitimi (tiz-pes), melodi hafızası (piyano), nota süreleri, çalgılar, besteciler. **Görsel Sanatlar:** renk karışımları, renk bilgisi, renk tanıma, ünlü eserler, Türk ressamlar, akımlar, geleneksel sanatlar. Uyarlanır zorluk (5 seviye), XP ve seviye, günlük hedef ve seri, Hatalarım kutusu, gelişim raporu |
+| 🧠 Zeka Arenası | Yüksek zorluk: 30 soruluk süreli IQ testi (eğlence amaçlı tahmini puan), Raven tarzı matris bulmacaları, zor sayı dizileri, sembol denklemleri, mantık, hafıza dizisi, Işıkları Söndür, Hanoi Kuleleri; hepsi sonsuz ve seviyeli |
+| 🎵 Nota Yağmuru | Piano Tiles tarzı: kayan karolara dokunarak melodiyi çal. 11 telifsiz klasik/geleneksel ezgi + Rast, Hicaz, Nihavend, Kürdi, Uşşak, majör, minör, pentatonik makamlarda sonsuz şarkı; piyano, bağlama, gitar, ud, ney, keman sesi |
+| 🎹 Çalgı Stüdyosu | Çok dokunuşlu piyano (6 ses seçeneği), perdeli bağlama sapı (koma perdeleriyle), akorlu gitar, kaydırmalı keman, makam dizili ney, darbuka/davul/def/zil pedleri, usul çalar (Sofyan, Düyek, Aksak, Çiftetelli), metronom, kaydet-çal |
+| 🎓 Ders Pratik | 8 ders, 85 alıştırma türü (Zeka ve Mantık dahil), sonsuz üretilen sorular. **Türkçe:** eş/zıt anlam, doğru yazım, deyimler, atasözü tamamlama, hece, büyük ünlü uyumu, harf karıştırma, alfabetik sıra. **Matematik:** çarpım tablosu, dört işlem, kesirler, yüzdeler, denklemler, üslü/köklü, geometri, birim dönüşümü, bölünebilme, asal, EBOB-EKOK, örüntüler. **Fen:** sistemler, canlı sınıfları, Güneş Sistemi, maddenin hâlleri, besinler, birimler, hız-yol-zaman, enerji. **Sosyal:** il-bölge, komşular, millî günler, vatandaşlık, ölçek. **Tarih:** kronolojik sıralama, hangisi önce, olay-yıl, yüzyıl. **Müzik:** porteden nota okuma, kulak eğitimi (tiz-pes), melodi hafızası (piyano), nota süreleri, çalgılar, besteciler. **Görsel Sanatlar:** renk karışımları, renk bilgisi, renk tanıma, ünlü eserler, Türk ressamlar, akımlar, geleneksel sanatlar. Uyarlanır zorluk (5 seviye), XP ve seviye, günlük hedef ve seri, Hatalarım kutusu, gelişim raporu |
 | 🎡 Çarkıfelek | Çarkı çevir, ünsüz seç, sesli harf satın al, ifadeyi çöz. 12 kategoride 450+ Türkçe ifade, 5 turluk oyun |
 | 🟩 Kelimelik | Türkçe Wordle: günün kelimesi + sınırsız mod, istatistikler |
 | 🍬 Şeker Patlat | Üçlü eşleştirme, çizgili ve bomba şekerler, sonsuz bölüm |
@@ -43,3 +46,13 @@ Son sürüm için **Releases** sayfası: Android (APK), Windows (EXE), Mac (DMG)
 ## Yeni oyun eklemek
 1. `www/games/` içine yeni bir `.html` dosyası koy (`ortak.css` ve `ortak.js` kullan).
 2. `www/index.html` içindeki `GAMES` listesine bir satır ve `ART` içine küçük bir çizim ekle.
+
+## Kurulum
+
+| Platform | Nasıl |
+|---|---|
+| Android | Releases'tan `OyunKutusu-Android-….apk` indirip kurun |
+| Windows | `OyunKutusu-Windows-Kurulum-….exe` ya da taşınabilir `.exe` |
+| Mac | `OyunKutusu-Mac-….dmg` (ilk açılışta sağ tık → Aç) |
+| iPhone / iPad | Web sürümünü Safari'de açın → Paylaş → **Ana Ekrana Ekle** (çevrimdışı çalışır). İmzasız `.ipa` da üretilir; AltStore/Sideloadly ile yüklenebilir. App Store için Apple Developer hesabı gerekir |
+| Web | GitHub Pages etkinse `https://<kullanıcı>.github.io/oyun-kutusu/` |

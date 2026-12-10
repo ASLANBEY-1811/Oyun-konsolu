@@ -1,0 +1,6 @@
+// Çevrimdışı çalışma: tüm oyun dosyalarını önbelleğe alır.
+const CACHE = "oyunkutusu-v1.7";
+const FILES = ["games/2048.html", "games/araba.html", "games/bilgi.html", "games/blok.html", "games/calgi.html", "games/cark-ifadeler.js", "games/carkifelek.html", "games/ders-veri.js", "games/ders-veri2.js", "games/ders.html", "games/hafiza.html", "games/hizlimat.html", "games/iq.html", "games/kaydir.html", "games/kelimelik.html", "games/mayin.html", "games/notayagmuru.html", "games/ortak.css", "games/ortak.js", "games/renk.html", "games/seker.html", "games/ses.js", "games/sorular-ek.js", "games/sorular.js", "games/sudoku.html", "games/tetris.html", "games/ucankus.html", "games/xox.html", "games/yilan.html", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest"];
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => "./" + f))).then(() => self.skipWaiting())); });
+self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener("fetch", e => { if (e.request.method !== "GET") return; e.respondWith(caches.match(e.request, {ignoreSearch:true}).then(r => r || fetch(e.request))); });

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Çalgı Stüdyosu</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#3a2312;--bg2:#120a04;--panel:#5a3820;--panel2:#6e4628}
+#app{justify-content:flex-start}
+.tabs{display:flex;gap:6px;overflow-x:auto;width:100%;max-width:640px;flex:none;padding-bottom:6px;scrollbar-width:none}
+.tab{flex:none;border:none;border-radius:14px;padding:9px 12px;font-weight:900;font-size:14px;background:var(--panel);color:#f0dcc8;cursor:pointer;font-family:inherit;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.tab.on{background:#ffb937;color:#3a2000}
+.stage{flex:1;min-height:0;width:100%;max-width:640px;display:flex;flex-direction:column;margin-top:6px;position:relative}
+.pane{display:none;flex:1;min-height:0;flex-direction:column}
+.pane.on{display:flex}
+.bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.sbtn{border:none;border-radius:12px;padding:9px 12px;background:var(--panel2);color:#fff;font-weight:900;font-size:14px;cursor:pointer;font-family:inherit;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.sbtn.on{background:#e0484f}
+.lbl{font-weight:800;font-size:13px;color:#f0dcc8}
+#noteShow{position:absolute;top:-4px;right:0;font-weight:900;font-size:22px;color:#ffd34d;text-shadow:0 2px 0 rgba(0,0,0,.4);pointer-events:none}
+/* piyano */
+.kbd{position:relative;flex:1;min-height:180px;max-height:320px;touch-action:none;user-select:none}
+.wk{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,#fdfdfd,#e8e8e8);border:1px solid #888;border-radius:0 0 8px 8px;box-shadow:inset 0 -6px 0 #ccc;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;font-size:11px;font-weight:800;color:#666}
+.bk{position:absolute;top:0;height:60%;background:linear-gradient(180deg,#333,#000);border-radius:0 0 6px 6px;z-index:2;box-shadow:inset 0 -4px 0 #444;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:9px;color:#aaa;font-weight:800}
+.wk.on{background:linear-gradient(180deg,#ffe9a8,#ffcf5a);box-shadow:inset 0 -2px 0 #c9a33a}
+.bk.on{background:linear-gradient(180deg,#7a5a10,#3a2a00)}
+/* sap (bağlama/gitar) */
+.neck{flex:1;min-height:0;overflow-y:auto;background:linear-gradient(90deg,#5b3515,#8a5426 50%,#5b3515);border-radius:12px;touch-action:pan-y;box-shadow:inset 0 0 20px rgba(0,0,0,.5)}
+.fret{display:grid;border-bottom:3px solid #d9d2c5;position:relative}
+.fret .num{position:absolute;left:4px;top:50%;transform:translateY(-50%);font-size:10px;font-weight:900;color:#f0dcc8;opacity:.75}
+.cellx{height:46px;display:grid;place-items:center;position:relative;cursor:pointer}
+.cellx::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:var(--sw,2px);background:linear-gradient(90deg,#aaa,#fff,#aaa);transform:translateX(-50%)}
+.cellx span{position:relative;z-index:1;font-size:11px;font-weight:900;background:rgba(0,0,0,.35);color:#fff;border-radius:8px;padding:2px 5px;opacity:.85}
+.cellx span.k{background:rgba(224,72,79,.6)}
+.cellx.on span{background:#ffd34d;color:#3a2000;opacity:1;transform:scale(1.2)}
+.open{background:rgba(0,0,0,.25);border-bottom:6px solid #efe6d0}
+.chords{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:8px}
+.chord{border:none;border-radius:12px;padding:12px 0;font-weight:900;font-size:15px;background:#fff;color:#5a3820;cursor:pointer;font-family:inherit;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.chord.on{background:#ffd34d}
+.strum{display:grid;grid-template-rows:repeat(6,1fr);flex:1;min-height:180px;background:linear-gradient(90deg,#5b3515,#8a5426 50%,#5b3515);border-radius:12px;touch-action:none}
+.gstr{position:relative;display:flex;align-items:center;padding-left:10px;font-weight:900;font-size:12px;color:#f0dcc8}
+.gstr::after{content:"";position:absolute;left:40px;right:8px;top:50%;height:var(--sw);background:linear-gradient(180deg,#888,#fff,#888);transform:translateY(-50%)}
+.gstr.on::after{background:#ffd34d;box-shadow:0 0 8px #ffd34d}
+/* keman */
+.vln{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;flex:1;min-height:200px;touch-action:none}
+.vs{position:relative;border-radius:14px;background:linear-gradient(180deg,#2a1a0c,#4a2c14);overflow:hidden}
+.vs::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:3px;background:linear-gradient(90deg,#aaa,#fff,#aaa)}
+.vs b{position:absolute;bottom:8px;left:0;right:0;text-align:center;z-index:1;font-size:13px}
+.vs .dot{position:absolute;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#ffd34d;box-shadow:0 0 14px #ffd34d;display:none;z-index:2}
+.vs .mk{position:absolute;left:0;right:0;height:1px;background:rgba(255,255,255,.15)}
+/* ney & pedler */
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;flex:1;touch-action:none}
+.pad{border:none;border-radius:18px;font-weight:900;font-size:17px;color:#fff;cursor:pointer;font-family:inherit;box-shadow:0 6px 0 rgba(0,0,0,.35);min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.pad small{font-size:11px;opacity:.85}
+.pad.on{transform:translateY(4px) scale(.97);box-shadow:0 2px 0 rgba(0,0,0,.35);filter:brightness(1.3)}
+.bottom{display:flex;gap:8px;width:100%;max-width:640px;margin-top:8px;flex:none;align-items:center}
+.bottom .sbtn{flex:1;padding:12px 6px}
+input[type=range]{accent-color:#ffb937}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>Çalgı Stüdyosu</h1>
+    <div style="width:46px"></div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="stage" id="stage">
+    <div id="noteShow"></div>
+
+    <div class="pane" data-p="piyano">
+      <div class="bar"><button class="sbtn" id="octDn">◀ Oktav</button><span class="lbl" id="octLbl">Oktav 4</span><button class="sbtn" id="octUp">Oktav ▶</button><button class="sbtn" id="lblBtn">Do Re Mi</button><button class="sbtn" id="pInst">Ses: Piyano</button></div>
+      <div class="kbd" id="kbd"></div>
+    </div>
+
+    <div class="pane" data-p="baglama">
+      <div class="bar"><span class="lbl">Bağlama düzeni: Sol · Re · La — kırmızı perdeler koma perdeleridir</span></div>
+      <div class="neck" id="saz"></div>
+    </div>
+
+    <div class="pane" data-p="gitar">
+      <div class="chords" id="chords"></div>
+      <div class="bar"><span class="lbl">Akor seç, sonra tellere dokun ya da parmağını tellerin üstünden kaydır</span></div>
+      <div class="strum" id="strum"></div>
+    </div>
+
+    <div class="pane" data-p="keman">
+      <div class="bar"><span class="lbl">Parmağını tel üzerinde basılı tut ve yukarı-aşağı kaydır: ses kesintisiz değişir</span></div>
+      <div class="vln" id="vln"></div>
+    </div>
+
+    <div class="pane" data-p="ney">
+      <div class="bar"><span class="lbl">Dizi:</span><select id="neyScale" class="sbtn"></select><span class="lbl">Basılı tuttuğun sürece çalar</span></div>
+      <div class="grid4" id="ney"></div>
+    </div>
+
+    <div class="pane" data-p="vurmali">
+      <div class="bar"><span class="lbl">Usul:</span><select id="usul" class="sbtn"></select><button class="sbtn" id="usulBtn">▶ Usulü çal</button></div>
+      <div class="grid4" id="pads"></div>
+    </div>
+  </div>
+  <div class="bottom">
+    <button class="sbtn" id="recBtn">⏺ Kaydet</button>
+    <button class="sbtn" id="playBtn">▶ Kaydı Çal</button>
+    <button class="sbtn" id="metBtn">🥁 Metronom</button>
+    <input type="range" id="bpm" min="50" max="200" value="100" style="width:80px" aria-label="Tempo"><span class="lbl" id="bpmL">100</span>
+  </div>
+</div>
+<script src="ortak.js"></script>
+<script src="ses.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), S = window.SES;
+const TABS = [["piyano","🎹 Piyano"],["baglama","🪕 Bağlama"],["gitar","🎸 Gitar"],["keman","🎻 Keman"],["ney","🪈 Ney"],["vurmali","🥁 Vurmalılar"]];
+let tab = OK.load("calgi_tab","piyano");
+$("tabs").innerHTML = TABS.map(([k,a])=>`<button class="tab" data-t="${k}">${a}</button>`).join("");
+function setTab(t){ tab = t; OK.save("calgi_tab", t); document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on", b.dataset.t===t)); document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on", p.dataset.p===t)); if(t==="piyano") buildKbd(); }
+$("tabs").addEventListener("click", e=>{ const b = e.target.closest(".tab"); if(b){ S.init(); setTab(b.dataset.t); } });
+function showNote(txt){ const n = $("noteShow"); n.textContent = txt; clearTimeout(n._t); n._t = setTimeout(()=>n.textContent="", 900); }
+// ---------- Kayıt ----------
+let rec = null, recStart = 0, recording = false, last = OK.load("calgi_rec", null);
+function log(ev){ if(recording) rec.push(Object.assign({t:performance.now()-recStart}, ev)); }
+function note(inst, f, dur, label){ S.play(inst, f, dur); log({k:"n", inst, f, dur}); if(label) showNote(label); }
+function drum(kind, label){ S.drum(kind); log({k:"d", kind}); if(label) showNote(label); }
+$("recBtn").onclick = ()=>{ S.init();
+  if(!recording){ rec = []; recStart = performance.now(); recording = true; $("recBtn").classList.add("on"); $("recBtn").textContent = "⏹ Durdur"; }
+  else { recording = false; $("recBtn").classList.remove("on"); $("recBtn").textContent = "⏺ Kaydet"; if(rec.length){ last = rec; OK.save("calgi_rec", rec); showNote(`${rec.length} nota kaydedildi`); } } };
+$("playBtn").onclick = ()=>{ if(!last || !last.length) return showNote("Önce kayıt yap"); S.init(); const t0 = S.now()+0.1;
+  last.forEach(ev=>{ if(ev.k==="n") S.play(ev.inst, ev.f, ev.dur, t0+ev.t/1000); else if(ev.k==="d") S.drum(ev.kind, t0+ev.t/1000); }); };
+// ---------- Metronom ----------
+let met = null;
+$("bpm").oninput = ()=>{ $("bpmL").textContent = $("bpm").value; if(met){ stopMet(); startMet(); } };
+function startMet(){ let i = 0; const iv = 60000/$("bpm").value; S.drum("tik"); met = setInterval(()=>{ i++; S.drum(i%4===0?"tik":"tok"); }, iv); $("metBtn").classList.add("on"); }
+function stopMet(){ clearInterval(met); met = null; $("metBtn").classList.remove("on"); }
+$("metBtn").onclick = ()=>{ S.init(); met ? stopMet() : startMet(); };
+
+// ---------- PİYANO ----------
+let oct = 4, labels = true, pInst = "piyano";
+const WHITE = [0,2,4,5,7,9,11], NM = ["Do","Re","Mi","Fa","Sol","La","Si"];
+function buildKbd(){
+  const k = $("kbd"), W = k.clientWidth || 360, n = 15, ww = W/n; let html = "";
+  for(let i=0;i<n;i++){ const o = oct + Math.floor(i/7), s = WHITE[i%7], m = (o+1)*12+s; html += `<div class="wk" data-m="${m}" style="left:${i*ww}px;width:${ww}px">${labels?NM[i%7]+(i%7===0?o:""):""}</div>`; }
+  for(let i=0;i<n-1;i++){ const s = WHITE[i%7]; if(s===4||s===11) continue; const o = oct + Math.floor(i/7), m = (o+1)*12+s+1; html += `<div class="bk" data-m="${m}" style="left:${(i+1)*ww - ww*0.3}px;width:${ww*0.6}px"></div>`; }
+  k.innerHTML = html; $("octLbl").textContent = `Oktav ${oct}`;
+}
+const active = new Map();
+function keyAt(x, y){ const el = document.elementFromPoint(x, y); return el && (el.classList.contains("wk")||el.classList.contains("bk")) ? el : null; }
+function pressKey(pid, el){
+  const prev = active.get(pid); if(prev===el) return; if(prev) prev.classList.remove("on");
+  active.set(pid, el); if(!el) return; el.classList.add("on");
+  const m = +el.dataset.m, f = S.freq(m); note(pInst, f, pInst==="keman"||pInst==="ney"?0.6:1.2, S.name(f)+" "+(Math.floor(m/12)-1));
+}
+$("kbd").addEventListener("pointerdown", e=>{ e.preventDefault(); S.init(); pressKey(e.pointerId, keyAt(e.clientX, e.clientY)); });
+$("kbd").addEventListener("pointermove", e=>{ if(active.has(e.pointerId)) pressKey(e.pointerId, keyAt(e.clientX, e.clientY)); });
+["pointerup","pointercancel","pointerleave"].forEach(ev=>$("kbd").addEventListener(ev, e=>{ const el = active.get(e.pointerId); if(el) el.classList.remove("on"); active.delete(e.pointerId); }));
+$("octDn").onclick = ()=>{ if(oct>1){ oct--; buildKbd(); } };
+$("octUp").onclick = ()=>{ if(oct<6){ oct++; buildKbd(); } };
+$("lblBtn").onclick = ()=>{ labels = !labels; buildKbd(); };
+const PI = ["piyano","baglama","gitar","ud","keman","ney"]; $("pInst").onclick = ()=>{ pInst = PI[(PI.indexOf(pInst)+1)%PI.length]; $("pInst").textContent = "Ses: "+S.INST[pInst].ad; };
+addEventListener("resize", ()=>{ if(tab==="piyano") buildKbd(); });
+
+// ---------- BAĞLAMA ----------
+const CENTS = [0,90,180,204,294,384,408,498,588,678,702,792,882,906,996,1086,1110,1200,1290,1380,1404,1494,1584,1608,1698,1788,1878,1902];
+const SAZ = [["Sol",S.freq("G3")],["Re",S.freq("D4")],["La",S.freq("A3")]];
+(function buildSaz(){
+  let h = `<div class="fret open" style="grid-template-columns:repeat(3,1fr)">${SAZ.map((s,j)=>`<div class="cellx" data-s="${j}" data-c="0" style="--sw:${3-j*0.5}px"><span>${s[0]} (açık)</span></div>`).join("")}</div>`;
+  CENTS.slice(1).forEach((c,i)=>{ h += `<div class="fret" style="grid-template-columns:repeat(3,1fr)"><div class="num">${i+1}</div>${SAZ.map((s,j)=>{ const f = s[1]*Math.pow(2,c/1200), k = Math.abs(1200*Math.log2(f/S.freq(Math.round(69+12*Math.log2(f/440))))) > 15; return `<div class="cellx" data-s="${j}" data-c="${c}" style="--sw:${3-j*0.5}px"><span class="${k?"k":""}">${S.name(f)}${k?"·k":""}</span></div>`; }).join("")}</div>`; });
+  $("saz").innerHTML = h;
+})();
+$("saz").addEventListener("pointerdown", e=>{ const c = e.target.closest(".cellx"); if(!c) return; S.init(); const f = SAZ[+c.dataset.s][1]*Math.pow(2, (+c.dataset.c)/1200);
+  note("baglama", f, 1.4, S.name(f)); c.classList.add("on"); setTimeout(()=>c.classList.remove("on"), 250); });
+
+// ---------- GİTAR ----------
+const GSTR = ["E2","A2","D3","G3","B3","E4"].map(n=>S.freq(n));
+const CH = {"Do":[-1,3,2,0,1,0],"Re":[-1,-1,0,2,3,2],"Mi":[0,2,2,1,0,0],"Fa":[-1,-1,3,2,1,1],"Sol":[3,2,0,0,0,3],"La":[-1,0,2,2,2,0],"Re m":[-1,-1,0,2,3,1],"Mi m":[0,2,2,0,0,0],"La m":[-1,0,2,2,1,0],"Açık":[0,0,0,0,0,0]};
+let chord = "Mi m";
+$("chords").innerHTML = Object.keys(CH).map(c=>`<button class="chord${c===chord?" on":""}" data-c="${c}">${c}</button>`).join("");
+$("chords").addEventListener("click", e=>{ const b = e.target.closest(".chord"); if(!b) return; S.init(); chord = b.dataset.c; document.querySelectorAll(".chord").forEach(x=>x.classList.toggle("on", x===b)); strumAll(); });
+$("strum").innerHTML = [5,4,3,2,1,0].map(i=>`<div class="gstr" data-i="${i}" style="--sw:${1+i*0.5}px">${["Mi","La","Re","Sol","Si","Mi"][i]}</div>`).join("");
+function pluckStr(i){ const fr = CH[chord][i]; if(fr<0) return; const f = GSTR[i]*Math.pow(2, fr/12); note("gitar", f, 1.8, chord); const el = document.querySelector(`.gstr[data-i="${i}"]`); el.classList.add("on"); setTimeout(()=>el.classList.remove("on"), 200); }
+function strumAll(){ [0,1,2,3,4,5].forEach((i,k)=>setTimeout(()=>pluckStr(i), k*18)); }
+let lastStr = new Map();
+function strAt(x,y){ const el = document.elementFromPoint(x,y); return el && el.classList.contains("gstr") ? +el.dataset.i : null; }
+$("strum").addEventListener("pointerdown", e=>{ e.preventDefault(); S.init(); const i = strAt(e.clientX, e.clientY); lastStr.set(e.pointerId, i); if(i!=null) pluckStr(i); });
+$("strum").addEventListener("pointermove", e=>{ if(!lastStr.has(e.pointerId)) return; const i = strAt(e.clientX, e.clientY); if(i!=null && i!==lastStr.get(e.pointerId)){ lastStr.set(e.pointerId, i); pluckStr(i); } });
+["pointerup","pointercancel"].forEach(ev=>$("strum").addEventListener(ev, e=>lastStr.delete(e.pointerId)));
+
+// ---------- KEMAN ----------
+const VSTR = [["Sol","G3"],["Re","D4"],["La","A4"],["Mi","E5"]];
+$("vln").innerHTML = VSTR.map((s,i)=>`<div class="vs" data-i="${i}">${[...Array(13)].map((_,k)=>`<div class="mk" style="bottom:${k/12*92+4}%"></div>`).join("")}<div class="dot"></div><b>${s[0]}</b></div>`).join("");
+const vh = new Map();
+function vPitch(el, y){ const r = el.getBoundingClientRect(), p = Math.max(0, Math.min(1, (r.bottom - y - r.height*0.04)/(r.height*0.92))); return {f: S.freq(VSTR[+el.dataset.i][1]) * Math.pow(2, p), p}; }
+$("vln").addEventListener("pointerdown", e=>{ const el = e.target.closest(".vs"); if(!el) return; e.preventDefault(); S.init(); el.setPointerCapture(e.pointerId);
+  const {f,p} = vPitch(el, e.clientY); const h = S.hold("keman", f); vh.set(e.pointerId, {h, el, f, t:performance.now()}); const d = el.querySelector(".dot"); d.style.display = "block"; d.style.bottom = (p*92+4)+"%"; d.style.top = "auto"; showNote(S.name(f)); });
+$("vln").addEventListener("pointermove", e=>{ const v = vh.get(e.pointerId); if(!v) return; const {f,p} = vPitch(v.el, e.clientY); v.h.set(f); v.f = f; const d = v.el.querySelector(".dot"); d.style.bottom = (p*92+4)+"%"; showNote(S.name(f)); });
+["pointerup","pointercancel"].forEach(ev=>$("vln").addEventListener(ev, e=>{ const v = vh.get(e.pointerId); if(!v) return; v.h.stop(); v.el.querySelector(".dot").style.display = "none"; log({k:"n", inst:"keman", f:v.f, dur:(performance.now()-v.t)/1000}); vh.delete(e.pointerId); }));
+
+// ---------- NEY ----------
+const SCALES = {"Rast (Sol)":["G4","A4","B4","C5","D5","E5","F#5","G5"],"Hicaz (La)":["A4","Bb4","C#5","D5","E5","F5","G5","A5"],"Nihavend (Sol)":["G4","A4","Bb4","C5","D5","Eb5","F#5","G5"],"Kürdi (La)":["A4","Bb4","C5","D5","E5","F5","G5","A5"],"Majör (Do)":["C5","D5","E5","F5","G5","A5","B5","C6"],"Pentatonik (Do)":["C5","D5","E5","G5","A5","C6","D6","E6"]};
+$("neyScale").innerHTML = Object.keys(SCALES).map(k=>`<option>${k}</option>`).join("");
+function buildNey(){ const sc = SCALES[$("neyScale").value]; $("ney").innerHTML = sc.map((n,i)=>`<button class="pad" data-f="${S.freq(n)}" style="background:hsl(${30+i*12},55%,${38+i*3}%)">${S.name(S.freq(n))}<small>${n}</small></button>`).join(""); }
+$("neyScale").onchange = buildNey; buildNey();
+const nh = new Map();
+$("ney").addEventListener("pointerdown", e=>{ const b = e.target.closest(".pad"); if(!b) return; e.preventDefault(); S.init(); b.classList.add("on"); nh.set(e.pointerId, {h:S.hold("ney", +b.dataset.f), b, t:performance.now()}); showNote(b.firstChild.textContent); });
+["pointerup","pointercancel","pointerleave"].forEach(ev=>$("ney").addEventListener(ev, e=>{ const v = nh.get(e.pointerId); if(!v) return; v.h.stop(); v.b.classList.remove("on"); log({k:"n", inst:"ney", f:+v.b.dataset.f, dur:(performance.now()-v.t)/1000}); nh.delete(e.pointerId); }));
+
+// ---------- VURMALILAR ----------
+const PADS = [["dum","Düm","Darbuka","#b5452b"],["tek","Tek","Darbuka","#c8682f"],["ka","Ka","Darbuka","#d48a3a"],["slap","Şak","Darbuka","#a83a2a"],["gum","Güm","Davul","#3a5ab5"],["tak","Tak","Davul","#4f71c8"],["def","Def","Def","#6a8a2a"],["zil","Zil","Zil","#b59a2a"]];
+$("pads").innerHTML = PADS.map(p=>`<button class="pad" data-k="${p[0]}" style="background:${p[3]}">${p[1]}<small>${p[2]}</small></button>`).join("");
+$("pads").addEventListener("pointerdown", e=>{ const b = e.target.closest(".pad"); if(!b) return; e.preventDefault(); S.init(); drum(b.dataset.k, b.firstChild.textContent); b.classList.add("on"); setTimeout(()=>b.classList.remove("on"), 110); OK.vib(8); });
+const USUL = {"Sofyan (4/4)":{n:4,ev:[[0,"dum"],[2,"tek"],[3,"ka"]]},"Düyek (8/8)":{n:8,ev:[[0,"dum"],[1,"tek"],[3,"tek"],[4,"dum"],[6,"tek"]]},"Aksak (9/8)":{n:9,ev:[[0,"dum"],[2,"tek"],[4,"dum"],[6,"tek"],[7,"tek"]]},"Çiftetelli (8/8)":{n:8,ev:[[0,"dum"],[2,"ka"],[3,"tek"],[4,"dum"],[6,"tek"]]},"Nim Sofyan (2/4)":{n:2,ev:[[0,"dum"],[1,"tek"]]}};
+$("usul").innerHTML = Object.keys(USUL).map(k=>`<option>${k}</option>`).join("");
+let usulT = null;
+$("usulBtn").onclick = ()=>{ S.init(); if(usulT){ clearInterval(usulT); usulT = null; $("usulBtn").textContent = "▶ Usulü çal"; $("usulBtn").classList.remove("on"); return; }
+  const u = USUL[$("usul").value], step = 60/($("bpm").value*(u.n>4?2:1)); let cyc = 0;
+  const sched = () => { const t0 = S.now()+0.05; u.ev.forEach(([i,k])=>S.drum(k, t0+i*step)); };
+  sched(); usulT = setInterval(sched, u.n*step*1000); $("usulBtn").textContent = "⏹ Durdur"; $("usulBtn").classList.add("on"); };
+
+setTab(tab);
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden){ stopMet(); if(usulT){ $("usulBtn").onclick(); } } });
+}
+</script>
+</body>
+</html>

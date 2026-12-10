@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#141a3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Oyun Kutusu">
 <title>Oyun Kutusu</title>
 <meta name="claude:search" content="Oyun Kutusu, tek uygulamada birden çok mini oyun içeren bir oyun kataloğu. Ders Pratik (Türkçe, matematik, fen, sosyal, tarih, müzik, görsel sanatlar), Çarkıfelek, Bilgi yarışması (İslam, okul dersleri, zeka soruları), Şeker Patlat, Blok Düşür (Tetris), Renk Sıralama, Kelimelik (Wordle), Kaydırmalı Bulmaca, Sudoku, Mayın Tarlası, Trafik Yarışı, Hızlı Matematik, Blok Patlat, 2048, Yılan, Hafıza Kartları, Uçan Kuş ve XOX arasından seçip oynarsın. Her oyunun rekoru kartında görünür. Renkli kartlı, Türkçe arcade oyun koleksiyonu.">
 <style>
@@ -67,7 +71,7 @@ header .sp{flex:1}
     <button class="iconbtn" id="setBtn" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   </header>
   <div id="grid"></div>
-  <div class="foot">Oyun Kutusu v1.6</div>
+  <div class="foot">Oyun Kutusu v1.7</div>
 </div>
 
 <div class="overlay" id="settings"><div class="card">
@@ -87,6 +91,9 @@ const B = (c1,c2)=>`linear-gradient(160deg,${c1},${c2})`;
 // Küçük çizimler
 const blk = (x,y,s,c)=>`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s*.2}" fill="${c}"/><rect x="${x+s*.12}" y="${y+s*.1}" width="${s*.76}" height="${s*.22}" rx="${s*.1}" fill="#fff" opacity=".35"/>`;
 const ART = {
+  iq: `<svg viewBox="0 0 100 100"><circle cx="50" cy="48" r="34" fill="#ff9ac4"/><path d="M50 16 V80 M30 30 q10 8 0 18 q-10 10 4 18 M70 30 q-10 8 0 18 q10 10 -4 18" stroke="#c2185b" stroke-width="4" fill="none" stroke-linecap="round"/><text x="50" y="96" font-size="15" font-weight="900" text-anchor="middle" fill="#ffd34d" font-family="system-ui">IQ</text></svg>`,
+  calgi: `<svg viewBox="0 0 100 100"><rect x="6" y="56" width="88" height="36" rx="6" fill="#fff"/>${[0,1,2,3,4,5,6].map(i=>`<line x1="${6+i*12.6}" y1="56" x2="${6+i*12.6}" y2="92" stroke="#bbb"/>`).join("")}${[1,2,4,5,6].map(i=>`<rect x="${i*12.6-1}" y="56" width="8" height="20" fill="#222"/>`).join("")}<ellipse cx="34" cy="30" rx="16" ry="18" fill="#c47a2c"/><rect x="48" y="10" width="44" height="7" rx="3" fill="#8a5426" transform="rotate(30 48 10)"/><circle cx="34" cy="30" r="5" fill="#3a2312"/></svg>`,
+  nota: `<svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="10" fill="#1a1033"/>${[1,2,3].map(i=>`<line x1="${4+i*23}" y1="4" x2="${4+i*23}" y2="96" stroke="rgba(255,255,255,.12)"/>`).join("")}<rect x="7" y="10" width="17" height="26" rx="4" fill="#050508" stroke="#a078ff"/><rect x="53" y="40" width="17" height="26" rx="4" fill="#050508" stroke="#a078ff"/><rect x="30" y="66" width="17" height="26" rx="4" fill="#b9a7ff" opacity=".6"/><text x="80" y="30" font-size="22" fill="#ffd34d">♪</text></svg>`,
   ders: `<svg viewBox="0 0 100 100"><rect x="10" y="16" width="80" height="62" rx="8" fill="#1b5e20"/><rect x="10" y="16" width="80" height="62" rx="8" fill="none" stroke="#8d6e63" stroke-width="5"/><text x="24" y="42" font-size="15" font-weight="900" fill="#fff" font-family="system-ui">2+3=5</text><text x="58" y="66" font-size="18" fill="#ffd34d" font-family="system-ui">♪</text><text x="24" y="66" font-size="13" font-weight="800" fill="#bfe8c0" font-family="system-ui">Aa</text><circle cx="74" cy="34" r="7" fill="#ff8a3d"/><rect x="38" y="80" width="24" height="5" rx="2" fill="#8d6e63"/></svg>`,
   cark: `<svg viewBox="0 0 100 100"><circle cx="50" cy="54" r="42" fill="#e3b341"/>${[...Array(12)].map((_,i)=>{const a1=i*30*Math.PI/180,a2=(i+1)*30*Math.PI/180,r=38;return `<path d="M50 54 L${50+r*Math.cos(a1)} ${54+r*Math.sin(a1)} A${r} ${r} 0 0 1 ${50+r*Math.cos(a2)} ${54+r*Math.sin(a2)}Z" fill="${["#e53935","#fb8c00","#fdd835","#43a047","#00acc1","#1e88e5","#8e24aa","#d81b60","#111","#7cb342","#f4511e","#5e35b1"][i]}"/>`}).join("")}<circle cx="50" cy="54" r="10" fill="#ffd34d" stroke="#c98611" stroke-width="3"/><path d="M42 4 L58 4 L50 18Z" fill="#fff"/></svg>`,
   kelimelik: `<svg viewBox="0 0 100 100">${["K","A","L","E","M"].map((ch,i)=>`<rect x="${4+i*19}" y="36" width="17" height="22" rx="3" fill="${["#3fa34d","#d4a72c","#3a4654","#3fa34d","#3fa34d"][i]}"/><text x="${12.5+i*19}" y="52" font-size="13" font-weight="900" text-anchor="middle" fill="#fff" font-family="system-ui">${ch}</text>`).join("")}${[0,1,2,3,4].map(i=>`<rect x="${4+i*19}" y="62" width="17" height="22" rx="3" fill="none" stroke="#7f97ad" stroke-width="2"/><rect x="${4+i*19}" y="10" width="17" height="22" rx="3" fill="#3a4654"/>`).join("")}</svg>`,
@@ -107,9 +114,12 @@ const ART = {
   xox: `<svg viewBox="0 0 100 100"><path d="M36 8V92M64 8V92M8 36H92M8 64H92" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/><path d="M14 14L30 30M30 14L14 30" stroke="#ff6b8b" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="50" r="9" stroke="#7cf3ff" stroke-width="7" fill="none"/><path d="M70 70L86 86M86 70L70 86" stroke="#ff6b8b" stroke-width="7" stroke-linecap="round"/><circle cx="78" cy="22" r="9" stroke="#7cf3ff" stroke-width="7" fill="none"/><path d="M14 86L86 14" stroke="#ffd34d" stroke-width="4" stroke-linecap="round" opacity=".0"/></svg>`,
 };
 const GAMES = [
-  {sec:"Öne Çıkan", wide:true, id:"ders", url:"games/ders.html", name:"Ders Pratik", desc:"Türkçe, Matematik, Fen, Sosyal, Tarih, Müzik, Görsel Sanatlar: 51 alıştırma, sonsuz soru, gelişim raporu ve günlük hedef.", bg:B("#2a9d8f","#1d4f5c"), best:()=>load(P+"ders_best",0), fmt:v=>`✅ ${v} doğru`, badge:"YENİ"},
+  {sec:"Öne Çıkan", wide:true, id:"ders", url:"games/ders.html", name:"Ders Pratik", desc:"8 ders, 85 alıştırma: Türkçe, Matematik, Fen, Sosyal, Tarih, Müzik, Görsel Sanatlar, Zeka ve Mantık. Sonsuz soru, gelişim raporu, günlük hedef.", bg:B("#2a9d8f","#1d4f5c"), best:()=>load(P+"ders_best",0), fmt:v=>`✅ ${v} doğru`, badge:"YENİ"},
+  {sec:"Öne Çıkan", wide:true, id:"iq", url:"games/iq.html", name:"Zeka Arenası", desc:"Yüksek zorluk: 30 soruluk IQ testi, Raven tarzı matris bulmacaları, zor diziler, sembol denklemleri, hafıza, Işıkları Söndür, Hanoi.", bg:B("#6a3fd6","#1d2b6b"), best:()=>load(P+"iq_best",0), fmt:v=>`🧠 ${v} puan`, badge:"YENİ"},
   {sec:"Öne Çıkan", wide:true, id:"cark", url:"games/carkifelek.html", name:"Çarkıfelek", desc:"Çarkı çevir, harfleri bul, ifadeyi çöz! 12 kategoride 450'den fazla Türkçe ifade.", bg:B("#7b3fd6","#3b1f6b"), best:()=>load(P+"cark_best",0), fmt:v=>`💰 ${v}`, badge:"YENİ"},
   {sec:"Öne Çıkan", wide:true, id:"bilgi", url:"games/bilgi.html", name:"Bilgi Yarışması", desc:"1.378 soru: İslam, 9. sınıf ve üstü dersler, zeka, başkentler. Jokerli, süreli, açıklamalı.", bg:B("#3a7bd5","#1d3a8a"), best:()=>load(P+"bilgi_best",0), fmt:v=>`✅ ${v} doğru`},
+  {sec:"Müzik", wide:true, id:"nota", url:"games/notayagmuru.html", name:"Nota Yağmuru", desc:"Kayan notalara dokun, müziği sen çal! Klasik ve geleneksel ezgiler + makamlarda sonsuz şarkı.", bg:B("#a03fd6","#3a1a6e"), best:()=>load(P+"nota_best",0), fmt:v=>`🎵 ${v} karo`, badge:"YENİ"},
+  {sec:"Müzik", wide:true, id:"calgi", url:"games/calgi.html", name:"Çalgı Stüdyosu", desc:"Piyano, bağlama, gitar, keman, ney, darbuka ve davul. Çal, usul çal, kaydet ve dinle.", bg:B("#c47a2c","#5a3820"), best:()=>0, fmt:v=>"", badge:"YENİ"},
   {sec:"En Çok Oynananlar", id:"seker", url:"games/seker.html", name:"Şeker Patlat", desc:"Üçle, patlat! Sonsuz bölüm.", bg:B("#ff6fa8","#b0307a"), best:()=>load(P+"seker_best",0), fmt:v=>`🍬 ${v}. bölüm`, badge:"YENİ"},
   {sec:"En Çok Oynananlar", id:"tetris", url:"games/tetris.html", name:"Blok Düşür", desc:"Satırları tamamla, hızlan.", bg:B("#2c3e7a","#16213e"), best:()=>load(P+"tetris_best",0), fmt:v=>`👑 ${v}`, badge:"YENİ"},
   {sec:"En Çok Oynananlar", id:"renk", url:"games/renk.html", name:"Renk Sıralama", desc:"Renkleri tüplere ayır. Sonsuz bölüm.", bg:B("#1b6b9a","#0c3550"), best:()=>load(P+"renk_best",0), fmt:v=>`🧪 ${v}. bölüm`, badge:"YENİ"},
@@ -157,6 +167,8 @@ document.getElementById("tVib").onclick = ()=>{ st.vib=!st.vib; save(P+"settings
 // Android geri tuşu: ayarlar açıksa kapat, değilse uygulamadan çık
 window.onBack = ()=>{ const s = document.getElementById("settings"); if(s.classList.contains("show")){ s.classList.remove("show"); return true; } return false; };
 addEventListener("keydown", e=>{ if(e.key==="Escape") window.onBack(); });
+// Çevrimdışı kullanım (yalnızca web sürümünde; dosyadan açılınca atlanır)
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
 addEventListener("pageshow", e=>{ if(e.persisted) location.reload(); });
 }
 </script>

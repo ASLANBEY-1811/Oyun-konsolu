@@ -131,6 +131,8 @@ html,body{touch-action:pan-y}
 <script src="ortak.js"></script>
 <script src="cark-ifadeler.js"></script>
 <script src="ders-veri.js"></script>
+<script src="ders-veri2.js"></script>
+<script src="ses.js"></script>
 <script>
 {
 const D = window.DERSLER, $ = id => document.getElementById(id), GOAL = 20, LEN = 10;
@@ -262,12 +264,8 @@ $("repBtn").onclick = ()=>{
 $("repBody").addEventListener("click", e=>{ const b = e.target.closest(".weak button"); if(!b) return; curSub = b.dataset.k; const m = D[curSub].modlar.find(x=>x.id===b.dataset.m); startSession([[curSub,m]], m.ad); });
 // ---------- Ses ----------
 function play(seq){
-  const a = OK.ctx(); if(!a || !OK.settings.sound) return; let t = a.currentTime + 0.05;
-  seq.forEach(([f,d])=>{ if(f){ piano(a, f, t, d); } t += d; });
-}
-function piano(a, f, t, d){
-  [[1,0.22,"triangle"],[2,0.06,"sine"],[3,0.03,"sine"]].forEach(([m,v,type])=>{ const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f*m;
-    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(v,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.3); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+d+0.35); });
+  if(!OK.settings.sound || !window.SES) return; const t0 = SES.now() + 0.05; let t = t0;
+  seq.forEach(([f,d,inst])=>{ if(Array.isArray(f)) f.forEach(x=>SES.play(inst||"piyano", x, d, t, 0.7)); else if(f) SES.play(inst||"piyano", f, d, t); t += d; });
 }
 // ---------- Melodi Hafızası ----------
 const KEYS = window.DERS_NOTA.slice(0,7), KC = ["#ff5d5d","#ffa53b","#ffd93b","#5bd85b","#3ccfe0","#4d7dff","#b65cff"];

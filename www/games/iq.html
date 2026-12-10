@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Zeka Arenası</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#0f2a4a;--bg2:#030a14;--panel:#163a63;--panel2:#1d4b80}
+html,body{touch-action:pan-y}
+#app{overflow-y:auto;justify-content:flex-start}
+.scr{display:none;width:100%;max-width:560px;flex-direction:column;flex:1;min-height:0}
+.scr.on{display:flex;animation:fade .25s}
+.hero{background:linear-gradient(135deg,#6a3fd6,#1d4b80);border-radius:20px;padding:16px;box-shadow:0 6px 0 rgba(0,0,0,.3);cursor:pointer}
+.hero h3{margin:0 0 4px;font-size:22px;font-weight:900}
+.hero p{margin:0;font-size:13px;font-weight:700;opacity:.9}
+.modes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.m{border-radius:18px;padding:14px 12px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.3);animation:rise .4s backwards}
+@keyframes rise{from{transform:translateY(20px);opacity:0}}
+.m .ic{font-size:30px}.m b{display:block;font-size:16px;font-weight:900;margin-top:4px}.m small{font-size:12px;font-weight:700;opacity:.9}
+.topinfo{display:flex;justify-content:space-between;font-weight:900;font-size:14px;color:var(--muted);margin:2px 0 8px}
+.qcard{background:#fff;color:#14213d;border-radius:20px;padding:16px;font-size:18px;font-weight:800;line-height:1.45;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.25);animation:cardIn .3s}
+.qcard .big2{font-size:24px;letter-spacing:1px}
+.mx{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px auto 0;max-width:300px}
+.mx div{aspect-ratio:1;background:#f1f4fb;border-radius:10px;display:grid;place-items:center;border:2px solid #d5dcef}
+.mx div.q{background:repeating-linear-gradient(45deg,#e6ebf7 0 8px,#f7f9fe 8px 16px);font-size:34px;font-weight:900;color:#6a3fd6}
+.mx svg,.opts6 svg{width:90%;height:90%}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opts6{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.opt{border:none;border-radius:16px;padding:14px;font-size:17px;font-weight:800;background:var(--panel2);color:#fff;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.3);font-family:inherit;text-align:left}
+.opts6 .opt{background:#f1f4fb;padding:6px;aspect-ratio:1;display:grid;place-items:center;border:3px solid transparent}
+.opt.ok{background:#2fb35a!important;border-color:#2fb35a}.opt.no{background:#e0484f!important;border-color:#e0484f}
+.fb{margin-top:12px;background:rgba(0,0,0,.3);border-radius:16px;padding:12px 14px;font-size:15px;line-height:1.5;display:none}
+.fb b{color:var(--accent)}
+.eq{font-size:22px;line-height:1.7}
+/* hafıza */
+.digits{font-size:44px;font-weight:900;letter-spacing:8px;text-align:center;margin:30px 0;min-height:60px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:320px;margin:0 auto}
+.pad button{border:none;border-radius:14px;padding:16px;font-size:24px;font-weight:900;background:var(--panel2);color:#fff;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+/* ışıklar */
+.lo{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:340px;margin:10px auto;width:100%}
+.lo button{aspect-ratio:1;border:none;border-radius:12px;background:#1b2a40;box-shadow:inset 0 -4px 0 rgba(0,0,0,.3);cursor:pointer}
+.lo button.on{background:radial-gradient(circle,#fff6a8,#ffd34d 60%,#e0a020);box-shadow:0 0 16px #ffd34d}
+/* hanoi */
+.hanoi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;height:260px;margin-top:10px}
+.peg{position:relative;border-radius:14px;background:rgba(255,255,255,.05);cursor:pointer;display:flex;flex-direction:column-reverse;align-items:center;padding-bottom:10px}
+.peg::before{content:"";position:absolute;bottom:10px;top:20px;width:8px;left:50%;transform:translateX(-50%);background:#8a6a40;border-radius:4px}
+.peg.sel{background:rgba(255,211,77,.15)}
+.disk{height:22px;border-radius:11px;margin-top:3px;position:relative;z-index:1;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1 id="title">Zeka Arenası</h1>
+    <div style="width:46px"></div>
+  </div>
+
+  <div class="scr on" id="sHome">
+    <div class="hero" id="iqBtn"><h3>🧠 IQ Testi</h3><p>30 zor soru · 25 dakika · matris, dizi, sembol, mantık. Sonunda tahmini puanını gör.</p><p id="iqBest" style="margin-top:6px;color:#ffd34d"></p></div>
+    <div class="modes" id="modes"></div>
+    <div class="hint" style="margin:14px 0 24px">Tüm bölümler sonsuz üretilir; seviye ilerledikçe zorluk artar.</div>
+  </div>
+
+  <div class="scr" id="sQ">
+    <div class="topinfo"><span id="qInfo"></span><span id="qTimer"></span></div>
+    <div class="qcard"><div id="qText"></div><div id="qVis"></div></div>
+    <div id="opts"></div>
+    <div class="fb" id="fb"></div>
+    <button class="btn" id="nextBtn" style="display:none">Devam ▶</button>
+    <div style="height:20px;flex:none"></div>
+  </div>
+
+  <div class="scr" id="sMem">
+    <div class="topinfo"><span id="memInfo"></span><span id="memBest"></span></div>
+    <div class="digits" id="digits"></div>
+    <div class="pad" id="mpad"></div>
+    <button class="btn" id="memGo">▶ Başla</button>
+  </div>
+
+  <div class="scr" id="sLO">
+    <div class="topinfo"><span id="loInfo"></span><span id="loMoves"></span></div>
+    <div class="hint" style="margin:0">Bir lambaya basınca o ve komşuları (üst, alt, sağ, sol) yanar ya da söner. Tümünü söndür!</div>
+    <div class="lo" id="lo"></div>
+    <button class="btn sec" id="loReset">↻ Baştan</button>
+  </div>
+
+  <div class="scr" id="sHanoi">
+    <div class="topinfo"><span id="hInfo"></span><span id="hMoves"></span></div>
+    <div class="hint" style="margin:0">Tüm diskleri sağdaki çubuğa taşı. Büyük disk küçük diskin üstüne konamaz.</div>
+    <div class="hanoi" id="hanoi"></div>
+    <button class="btn sec" id="hReset">↻ Baştan</button>
+  </div>
+</div>
+<div class="overlay" id="res"><div class="card">
+  <h2 id="rT"></h2><div class="big" id="rBig"></div><div class="sub" id="rSub"></div>
+  <button class="btn" id="rNext">Devam ▶</button><button class="btn sec" id="rHome">Zeka Arenası</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "iq";
+const R = n => (Math.random()*n)|0, rr = (a,b) => a + R(b-a+1), one = a => a[R(a.length)];
+const shuf = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=R(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function nums(ans, spread){ const s = new Set([ans]), o = []; let k = 0; while(o.length<3 && k++<300){ const v = ans + (rr(1,Math.max(1,spread)))*(Math.random()<.5?-1:1); if(!s.has(v)){ s.add(v); o.push(v); } } return o; }
+const Q = (q, ans, wrong, exp, extra) => Object.assign({q, ans:String(ans), opts:shuf([String(ans), ...wrong.map(String)]), exp}, extra||{});
+let P = Object.assign({lv:{}}, OK.load("iq_prog", {}));
+const lvOf = m => P.lv[m] || 1;
+function bump(m, ok){ const l = lvOf(m); P.lv[m] = ok ? Math.min(30, l+1) : Math.max(1, l-1); OK.save("iq_prog", P); }
+
+// ---------- 1) Matris (Raven tarzı) ----------
+const SH = ["circle","square","triangle","diamond","hex"], COLS = ["#3a4a8a","#c0392b","#16a085"];
+function shapeSvg(sh, x, y, r, fill, col, rot){
+  const st = `stroke="${col}" stroke-width="3" fill="${fill===2?col:fill===1?"url(#hatch"+col.slice(1)+")":"none"}"`;
+  const tf = rot ? `transform="rotate(${rot} ${x} ${y})"` : "";
+  if(sh==="circle") return `<circle cx="${x}" cy="${y}" r="${r}" ${st}/>`;
+  if(sh==="square") return `<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" ${st} ${tf}/>`;
+  if(sh==="triangle") return `<polygon points="${x},${y-r} ${x+r},${y+r*.85} ${x-r},${y+r*.85}" ${st} ${tf}/>`;
+  if(sh==="diamond") return `<polygon points="${x},${y-r} ${x+r},${y} ${x},${y+r} ${x-r},${y}" ${st} ${tf}/>`;
+  const p = [...Array(6)].map((_,i)=>`${x+r*Math.cos(i*Math.PI/3)},${y+r*Math.sin(i*Math.PI/3)}`).join(" "); return `<polygon points="${p}" ${st} ${tf}/>`;
+}
+function cellSvg(c){
+  const defs = COLS.map(col=>`<pattern id="hatch${col.slice(1)}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="6" fill="${col}"/></pattern>`).join("");
+  const pos = {1:[[50,50]],2:[[30,50],[70,50]],3:[[50,26],[28,70],[72,70]],4:[[30,30],[70,30],[30,70],[70,70]]}[c.n];
+  const r = c.n===1 ? 26 : c.n===2 ? 17 : 15;
+  return `<svg viewBox="0 0 100 100"><defs>${defs}</defs>${pos.map(([x,y])=>shapeSvg(SH[c.s], x, y, r, c.f, COLS[c.c], c.r)).join("")}</svg>`;
+}
+const key = c => `${c.s}|${c.n}|${c.f}|${c.c}|${c.r}`;
+function genMatrix(lv){
+  // Değişen özellik sayısı seviyeyle artar
+  let attrs = shuf(["s","n","f","c","r"]).slice(0, Math.min(5, 1 + Math.floor(lv/3)));
+  if(attrs.includes("r")) attrs = attrs.filter(a=>a!=="s");
+  const base = {s:R(5), n:rr(1,3), f:R(3), c:R(3), r:0};
+  const rule = {}, vals = {};
+  attrs.forEach(a=>{
+    const pool = {s:[0,1,2,3,4], n:[1,2,3,4], f:[0,1,2], c:[0,1,2], r:[0,90,180]}[a];
+    vals[a] = shuf(pool).slice(0,3);
+    rule[a] = a==="n" && Math.random()<.5 ? "prog" : Math.random()<.5 ? "latin" : "latin2";
+  });
+  if(attrs.includes("r")) base.s = 2;
+  const grid = [];
+  for(let r=0;r<3;r++) for(let c=0;c<3;c++){
+    const cell = Object.assign({}, base);
+    attrs.forEach(a=>{
+      if(rule[a]==="prog"){ const st = vals.n[0] <= 2 ? 1 : -1; cell.n = Math.max(1, Math.min(4, (st>0?1:3) + st*c + (st>0?0:0))); }
+      else if(rule[a]==="latin") cell[a] = vals[a][(r+c)%3];
+      else cell[a] = vals[a][(c-r+3)%3];
+    });
+    grid.push(cell);
+  }
+  const ans = grid[8], seen = new Set([key(ans)]), opts = [ans];
+  const variants = [];
+  ["s","n","f","c","r"].forEach(a=>{ const pool = {s:[0,1,2,3,4], n:[1,2,3,4], f:[0,1,2], c:[0,1,2], r:[0,90,180]}[a]; pool.forEach(v=>{ if(v!==ans[a]){ const d = Object.assign({}, ans, {[a]:v}); if(d.r && d.s!==2) return; variants.push(d); } }); });
+  // Önce soruda değişen özelliklerden yanıltıcı şıklar
+  shuf(variants).sort((x,y)=>attrs.some(a=>x[a]!==ans[a]) ? -1 : 1).forEach(v=>{ if(opts.length<6 && !seen.has(key(v))){ seen.add(key(v)); opts.push(v); } });
+  const names = {s:"şekil", n:"sayı", f:"dolgu", c:"renk", r:"döndürme"};
+  return {type:"matrix", grid, ans:key(ans), opts:shuf(opts), exp:`Satır ve sütunlarda değişen özellikler: ${attrs.map(a=>names[a]).join(", ")}. Her özellik satırlarda bir kurala göre (sırayla artma ya da her satırda üç değerin farklı sırayla yer alması) değişiyor.`};
+}
+// ---------- 2) Zor sayı dizileri ----------
+function genSeq(lv){
+  const T = Math.min(10, 3 + Math.floor(lv/2)); const t = R(T); let s = [], e;
+  if(t===0){ const a=rr(1,20), d=rr(3,12); for(let i=0;i<6;i++) s.push(a+i*d); e=`+${d}`; }
+  else if(t===1){ const a=rr(1,5), r=rr(2,4); for(let i=0;i<6;i++) s.push(a*r**i); e=`×${r}`; }
+  else if(t===2){ const a=rr(1,10), d=rr(1,4), k=rr(1,3); let x=a, step=d; for(let i=0;i<6;i++){ s.push(x); x+=step; step+=k; } e=`Farklar ${k} artarak büyüyor (ikinci dereceden dizi).`; }
+  else if(t===3){ const a=rr(1,4), b=rr(1,5); s=[a,b]; for(let i=2;i<7;i++) s.push(s[i-1]+s[i-2]); s=s.slice(0,6); e=`Her terim önceki iki terimin toplamı.`; }
+  else if(t===4){ const k=rr(1,3), a=rr(1,4); s=[a]; for(let i=1;i<6;i++) s.push(s[i-1]*2+k); e=`Her terim: önceki × 2 + ${k}.`; }
+  else if(t===5){ const o=rr(1,4); for(let i=0;i<6;i++){ const n=i+o; s.push(n*n+n); } e=`n² + n kuralı (n = ${o}, ${o+1}, …).`; }
+  else if(t===6){ const a=rr(2,9), b=rr(20,40), d1=rr(2,5), r=2; for(let i=0;i<6;i++) s.push(i%2===0 ? a*r**(i/2) : b-((i-1)/2)*d1); e=`İç içe iki dizi: tek sıradakiler ×2, çift sıradakiler −${d1}.`; }
+  else if(t===7){ s=[rr(1,3),rr(1,3),rr(2,4)]; for(let i=3;i<6;i++) s.push(s[i-1]+s[i-2]+s[i-3]); e=`Her terim önceki üç terimin toplamı.`; }
+  else if(t===8){ const P=[2,3,5,7,11,13,17,19,23]; const o=R(4); for(let i=0;i<6;i++) s.push(P[o+i]*P[o+i]); e=`Ardışık asal sayıların kareleri.`; }
+  else { const a=rr(2,6); s=[a]; for(let i=1;i<6;i++) s.push(i%2 ? s[i-1]*2 : s[i-1]-3); e=`Sırayla ×2 ve −3 uygulanıyor.`; }
+  const ans = s.pop();
+  return Q(`Dizide sıradaki sayı nedir?<br><b class="big2">${s.join(", ")}, ?</b>`, ans, nums(ans, Math.max(3,(Math.abs(ans)*0.12)|0)), `${e} Cevap: ${ans}.`);
+}
+// ---------- 3) Sembol denklemleri ----------
+function genSym(lv){
+  const sy = shuf(["🍎","🍌","🍒","⭐","🔷","🌙","🔺"]).slice(0,3), m = Math.min(20, 5+lv);
+  const [a,b,c] = [rr(2,m), rr(1,m), rr(1,Math.min(9,m))], [A,B,C] = sy;
+  const eq = [`${A} + ${A} + ${A} = ${3*a}`, `${A} + ${B} + ${B} = ${a+2*b}`, `${B} × ${C} = ${b*c}`];
+  const tt = R(3); let qtxt, ans, e;
+  if(tt===0){ qtxt = `${A} + ${B} × ${C} = ?`; ans = a + b*c; e = `${A}=${a}, ${B}=${b}, ${C}=${c}. Önce çarpma: ${b}×${c}=${b*c}, sonra ${a}+${b*c}=${ans}.`; }
+  else if(tt===1){ qtxt = `${C} + ${C} − ${A} = ?`; ans = 2*c - a; e = `${A}=${a}, ${C}=${c}: ${2*c} − ${a} = ${ans}.`; }
+  else { qtxt = `${A} × ${C} − ${B} = ?`; ans = a*c - b; e = `${A}=${a}, ${B}=${b}, ${C}=${c}: ${a*c} − ${b} = ${ans}.`; }
+  return Q(`<div class="eq">${eq.join("<br>")}<br><b>${qtxt}</b></div>`, ans, nums(ans, Math.max(3,(Math.abs(ans)*.15)|0)), e);
+}
+// ---------- 4) Mantık ----------
+// Türkçe ayrılma eki: Can'dan, Elif'ten, Ayşe'den
+function abl(w){ const v = [...w.toLocaleLowerCase("tr")].reverse().find(c=>"aıoueiöü".includes(c)); const back = "aıou".includes(v); const hard = "çfhkpsşt".includes(w.slice(-1).toLocaleLowerCase("tr")); return w+"'"+(hard?"t":"d")+(back?"an":"en"); }
+const ADLAR = ["Ali","Ayşe","Can","Deniz","Elif","Fatih","Gül"];
+function genLogic(lv){
+  const t = R(4);
+  if(t===0){ const n = Math.min(7, 4 + Math.floor(lv/4)), ppl = shuf(ADLAR).slice(0,n);
+    const facts = []; for(let i=0;i<n-1;i++) facts.push(`${ppl[i]}, ${abl(ppl[i+1])} daha uzundur.`);
+    const ask = one([["en kısa", n-1],["en uzun", 0],["uzunluk sırasında 2.", 1]]);
+    return Q(`${shuf(facts).join(" ")}<br><b>Buna göre ${ask[0]} kimdir?</b>`, ppl[ask[1]], shuf(ppl.filter((_,i)=>i!==ask[1])).slice(0,3), `Sıralama (uzundan kısaya): ${ppl.join(" > ")}.`); }
+  if(t===1){ const G = ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"], d = R(7), k = rr(10, 50+lv*20); const ans = G[(d+k)%7];
+    return Q(`Bugün <b>${G[d]}</b>. ${k} gün sonra hangi gün olur?`, ans, shuf(G.filter(x=>x!==ans)).slice(0,3), `${k} = 7×${Math.floor(k/7)} + ${k%7}. ${G[d]} gününden ${k%7} gün ileri: ${ans}.`); }
+  if(t===2){ const h = R(24), m = R(12)*5, ah = rr(1,12), am = R(12)*5; const tot = (h*60+m+ah*60+am)%(1440); const f = x => String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0");
+    return Q(`Saat <b>${f(h*60+m)}</b>. ${ah} saat ${am} dakika sonra saat kaç olur?`, f(tot), nums(tot, 90).map(x=>f(((x%1440)+1440)%1440)), `${f(h*60+m)} + ${ah} sa ${am} dk = ${f(tot)}`); }
+  const tests = [["asal", n=>{ if(n<2) return false; for(let k=2;k*k<=n;k++) if(n%k===0) return false; return true; }],["tam kare", n=>Number.isInteger(Math.sqrt(n))],["7'nin katı", n=>n%7===0],["tam küp", n=>Number.isInteger(Math.round(Math.cbrt(n))) && Math.round(Math.cbrt(n))**3===n]];
+  const [nm, f] = one(tests), ins = [], top = 30 + lv*30; let k = 0;
+  while(ins.length<4 && k++<5000){ const v = rr(2, top); if(f(v) && !ins.includes(v)) ins.push(v); }
+  if(ins.length<4) return genLogic(lv);
+  let odd; do { odd = rr(2, top); } while(f(odd) || ins.includes(odd));
+  return Q(`Hangi sayı diğerlerinden <b>farklıdır</b>?`, odd, ins.slice(0,3), `${ins.slice(0,3).join(", ")} sayılarının hepsi ${nm} sayıdır; ${odd} değildir.`);
+}
+const GENS = {matris:genMatrix, dizi:genSeq, sembol:genSym, mantik:genLogic};
+const MODES = [
+  ["matris","🔷","Matris Bulmacası","Eksik şekli bul","#6a3fd6"],["dizi","🔢","Zor Sayı Dizileri","Gizli kuralı çöz","#d14d9b"],
+  ["sembol","🍎","Sembol Denklemleri","Şekillerin değerini bul","#e0574f"],["mantik","🧩","Mantık Soruları","Sıralama, takvim, saat","#2fb38a"],
+  ["hafiza","🧠","Hafıza Dizisi","Rakamları aklında tut","#3f7fe0"],["isik","💡","Işıkları Söndür","Klasik mantık bulmacası","#c99a2e"],
+  ["hanoi","🗼","Hanoi Kuleleri","Diskleri en az hamlede taşı","#8a5a2b"],
+];
+let screen = "home", sess = null;
+function show(id){ document.querySelectorAll(".scr").forEach(x=>x.classList.toggle("on", x.id===id)); $("app").scrollTop = 0; }
+function home(){
+  screen = "home"; $("title").textContent = "Zeka Arenası"; show("sHome"); clearInterval(timerId);
+  const b = OK.load("iq_best", 0); $("iqBest").textContent = b ? `En yüksek tahmini puanın: ${b}` : "";
+  $("modes").innerHTML = MODES.map(([k,ic,ad,ds,c],i)=>`<div class="m" data-k="${k}" style="background:linear-gradient(150deg,${c},${c}99);animation-delay:${i*40}ms"><div class="ic">${ic}</div><b>${ad}</b><small>${ds} · Sv ${k==="hafiza"?OK.load("iq_mem",3):k==="isik"?(P.lo||1):k==="hanoi"?(P.hanoi||3):lvOf(k)}</small></div>`).join("");
+}
+$("modes").addEventListener("click", e=>{ const m = e.target.closest(".m"); if(!m) return; OK.ctx(); OK.sfx.click(); const k = m.dataset.k;
+  if(k==="hafiza") return memory(); if(k==="isik") return lights(); if(k==="hanoi") return hanoi(); practice(k); });
+// ---------- Soru oturumu ----------
+let timerId = null;
+function practice(k){ sess = {mode:k, test:false, i:0, ok:0, n:10}; screen = "q"; $("title").textContent = MODES.find(m=>m[0]===k)[2]; show("sQ"); $("qTimer").textContent = ""; nextQ(); }
+function iqTest(){
+  const plan = shuf([...Array(10).fill("matris"), ...Array(8).fill("dizi"), ...Array(6).fill("sembol"), ...Array(6).fill("mantik")]);
+  sess = {test:true, plan, i:0, ok:0, n:30, end:Date.now()+25*60000}; screen = "q"; $("title").textContent = "IQ Testi"; show("sQ");
+  clearInterval(timerId); timerId = setInterval(()=>{ const s = Math.max(0, ((sess.end-Date.now())/1000)|0); $("qTimer").textContent = `⏱ ${(s/60)|0}:${String(s%60).padStart(2,"0")}`; if(s<=0) finish(); }, 500);
+  nextQ();
+}
+$("iqBtn").onclick = ()=>{ OK.ctx(); OK.sfx.click(); iqTest(); };
+function nextQ(){
+  const s = sess; if(s.i>=s.n) return finish();
+  const mode = s.test ? s.plan[s.i] : s.mode, lv = s.test ? 6 + Math.floor(s.i/3) : lvOf(mode);
+  const q = GENS[mode](lv); s.cur = {q, mode, done:false};
+  $("qInfo").textContent = s.test ? `Soru ${s.i+1}/30` : `Seviye ${lv} · ${s.i+1}/10 · ✅ ${s.ok}`;
+  $("fb").style.display = "none"; $("nextBtn").style.display = "none";
+  if(q.type==="matrix"){
+    $("qText").innerHTML = "Soru işaretinin yerine hangi şekil gelmelidir?";
+    $("qVis").innerHTML = `<div class="mx">${q.grid.map((c,i)=>i===8?`<div class="q">?</div>`:`<div>${cellSvg(c)}</div>`).join("")}</div>`;
+    $("opts").className = "opts6"; $("opts").innerHTML = q.opts.map((c,i)=>`<button class="opt" data-i="${i}">${cellSvg(c)}</button>`).join("");
+  } else {
+    $("qText").innerHTML = q.q; $("qVis").innerHTML = "";
+    $("opts").className = "opts"; $("opts").innerHTML = q.opts.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join("");
+  }
+}
+$("opts").addEventListener("click", e=>{
+  const b = e.target.closest(".opt"); if(!b || sess.cur.done) return; sess.cur.done = true;
+  const q = sess.cur.q, i = +b.dataset.i, val = q.type==="matrix" ? key(q.opts[i]) : q.opts[i], ok = val===q.ans;
+  if(ok){ sess.ok++; OK.sfx.good(); OK.vib(10); } else { OK.sfx.bad(); OK.vib([30,30,30]); }
+  if(!sess.test){ bump(sess.mode, ok);
+    [...$("opts").children].forEach((x,j)=>{ const v = q.type==="matrix" ? key(q.opts[j]) : q.opts[j]; if(v===q.ans) x.classList.add("ok"); }); if(!ok) b.classList.add("no");
+    $("fb").innerHTML = `<b>${ok?"✅ Doğru!":"❌ Yanlış."}</b> ${q.exp}`; $("fb").style.display = "block"; $("nextBtn").style.display = "flex";
+    setTimeout(()=>$("nextBtn").scrollIntoView({behavior:"smooth", block:"nearest"}), 50);
+  } else { b.style.outline = "3px solid #ffd34d"; setTimeout(()=>{ sess.i++; nextQ(); }, 250); }
+});
+$("nextBtn").onclick = ()=>{ sess.i++; nextQ(); };
+function finish(){
+  clearInterval(timerId); const s = sess;
+  if(s.test){
+    const pct = s.ok/30, iq = Math.round(70 + pct*75), best = OK.load("iq_best",0); if(iq>best) OK.save("iq_best", iq); OK.setBest(ID, Math.max(iq, best));
+    $("rT").textContent = "IQ Testi Tamamlandı"; $("rBig").textContent = iq;
+    $("rSub").innerHTML = `30 sorudan ${s.ok} doğru.<br><small>Bu puan eğlence amaçlı bir tahmindir; standart ve geçerliliği kanıtlanmış bir IQ testi değildir.</small>`;
+  } else { $("rT").textContent = s.ok>=8 ? "Muhteşem! 🧠" : s.ok>=5 ? "İyi gidiyorsun" : "Zorlu bir turdu"; $("rBig").textContent = `${s.ok}/10`; $("rSub").textContent = `Yeni seviye: ${lvOf(s.mode)}`; }
+  $("rNext").textContent = s.test ? "↻ Testi Tekrarla" : "Devam ▶"; OK.sfx.win(); OK.show("res");
+}
+$("rNext").onclick = ()=>{ OK.hide("res"); sess.test ? iqTest() : practice(sess.mode); };
+$("rHome").onclick = ()=>{ OK.hide("res"); home(); };
+// ---------- Hafıza dizisi ----------
+let mem = null;
+function memory(){ screen = "mem"; $("title").textContent = "Hafıza Dizisi"; show("sMem"); mem = {len:OK.load("iq_mem",3), input:"", busy:true};
+  $("memInfo").textContent = `${mem.len} rakam`; $("memBest").textContent = `En iyi: ${OK.load("iq_memBest",0)}`; $("digits").textContent = "?"; $("memGo").style.display = "flex";
+  $("mpad").innerHTML = [1,2,3,4,5,6,7,8,9,"⌫",0,"✓"].map(x=>`<button data-k="${x}">${x}</button>`).join(""); }
+$("memGo").onclick = ()=>{ $("memGo").style.display = "none"; mem.seq = [...Array(mem.len)].map(()=>R(10)).join(""); mem.input = ""; mem.busy = true;
+  $("digits").textContent = mem.seq; const t = 800 + mem.len*450; setTimeout(()=>{ $("digits").textContent = "_ ".repeat(mem.len); mem.busy = false; }, t); };
+$("mpad").addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b || mem.busy) return; const k = b.dataset.k;
+  if(k==="⌫") mem.input = mem.input.slice(0,-1); else if(k==="✓"){ check(); return; } else if(mem.input.length<mem.len) mem.input += k;
+  $("digits").textContent = mem.input + "_ ".repeat(mem.len - mem.input.length); OK.tone(500,0.03,"triangle",0.06);
+  if(mem.input.length===mem.len) setTimeout(check, 200);
+  function check(){ mem.busy = true; const ok = mem.input===mem.seq;
+    if(ok){ OK.sfx.good(); const nb = Math.max(OK.load("iq_memBest",0), mem.len); OK.save("iq_memBest", nb); mem.len = Math.min(20, mem.len+1); }
+    else { OK.sfx.bad(); $("digits").innerHTML = `<span style="font-size:22px">Doğrusu: ${mem.seq}</span>`; mem.len = Math.max(3, mem.len-1); }
+    OK.save("iq_mem", mem.len); $("memInfo").textContent = `${mem.len} rakam`; $("memBest").textContent = `En iyi: ${OK.load("iq_memBest",0)}`; $("memGo").textContent = "▶ Sonraki"; $("memGo").style.display = "flex"; }
+});
+// ---------- Işıkları Söndür ----------
+let lo = null;
+function lights(){ screen = "lo"; $("title").textContent = "Işıkları Söndür"; show("sLO"); const lv = P.lo||1;
+  const st = new Array(25).fill(false), presses = new Set(); while(presses.size < Math.min(15, 2+lv)) presses.add(R(25)); presses.forEach(i=>toggle(st,i));
+  lo = {st, start:st.slice(), moves:0, lv, par:presses.size}; renderLO(); }
+function toggle(st, i){ const r=(i/5)|0, c=i%5; [[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr,dc])=>{ const R2=r+dr, C=c+dc; if(R2>=0&&R2<5&&C>=0&&C<5) st[R2*5+C] = !st[R2*5+C]; }); }
+function renderLO(){ $("lo").innerHTML = lo.st.map((v,i)=>`<button class="${v?"on":""}" data-i="${i}"></button>`).join(""); $("loInfo").textContent = `Bölüm ${lo.lv}`; $("loMoves").textContent = `Hamle: ${lo.moves} · Hedef: ${lo.par}`; }
+$("lo").addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return; toggle(lo.st, +b.dataset.i); lo.moves++; OK.tone(600,0.04,"triangle",0.08); renderLO();
+  if(lo.st.every(v=>!v)){ P.lo = lo.lv+1; OK.save("iq_prog", P); $("rT").textContent = "Tüm ışıklar söndü! 💡"; $("rBig").textContent = `${lo.moves} hamle`; $("rSub").textContent = lo.moves<=lo.par ? "Hedef hamle sayısında çözdün!" : `Hedef: ${lo.par} hamle`; $("rNext").textContent = "Sonraki Bölüm ▶"; $("rNext").onclick = ()=>{ OK.hide("res"); lights(); }; OK.sfx.win(); OK.show("res"); } });
+$("loReset").onclick = ()=>{ lo.st = lo.start.slice(); lo.moves = 0; renderLO(); };
+// ---------- Hanoi ----------
+let hn = null; const DC = ["#ff5d5d","#ffa53b","#ffd93b","#5bd85b","#3ccfe0","#4d7dff","#b65cff","#ff6fc4"];
+function hanoi(){ screen = "hanoi"; $("title").textContent = "Hanoi Kuleleri"; show("sHanoi"); const n = P.hanoi||3; hn = {n, pegs:[[...Array(n)].map((_,i)=>n-i),[],[]], sel:-1, moves:0}; renderH(); }
+function renderH(){ $("hanoi").innerHTML = hn.pegs.map((p,i)=>`<div class="peg${hn.sel===i?" sel":""}" data-i="${i}">${p.map(d=>`<div class="disk" style="width:${20+d*(70/hn.n)}%;background:${DC[d-1]}"></div>`).join("")}</div>`).join(""); $("hInfo").textContent = `${hn.n} disk`; $("hMoves").textContent = `Hamle: ${hn.moves} · En az: ${2**hn.n-1}`; }
+$("hanoi").addEventListener("click", e=>{ const p = e.target.closest(".peg"); if(!p) return; const i = +p.dataset.i;
+  if(hn.sel<0){ if(hn.pegs[i].length){ hn.sel = i; OK.sfx.click(); } }
+  else { const a = hn.pegs[hn.sel], b = hn.pegs[i];
+    if(i!==hn.sel && (!b.length || b[b.length-1] > a[a.length-1])){ b.push(a.pop()); hn.moves++; OK.tone(400+b.length*40,0.06,"triangle",0.1); } else if(i!==hn.sel) OK.sfx.bad();
+    hn.sel = -1; }
+  renderH();
+  if(hn.pegs[2].length===hn.n){ const best = 2**hn.n-1; P.hanoi = Math.min(8, hn.n+1); OK.save("iq_prog", P);
+    $("rT").textContent = "Kule taşındı! 🗼"; $("rBig").textContent = `${hn.moves} hamle`; $("rSub").textContent = hn.moves===best ? "Mükemmel! En az hamlede çözdün." : `En az hamle: ${best}`; $("rNext").textContent = "Sonraki ▶"; $("rNext").onclick = ()=>{ OK.hide("res"); hanoi(); }; OK.sfx.win(); OK.show("res"); } });
+$("hReset").onclick = ()=>hanoi();
+// ---------- Geri ----------
+function back(){ if(screen==="home") OK.goCatalog(); else { OK.hide("res"); $("rNext").onclick = ()=>{ OK.hide("res"); sess.test ? iqTest() : practice(sess.mode); }; home(); } }
+$("backBtn").onclick = back; window.onBack = ()=>{ back(); return true; };
+home();
+}
+</script>
+</body>
+</html>

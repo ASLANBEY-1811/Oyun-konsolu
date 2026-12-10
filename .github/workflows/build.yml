@@ -10,8 +10,12 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: derleme-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
-  VERSION: 1.6.${{ github.run_number }}
+  VERSION: 1.7.${{ github.run_number }}
 
 jobs:
   android:
@@ -84,10 +88,65 @@ jobs:
           path: ${{ matrix.files }}
           retention-days: 7
 
+  ios:
+    name: iOS (imzasız IPA, deneysel)
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Capacitor iOS projesi oluştur
+        run: |
+          mkdir cap && cd cap
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6
+          cp -r ../www ./www
+          printf '{"appId":"com.aslanbey.oyunkutusu","appName":"Oyun Kutusu","webDir":"www","ios":{"contentInset":"never"}}' > capacitor.config.json
+          npx cap add ios
+          npx cap sync ios
+          # Uygulama simgesi
+          ICON=ios/App/App/Assets.xcassets/AppIcon.appiconset
+          sips -z 1024 1024 ../icons/icon.png --out "$ICON/AppIcon-512@2x.png" || true
+      - name: Derle (imzasız)
+        working-directory: cap/ios/App
+        run: |
+          if [ -d App.xcworkspace ]; then TARGET="-workspace App.xcworkspace"; else TARGET="-project App.xcodeproj"; fi
+          xcodebuild $TARGET -scheme App -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" MARKETING_VERSION=${VERSION} CURRENT_PROJECT_VERSION=${{ github.run_number }} build
+          mkdir -p Payload ../../../dist
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry "../../../dist/OyunKutusu-iOS-imzasiz-${VERSION}.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: dist/*.ipa
+          retention-days: 7
+
+  pages:
+    name: Web sürümü (GitHub Pages)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+      - uses: actions/deploy-pages@v4
+
   release:
     name: Sürüm yayınla
-    needs: [android, desktop]
-    if: always() && (needs.android.result == 'success' || needs.desktop.result == 'success')
+    needs: [android, desktop, ios]
+    if: always() && (needs.android.result == 'success' || needs.desktop.result == 'success' || needs.ios.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -109,4 +168,5 @@ jobs:
 
             - 📱 **Android:** `OyunKutusu-Android-…apk` dosyasını telefona indirip kurun (bilinmeyen kaynaklara izin vermeniz gerekebilir).
             - 🪟 **Windows:** `OyunKutusu-Windows-Kurulum-…exe` (kurulum) veya `OyunKutusu-Windows-Tasinabilir-…exe` (kurmadan çalışır).
+            - 📱 **iPhone / iPad:** `OyunKutusu-iOS-imzasiz-…ipa` imzasızdır; AltStore ya da Sideloadly ile kendi Apple kimliğinizle yükleyebilirsiniz. En kolay yol: web sürümünü Safari'de açıp **Paylaş → Ana Ekrana Ekle**.
             - 🍎 **Mac:** `OyunKutusu-Mac-…dmg` dosyasını açıp uygulamayı Applications'a sürükleyin. İlk açılışta sağ tık → Aç deyin.

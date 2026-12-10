@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Nota Yağmuru</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#2b1055;--bg2:#0b0420;--panel:#3a1a6e;--panel2:#4a2385}
+#app{justify-content:flex-start}
+#list{width:100%;max-width:560px;overflow-y:auto;flex:1;min-height:0;touch-action:pan-y}
+.secttl{margin:14px 2px 8px;font-weight:900;font-size:15px;color:var(--muted)}
+.song{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:16px;padding:12px 14px;margin-bottom:8px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.song:active{transform:translateY(2px)}
+.song .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:22px;flex:none}
+.song .mi{flex:1;min-width:0}
+.song b{font-size:16px;font-weight:900;display:block}
+.song small{font-size:12px;color:var(--muted);font-weight:700}
+.song .st{color:#ffd34d;font-weight:900;white-space:nowrap;text-align:right;font-size:13px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:none;border-radius:12px;padding:8px 11px;font-weight:900;font-size:13px;background:var(--panel2);color:#e6dcff;cursor:pointer;font-family:inherit}
+.chip.on{background:#ffd34d;color:#3a2000}
+#game{position:fixed;inset:0;display:none;z-index:40;background:#0d0a1c}
+#game.on{display:block}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.ghud{position:absolute;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;padding:0 12px;pointer-events:none}
+.ghud .iconbtn{pointer-events:auto}
+#gScore{font-size:40px;font-weight:900;color:#ff4b6e;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+#gStars{font-size:22px;color:#ffd34d;min-width:46px;text-align:right}
+#gSong{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 52px);left:0;right:0;text-align:center;font-weight:800;color:#9a8fc2;font-size:13px;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>Nota Yağmuru</h1>
+    <div style="width:46px"></div>
+  </div>
+  <div id="list">
+    <div class="secttl">ÇALGI</div>
+    <div class="chips" id="insts"></div>
+    <div class="secttl">♾️ SONSUZ ŞARKI — makam seç, bitmeyen ezgi çal</div>
+    <div class="chips" id="makams"></div>
+    <div class="secttl">ŞARKILAR</div>
+    <div id="songs"></div>
+    <div class="hint" style="margin:10px 0 24px">Kayan siyah karolara sırayla dokun, melodi senin dokunuşunla çalsın. Beyaz alana basma, karoyu kaçırma!</div>
+  </div>
+</div>
+<div id="game">
+  <canvas id="cv"></canvas>
+  <div class="ghud"><button class="iconbtn" id="gBack" aria-label="Çık"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="gScore">0</div><div id="gStars"></div></div>
+  <div id="gSong"></div>
+</div>
+<div class="overlay" id="over"><div class="card">
+  <h2 id="oT"></h2>
+  <div style="font-size:40px;letter-spacing:6px;color:#ffd34d" id="oStars"></div>
+  <div class="big" id="oScore">0</div>
+  <div class="sub" id="oSub"></div>
+  <button class="btn" id="oAgain">↻ Tekrar</button>
+  <button class="btn sec" id="oList">Şarkı Listesi</button>
+</div></div>
+<script src="ortak.js"></script>
+<script src="ses.js"></script>
+<script>
+{
+const S = window.SES, $ = id => document.getElementById(id), ID = "nota";
+// Telifsiz (kamu malı) klasik ve geleneksel ezgiler. Biçim: "NOTA:vuruş"
+const SONGS = [
+ {id:"twinkle", ad:"Küçük Yıldız", alt:"Geleneksel Fransız ezgisi", zor:1, bpm:100, n:"C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2 G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2"},
+ {id:"tembel", ad:"Tembel Çocuk", alt:"Geleneksel (Frère Jacques)", zor:1, bpm:110, n:"C4:1 D4:1 E4:1 C4:1 C4:1 D4:1 E4:1 C4:1 E4:1 F4:1 G4:2 E4:1 F4:1 G4:2 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:1 C4:1 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:1 C4:1 C4:1 G3:1 C4:2 C4:1 G3:1 C4:2"},
+ {id:"kuzu", ad:"Küçük Kuzu", alt:"Geleneksel çocuk ezgisi", zor:1, bpm:110, n:"E4:1 D4:1 C4:1 D4:1 E4:1 E4:1 E4:2 D4:1 D4:1 D4:2 E4:1 G4:1 G4:2 E4:1 D4:1 C4:1 D4:1 E4:1 E4:1 E4:1 E4:1 D4:1 D4:1 E4:1 D4:1 C4:4"},
+ {id:"ciftlik", ad:"Çiftlik Şarkısı", alt:"Geleneksel (Old MacDonald)", zor:1, bpm:120, n:"G4:1 G4:1 G4:1 D4:1 E4:1 E4:1 D4:2 B4:1 B4:1 A4:1 A4:1 G4:3 D4:1 G4:1 G4:1 G4:1 D4:1 E4:1 E4:1 D4:2 B4:1 B4:1 A4:1 A4:1 G4:4"},
+ {id:"dogum", ad:"İyi ki Doğdun", alt:"Geleneksel doğum günü ezgisi", zor:1, bpm:100, n:"G4:0.75 G4:0.25 A4:1 G4:1 C5:1 B4:2 G4:0.75 G4:0.25 A4:1 G4:1 D5:1 C5:2 G4:0.75 G4:0.25 G5:1 E5:1 C5:1 B4:1 A4:2 F5:0.75 F5:0.25 E5:1 C5:1 D5:1 C5:3"},
+ {id:"kizak", ad:"Kızak Zilleri", alt:"J. Pierpont, 1857", zor:2, bpm:130, n:"E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4 F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4 F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 G4:1 G4:1 F4:1 D4:1 C4:4"},
+ {id:"nese", ad:"Neşeye Övgü", alt:"L. van Beethoven, 9. Senfoni", zor:2, bpm:120, n:"E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:0.5 D4:2 E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 D4:1.5 C4:0.5 C4:2 D4:1 D4:1 E4:1 C4:1 D4:1 E4:0.5 F4:0.5 E4:1 C4:1 D4:1 E4:0.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 G3:2 E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 D4:1.5 C4:0.5 C4:2"},
+ {id:"minuet", ad:"Minuet (Sol majör)", alt:"Notenbüchlein, J. S. Bach'a atfedilir", zor:2, bpm:130, n:"D5:1 G4:0.5 A4:0.5 B4:0.5 C5:0.5 D5:1 G4:1 G4:1 E5:1 C5:0.5 D5:0.5 E5:0.5 F#5:0.5 G5:1 G4:1 G4:1 C5:1 D5:0.5 C5:0.5 B4:0.5 A4:0.5 B4:1 C5:0.5 B4:0.5 A4:0.5 G4:0.5 A4:1 B4:0.5 A4:0.5 G4:0.5 F#4:0.5 G4:3"},
+ {id:"kanon", ad:"Kanon", alt:"J. Pachelbel", zor:2, bpm:90, n:"F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2 D5:2 C#5:2 B4:2 A4:2 G4:2 F#4:2 G4:2 E4:2 D4:1 F#4:1 A4:1 G4:1 F#4:1 D4:1 F#4:1 E4:1 D4:1 B3:1 D4:1 A4:1 G4:1 B4:1 A4:1 G4:1"},
+ {id:"elise", ad:"Für Elise", alt:"L. van Beethoven", zor:3, bpm:140, n:"E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 A4:1.5 C4:0.5 E4:0.5 A4:0.5 B4:1.5 E4:0.5 G#4:0.5 B4:0.5 C5:1.5 E4:0.5 E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 A4:1.5 C4:0.5 E4:0.5 A4:0.5 B4:1.5 E4:0.5 C5:0.5 B4:0.5 A4:2"},
+ {id:"turkmars", ad:"Türk Marşı (açılış)", alt:"W. A. Mozart, Rondo alla Turca", zor:3, bpm:150, n:"B4:0.25 A4:0.25 G#4:0.25 A4:0.25 C5:1 D5:0.25 C5:0.25 B4:0.25 C5:0.25 E5:1 F5:0.25 E5:0.25 D#5:0.25 E5:0.25 B5:0.25 A5:0.25 G#5:0.25 A5:0.25 B5:0.25 A5:0.25 G#5:0.25 A5:0.25 C6:2 B4:0.25 A4:0.25 G#4:0.25 A4:0.25 C5:1 D5:0.25 C5:0.25 B4:0.25 C5:0.25 E5:1 F5:0.25 E5:0.25 D#5:0.25 E5:0.25 B5:0.25 A5:0.25 G#5:0.25 A5:0.25 B5:0.25 A5:0.25 G#5:0.25 A5:0.25 C6:2"},
+];
+const MAKAM = {"Rast":{tonic:"G4", s:[0,2,4,5,7,9,11]}, "Hicaz":{tonic:"A4", s:[0,1,4,5,7,8,10]}, "Nihavend":{tonic:"G4", s:[0,2,3,5,7,8,11]}, "Kürdi":{tonic:"A4", s:[0,1,3,5,7,8,10]}, "Uşşak":{tonic:"A4", s:[0,2,3,5,7,8,10]}, "Majör":{tonic:"C5", s:[0,2,4,5,7,9,11]}, "Minör":{tonic:"A4", s:[0,2,3,5,7,8,10]}, "Pentatonik":{tonic:"C5", s:[0,2,4,7,9]}};
+const INSTS = ["piyano","baglama","gitar","ud","ney","keman"];
+let inst = OK.load(ID+"_inst","piyano");
+const parse = str => str.trim().split(/\s+/).map(t=>{ const [n,b] = t.split(":"); return {f:S.freq(n), b:+b}; });
+function prog(){ return OK.load(ID+"_prog", {}); }
+function buildList(){
+  $("insts").innerHTML = INSTS.map(k=>`<button class="chip${k===inst?" on":""}" data-i="${k}">${S.INST[k].ad}</button>`).join("");
+  $("makams").innerHTML = Object.keys(MAKAM).map(k=>`<button class="chip" data-m="${k}">♾️ ${k}</button>`).join("");
+  const P = prog();
+  $("songs").innerHTML = SONGS.map((s,i)=>{ const p = P[s.id]||{}; return `<div class="song" data-s="${i}"><div class="ic" style="background:hsl(${260+i*17},60%,45%)">🎵</div><div class="mi"><b>${s.ad}</b><small>${s.alt} · ${"●".repeat(s.zor)}${"○".repeat(3-s.zor)}</small></div><div class="st">${p.stars?"★".repeat(Math.min(3,p.stars))+(p.stars>3?" 👑"+(p.stars-3):""):"☆☆☆"}<br><small>${p.best?p.best+" karo":""}</small></div></div>`; }).join("");
+}
+$("insts").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(!b) return; inst = b.dataset.i; OK.save(ID+"_inst", inst); buildList(); S.play(inst, S.freq("C5"), 0.5); });
+$("makams").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) start({endless:b.dataset.m}); });
+$("songs").addEventListener("click", e=>{ const b = e.target.closest(".song"); if(b) start({song:SONGS[+b.dataset.s]}); });
+// ---------- Sonsuz ezgi üretici ----------
+function genPhrase(mk, motif){
+  const M = MAKAM[mk], base = S.midi(M.tonic), sc = M.s, L = sc.length;
+  const deg2f = d => { const o = Math.floor(d/L), k = ((d%L)+L)%L; return S.freq(base + 12*o + sc[k]); };
+  const RH = [[1,1,1,1],[0.5,0.5,1,1,1],[1,0.5,0.5,2],[2,1,1],[1,1,2],[0.5,0.5,0.5,0.5,1,1]];
+  let d = motif ? motif.end : Math.floor(Math.random()*3), out = [];
+  for(let bar=0; bar<2; bar++){
+    const r = RH[(Math.random()*RH.length)|0];
+    r.forEach((b,i)=>{ const last = bar===1 && i===r.length-1; if(last) d = Math.random()<.6 ? 0 : (Math.random()<.5 ? L : 4%L);
+      else { const st = [-2,-1,-1,1,1,2,0,3][(Math.random()*8)|0]; d = Math.max(-2, Math.min(L+4, d+st)); }
+      out.push({f:deg2f(d), b}); });
+  }
+  return {notes:out, end:d};
+}
+// ---------- Oyun ----------
+const cv = $("cv"), g = cv.getContext("2d");
+let W, H, laneW, rowH, tiles, nextIdx, scroll, speed, running = false, cfg, score, last = 0, lastLane = -1, songLoops, beatSec, fail = null, flash = 0, parts = [], endlessState;
+function resize(){ const d = devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0); laneW = W/4; rowH = Math.max(110, H/4.2); }
+function pushNotes(notes){
+  let y = tiles.length ? tiles[tiles.length-1].y - tiles[tiles.length-1].h : H - rowH*1.2 - rowH;
+  notes.forEach(n=>{ let l; do { l = (Math.random()*4)|0; } while(l===lastLane); lastLane = l;
+    const h = rowH * Math.max(1, Math.min(2, n.b)); tiles.push({lane:l, y, h, f:n.f, b:n.b, hit:false, a:1}); y -= h; });
+}
+function start(c){
+  cfg = c; S.init(); OK.ctx(); resize(); tiles = []; nextIdx = 0; scroll = 0; score = 0; songLoops = 0; fail = null; flash = 0; parts = []; lastLane = -1;
+  if(c.song){ const notes = parse(c.song.n); beatSec = 60/c.song.bpm; speed = rowH/(beatSec)*(0.95+0.12*(c.song.zor-1)); pushNotes(notes); c.total = notes.length; $("gSong").textContent = c.song.ad; }
+  else { beatSec = 0.45; speed = rowH*2.1; endlessState = null; for(let i=0;i<4;i++) addEndless(); $("gSong").textContent = "♾️ Sonsuz · " + c.endless; }
+  // başlangıç karosu
+  tiles[0].start = true;
+  $("game").classList.add("on"); $("gScore").textContent = 0; $("gStars").textContent = ""; running = "wait";
+}
+function addEndless(){ const A = genPhrase(cfg.endless, endlessState); endlessState = A; pushNotes(A.notes); }
+function tap(x, y){
+  if(!running || fail) return;
+  const t = tiles[nextIdx]; if(!t) return;
+  const lane = Math.floor(x/laneW), ty = t.y + scroll;
+  if(lane===t.lane && y >= ty - t.h - 30 && y <= ty + 40){
+    if(running==="wait") running = true;
+    t.hit = true; nextIdx++; score++; $("gScore").textContent = score;
+    S.play(inst, t.f, Math.max(0.25, t.b*beatSec*1.1), 0, 0.95);
+    for(let i=0;i<6;i++){ const a = Math.random()*6.28; parts.push({x:(t.lane+.5)*laneW, y:Math.min(H-20,ty-t.h/2), vx:Math.cos(a)*3, vy:Math.sin(a)*3-2, l:1}); }
+    if(cfg.song){ if(nextIdx>=cfg.total*(songLoops+1)){ songLoops++; speed *= 1.18; pushNotes(parse(cfg.song.n)); stars(); } }
+    else { if(tiles.length - nextIdx < 20) addEndless(); speed = Math.min(rowH*6, speed*1.004); }
+  } else if(lane!==t.lane && y > ty - t.h - rowH*0.6){ // sıradaki karonun hizasında boş şeride bastı
+    lose({lane, y});
+  }
+}
+function stars(){ const s = songLoops; $("gStars").textContent = s<=3 ? "★".repeat(s) : "★★★ 👑"+(s-3); OK.sfx.win(); }
+function lose(at){
+  fail = at; running = false; OK.vib([60,40,60]); S.play("piyano", S.freq("C3"), 0.6); S.play("piyano", S.freq("F#3"), 0.6);
+  setTimeout(()=>{
+    const P = prog(), key = cfg.song ? cfg.song.id : "sonsuz_"+cfg.endless, p = P[key]||{best:0, stars:0};
+    const rec = score > p.best; p.best = Math.max(p.best, score); p.stars = Math.max(p.stars||0, songLoops); P[key] = p; OK.save(ID+"_prog", P);
+    const tot = Object.values(P).reduce((a,x)=>a+(x.stars||0),0); OK.setBest(ID, Math.max(OK.best(ID), score));
+    $("oT").textContent = songLoops>=1 ? "Harika çaldın! 🎶" : "Oyun Bitti";
+    $("oStars").textContent = cfg.song ? (songLoops<=3 ? "★".repeat(songLoops)+"☆".repeat(3-songLoops) : "★★★ 👑"+(songLoops-3)) : "♾️";
+    $("oScore").textContent = score+" karo"; $("oSub").textContent = (rec ? "🎉 Yeni rekor! " : "") + `En iyi: ${p.best}`;
+    OK.show("over");
+  }, 900);
+}
+function rr(x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+function draw(){
+  const bg = g.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#1a1033"); bg.addColorStop(1,"#3a1f5e"); g.fillStyle = bg; g.fillRect(0,0,W,H);
+  g.fillStyle = "rgba(255,255,255,.06)"; for(let i=1;i<4;i++) g.fillRect(i*laneW-1, 0, 2, H);
+  for(let i=nextIdx-6<0?0:nextIdx-6; i<tiles.length; i++){
+    const t = tiles[i], y = t.y + scroll; if(y < -10) break; if(y - t.h > H) continue;
+    const x = t.lane*laneW + 3, w = laneW - 6;
+    if(t.hit){ t.a = Math.max(0, t.a - 0.08); if(t.a<=0) continue; g.globalAlpha = t.a*0.5; g.fillStyle = "#b9a7ff"; rr(x, y-t.h+3, w, t.h-6, 10); g.fill(); g.globalAlpha = 1; continue; }
+    const gr = g.createLinearGradient(0, y-t.h, 0, y); gr.addColorStop(0, "#2a2a3a"); gr.addColorStop(1, "#050508");
+    g.fillStyle = gr; rr(x, y-t.h+3, w, t.h-6, 10); g.fill();
+    g.strokeStyle = "rgba(160,120,255,.6)"; g.lineWidth = 2; g.stroke();
+    if(t.b>=1.5){ g.fillStyle = "rgba(160,120,255,.35)"; g.fillRect(x+w/2-3, y-t.h+16, 6, t.h-32); }
+    if(t.start){ g.fillStyle = "#ffd34d"; g.font = "900 20px system-ui"; g.textAlign = "center"; g.fillText("BAŞLA", x+w/2, y-t.h/2+7); }
+  }
+  for(const p of parts){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.2; p.l-=0.04; g.globalAlpha = Math.max(0,p.l); g.fillStyle = "#c9b8ff"; g.fillRect(p.x-3,p.y-3,6,6); }
+  parts = parts.filter(p=>p.l>0); g.globalAlpha = 1;
+  if(fail){ g.fillStyle = `rgba(255,60,80,${0.5+0.3*Math.sin(performance.now()/80)})`; if(fail.y!=null) g.fillRect(fail.lane*laneW, fail.y-rowH/2, laneW, rowH); else g.fillRect(fail.lane*laneW, H-rowH, laneW, rowH); }
+}
+function loop(t){
+  const dt = Math.min(50, t-last)/1000; last = t;
+  if(running===true && !fail){
+    scroll += speed*dt;
+    const nt = tiles[nextIdx]; if(nt && nt.y - nt.h + scroll > H){ lose({lane:nt.lane, y:null}); }
+  }
+  if($("game").classList.contains("on")) draw();
+  requestAnimationFrame(loop);
+}
+cv.addEventListener("pointerdown", e=>{ e.preventDefault(); tap(e.clientX, e.clientY); });
+addEventListener("keydown", e=>{ const k = {d:0,f:1,j:2,k:3,"1":0,"2":1,"3":2,"4":3}[e.key]; if(k!=null && $("game").classList.contains("on")){ const t = tiles[nextIdx]; if(t) tap((k+.5)*laneW, t.y+scroll-t.h/2); } });
+function exitGame(){ running = false; $("game").classList.remove("on"); OK.hide("over"); buildList(); }
+$("gBack").onclick = exitGame;
+$("oAgain").onclick = ()=>{ OK.hide("over"); start(cfg); };
+$("oList").onclick = exitGame;
+window.onBack = ()=>{ if($("game").classList.contains("on")){ exitGame(); return true; } OK.goCatalog(); return true; };
+addEventListener("resize", ()=>{ if(!running) resize(); });
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden && running===true) lose({lane:0, y:null}); });
+window.__ny = () => { const t = tiles && tiles[nextIdx]; return t ? {x:(t.lane+.5)*laneW, y:t.y+scroll-t.h/2} : null; };
+resize(); buildList(); requestAnimationFrame(t=>{ last = t; loop(t); });
+}
+</script>
+</body>
+</html>
