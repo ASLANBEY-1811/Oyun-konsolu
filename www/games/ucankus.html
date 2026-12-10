@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Uçan Kuş</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:#4ec0e9}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;padding:0 12px;pointer-events:none}
+.hud .iconbtn{pointer-events:auto}
+#sc{font-size:56px;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.35);-webkit-text-stroke:2px rgba(0,0,0,.25)}
+#tap{position:fixed;left:0;right:0;top:58%;text-align:center;font-weight:900;font-size:24px;text-shadow:0 3px 0 rgba(0,0,0,.35);pointer-events:none;animation:pulse2 .6s infinite alternate}
+.medal{font-size:54px;line-height:1}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div id="sc">0</div>
+  <div style="width:46px"></div>
+</div>
+<div id="tap">Uçmak için dokun</div>
+<div class="overlay" id="over"><div class="card">
+  <h2>Oyun Bitti</h2>
+  <div class="medal" id="medal"></div>
+  <div id="oRec" class="newrec" style="display:none">🎉 YENİ REKOR! 🎉</div>
+  <div class="big" id="oScore">0</div>
+  <div class="sub">En iyi: <b id="oBest">0</b></div>
+  <button class="btn" id="oAgain">↻ Tekrar Oyna</button>
+  <button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const ID = "ucankus", cv = document.getElementById("cv"), g = cv.getContext("2d"), $ = id => document.getElementById(id);
+let W, H, S, bird, pipes, clouds, score, best = OK.best(ID), state = "ready", groundX = 0, last = 0, spawn = 0, startBest, flash = 0;
+function resize(){
+  const d = devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0);
+  S = Math.min(W/400, H/700);
+}
+function reset(){
+  bird = {x:W*0.3, y:H*0.45, vy:0, r:17*S, rot:0, wing:0};
+  pipes = []; score = 0; spawn = 0; state = "ready"; startBest = best;
+  clouds = clouds || Array.from({length:6},()=>({x:Math.random()*W, y:Math.random()*H*0.5, s:0.6+Math.random()*0.8}));
+  $("sc").textContent = 0; $("tap").style.display = "block";
+}
+const GROUND = () => H - 90*S;
+function flap(){
+  if(document.querySelector(".overlay.show")) return;
+  OK.ctx();
+  if(state==="dead") return;
+  if(state==="ready"){ state = "play"; $("tap").style.display = "none"; }
+  bird.vy = -7.6*S; OK.tone(700,0.08,"triangle",0.08,0,1000);
+}
+function update(dt){
+  const k = dt/16.67;
+  clouds.forEach(c=>{ c.x -= 0.3*c.s*k; if(c.x < -120) { c.x = W+60; c.y = Math.random()*H*0.5; } });
+  if(state!=="dead") groundX = (groundX - 2.6*S*k) % (24*S);
+  bird.wing += 0.3*k;
+  if(state==="ready"){ bird.y = H*0.45 + Math.sin(performance.now()/250)*8*S; return; }
+  bird.vy += 0.42*S*k; bird.y += bird.vy*k;
+  bird.rot = Math.max(-0.5, Math.min(1.4, bird.vy/(10*S)));
+  if(state==="play"){
+    spawn -= dt;
+    if(spawn<=0){
+      const gapH = Math.max(150, 190 - score*1.5)*S, minY = 80*S, maxY = GROUND() - gapH - 60*S;
+      pipes.push({x:W+40, top:minY + Math.random()*(maxY-minY), gap:gapH, scored:false});
+      spawn = 1500;
+    }
+    pipes.forEach(p=>{
+      p.x -= 2.6*S*k;
+      if(!p.scored && p.x + 34*S < bird.x){ p.scored = true; score++; $("sc").textContent = score; OK.sfx.good(); if(score>best){ best=score; OK.setBest(ID,best); } }
+      const pw = 68*S, bx = bird.x, by = bird.y, r = bird.r*0.85;
+      if(bx+r > p.x && bx-r < p.x+pw && (by-r < p.top || by+r > p.top+p.gap)) die();
+    });
+    pipes = pipes.filter(p=>p.x > -100*S);
+    if(bird.y - bird.r < 0){ bird.y = bird.r; bird.vy = 0; }
+  }
+  if(bird.y + bird.r >= GROUND()){ bird.y = GROUND()-bird.r; if(state==="play") die(); if(state==="dead") showOver(); }
+}
+function die(){
+  if(state!=="play") return; state = "dead"; flash = 1; OK.tone(150,0.3,"sawtooth",0.12,0,60); OK.vib([30,40,30]);
+}
+let shown = false;
+function showOver(){
+  if(shown) return; shown = true;
+  $("oScore").textContent = score; $("oBest").textContent = best;
+  $("oRec").style.display = score>startBest ? "block" : "none";
+  $("medal").textContent = score>=40?"🏆":score>=20?"🥇":score>=10?"🥈":score>=5?"🥉":"";
+  setTimeout(()=>{ OK.sfx.over(); OK.show("over"); }, 400);
+}
+function draw(){
+  const sky = g.createLinearGradient(0,0,0,H); sky.addColorStop(0,"#4ec0e9"); sky.addColorStop(1,"#bdeefc");
+  g.fillStyle = sky; g.fillRect(0,0,W,H);
+  g.fillStyle = "rgba(255,255,255,.85)";
+  clouds.forEach(c=>{ const s=c.s*S*40; g.beginPath(); g.arc(c.x,c.y,s,0,7); g.arc(c.x+s,c.y+s*.2,s*.8,0,7); g.arc(c.x-s,c.y+s*.25,s*.7,0,7); g.fill(); });
+  // uzak tepeler
+  g.fillStyle = "#7fd48a"; g.beginPath(); g.moveTo(0,GROUND());
+  for(let x=0;x<=W;x+=20){ g.lineTo(x, GROUND()-40*S-Math.sin(x/90)*25*S); } g.lineTo(W,GROUND()); g.fill();
+  // borular
+  pipes.forEach(p=>{
+    const pw = 68*S, lip = 8*S, lh = 26*S;
+    const pg = g.createLinearGradient(p.x,0,p.x+pw,0); pg.addColorStop(0,"#5fd35b"); pg.addColorStop(.5,"#8ff07a"); pg.addColorStop(1,"#3a9e3a");
+    g.fillStyle = pg; g.strokeStyle = "#1f5e22"; g.lineWidth = 3;
+    g.fillRect(p.x, -5, pw, p.top+5); g.strokeRect(p.x, -5, pw, p.top+5);
+    g.fillRect(p.x-lip, p.top-lh, pw+lip*2, lh); g.strokeRect(p.x-lip, p.top-lh, pw+lip*2, lh);
+    const by = p.top+p.gap;
+    g.fillRect(p.x, by, pw, GROUND()-by); g.strokeRect(p.x, by, pw, GROUND()-by);
+    g.fillRect(p.x-lip, by, pw+lip*2, lh); g.strokeRect(p.x-lip, by, pw+lip*2, lh);
+  });
+  // zemin
+  const gy = GROUND(); g.fillStyle = "#ded895"; g.fillRect(0, gy, W, H-gy);
+  g.fillStyle = "#73bf2e"; g.fillRect(0, gy, W, 16*S);
+  g.fillStyle = "#5aa21f"; for(let x=groundX; x<W; x+=24*S){ g.beginPath(); g.moveTo(x,gy+16*S); g.lineTo(x+12*S,gy); g.lineTo(x+24*S,gy+16*S); g.fill(); }
+  g.fillStyle = "#c9c27a"; g.fillRect(0, gy+16*S, W, 4*S);
+  // kuş
+  const b = bird, r = b.r;
+  g.save(); g.translate(b.x, b.y); g.rotate(b.rot);
+  g.fillStyle = "#ffd93b"; g.strokeStyle = "#7a4a00"; g.lineWidth = 2.5;
+  g.beginPath(); g.ellipse(0,0,r*1.15,r,0,0,7); g.fill(); g.stroke();
+  g.fillStyle = "#fff1b0"; g.beginPath(); g.ellipse(-r*.1,r*.35,r*.7,r*.45,0,0,7); g.fill();
+  const wy = Math.sin(b.wing)*r*.35;
+  g.fillStyle = "#ffb52e"; g.beginPath(); g.ellipse(-r*.45, wy, r*.55, r*.32, -0.3, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(r*.45,-r*.3,r*.38,0,7); g.fill(); g.stroke();
+  g.fillStyle = "#111"; g.beginPath(); g.arc(r*.58,-r*.3,r*.15,0,7); g.fill();
+  g.fillStyle = "#ff6a3d"; g.beginPath(); g.moveTo(r*.8,r*.0); g.lineTo(r*1.55,r*.15); g.lineTo(r*.8,r*.42); g.closePath(); g.fill(); g.stroke();
+  g.restore();
+  if(flash>0){ g.fillStyle = `rgba(255,255,255,${flash})`; g.fillRect(0,0,W,H); flash -= 0.08; }
+}
+function loop(t){ const dt = Math.min(40, t-last); last = t; update(dt); draw(); requestAnimationFrame(loop); }
+addEventListener("pointerdown", e=>{ if(e.target.closest("button")) return; flap(); });
+addEventListener("keydown", e=>{ if(e.key===" "||e.key==="ArrowUp"){ e.preventDefault(); flap(); } });
+$("oAgain").onclick = ()=>{ OK.hide("over"); shown = false; OK.sfx.click(); reset(); };
+addEventListener("resize", ()=>{ resize(); if(state==="ready") reset(); });
+resize(); reset(); requestAnimationFrame(t=>{ last=t; loop(t); });
+}
+</script>
+</body>
+</html>

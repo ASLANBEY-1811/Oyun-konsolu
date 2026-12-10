@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Yılan</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#1f4a35;--bg2:#0b1f16;--panel:#24563d;--panel2:#2c6a4b}
+#cv{border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.5);touch-action:none}
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:8px;margin-top:12px;flex:none}
+.pad button{border:none;border-radius:16px;background:var(--panel);color:#fff;font-size:24px;box-shadow:0 4px 0 rgba(0,0,0,.3);cursor:pointer}
+.pad button:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+#startMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;text-shadow:0 2px 8px rgba(0,0,0,.7);pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>Yılan</h1>
+    <button class="iconbtn" id="pauseBtn" aria-label="Duraklat"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="#fff"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="#fff"/></svg></button>
+  </div>
+  <div class="scores"><div class="sbox"><span>SKOR</span><b id="score">0</b></div><div class="sbox best"><span>EN İYİ</span><b id="best">0</b></div></div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;position:relative"><canvas id="cv"></canvas><div id="startMsg">Başlamak için kaydır</div></div>
+  <div class="pad">
+    <span></span><button data-d="U" aria-label="Yukarı">▲</button><span></span>
+    <button data-d="L" aria-label="Sol">◀</button><button data-d="D" aria-label="Aşağı">▼</button><button data-d="R" aria-label="Sağ">▶</button>
+  </div>
+</div>
+<div class="overlay" id="over"><div class="card">
+  <h2>Oyun Bitti</h2><div class="sub" id="oSub">Yılan çarptı</div>
+  <div id="oRec" class="newrec" style="display:none">🎉 YENİ REKOR! 🎉</div>
+  <div class="big" id="oScore">0</div>
+  <div class="sub">Hız</div>
+  <div class="seg" id="speedSeg"><button data-s="0">Yavaş</button><button data-s="1">Normal</button><button data-s="2">Hızlı</button></div>
+  <button class="btn" id="oAgain">↻ Tekrar Oyna</button>
+  <button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<div class="overlay" id="pause"><div class="card">
+  <h2>Duraklatıldı</h2>
+  <button class="btn" id="resumeBtn">▶ Devam Et</button>
+  <button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const ID = "yilan", G = 17;
+const cv = document.getElementById("cv"), g = cv.getContext("2d"), $ = id => document.getElementById(id);
+let size, cs, snake, dir, queue, food, score, best = OK.best(ID), startBest, running = false, dead = false, paused = false, last = 0, acc = 0, speedLvl = OK.load(ID+"_speed", 1), particles = [], foodPulse = 0;
+$("best").textContent = best;
+function layout(){
+  const avail = Math.min(innerWidth-24, 480, innerHeight-300);
+  cs = Math.floor(Math.max(200, avail)/G); size = cs*G;
+  const d = devicePixelRatio||1; cv.width = cv.height = size*d; cv.style.width = cv.style.height = size+"px"; g.setTransform(d,0,0,d,0,0);
+  render();
+}
+function reset(){
+  const m = (G/2)|0; snake = [[m,m-1],[m,m-2],[m,m-3]]; dir = [0,1]; queue = []; score = 0; dead = false; running = false; startBest = best;
+  $("score").textContent = 0; placeFood(); $("startMsg").style.display = "flex"; render();
+}
+function placeFood(){
+  while(true){ const f = [(Math.random()*G)|0, (Math.random()*G)|0]; if(!snake.some(s=>s[0]===f[0]&&s[1]===f[1])){ food = f; return; } }
+}
+function turn(d){
+  if(dead || paused) return;
+  const v = {U:[-1,0],D:[1,0],L:[0,-1],R:[0,1]}[d];
+  const lastDir = queue.length ? queue[queue.length-1] : dir;
+  if(v[0]===-lastDir[0] && v[1]===-lastDir[1]) return;
+  if(v[0]===lastDir[0] && v[1]===lastDir[1]) return;
+  if(queue.length<3) queue.push(v);
+  if(!running){ running = true; $("startMsg").style.display = "none"; OK.ctx(); }
+}
+function interval(){ const base = [190,135,95][speedLvl]; return Math.max(base*0.55, base - score*1.2); }
+function step(){
+  if(queue.length) dir = queue.shift();
+  const h = [snake[0][0]+dir[0], snake[0][1]+dir[1]];
+  if(h[0]<0||h[1]<0||h[0]>=G||h[1]>=G || snake.slice(0,-1).some(s=>s[0]===h[0]&&s[1]===h[1])) return die();
+  snake.unshift(h);
+  if(h[0]===food[0] && h[1]===food[1]){
+    score++; $("score").textContent = score;
+    if(score>best){ best = score; OK.setBest(ID, best); $("best").textContent = best; }
+    for(let i=0;i<10;i++){ const a=Math.random()*6.28; particles.push({x:(h[1]+.5)*cs, y:(h[0]+.5)*cs, vx:Math.cos(a)*2.5, vy:Math.sin(a)*2.5, l:1}); }
+    OK.tone(520+Math.min(score,30)*12,0.08,"triangle",0.14); OK.vib(10); placeFood();
+  } else snake.pop();
+}
+function die(){
+  dead = true; running = false; OK.sfx.over(); OK.vib([40,60,40]);
+  $("oScore").textContent = score; $("oRec").style.display = score>startBest ? "block" : "none";
+  syncSeg(); setTimeout(()=>OK.show("over"), 600);
+}
+function rr(x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+function render(){
+  if(!snake) return;
+  for(let r=0;r<G;r++) for(let c=0;c<G;c++){ g.fillStyle = (r+c)%2 ? "#2f7a4f" : "#348655"; g.fillRect(c*cs, r*cs, cs, cs); }
+  // yem (elma)
+  const fp = 1 + Math.sin(foodPulse)*0.08, fx = (food[1]+.5)*cs, fy = (food[0]+.5)*cs;
+  g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(fx, fy+cs*.32, cs*.3, cs*.1, 0, 0, 7); g.fill();
+  g.fillStyle = "#ff4b4b"; g.beginPath(); g.arc(fx, fy, cs*.38*fp, 0, 7); g.fill();
+  g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.arc(fx-cs*.12, fy-cs*.12, cs*.1, 0, 7); g.fill();
+  g.strokeStyle = "#6b3e1f"; g.lineWidth = Math.max(2, cs*.08); g.beginPath(); g.moveTo(fx, fy-cs*.3); g.lineTo(fx+cs*.05, fy-cs*.48); g.stroke();
+  g.fillStyle = "#5bd85b"; g.beginPath(); g.ellipse(fx+cs*.16, fy-cs*.42, cs*.13, cs*.07, -0.5, 0, 7); g.fill();
+  // yılan
+  snake.forEach((s,i)=>{
+    const t = i/Math.max(1,snake.length-1), pad = cs*(0.06 + t*0.1);
+    g.fillStyle = `hsl(${205-t*25},85%,${62-t*14}%)`;
+    rr(s[1]*cs+pad, s[0]*cs+pad, cs-pad*2, cs-pad*2, cs*0.3); g.fill();
+  });
+  // gözler
+  const h = snake[0], ex = (h[1]+.5)*cs, ey = (h[0]+.5)*cs, fx2 = dir[1], fy2 = dir[0], px = -fy2, py = fx2;
+  [1,-1].forEach(s=>{
+    const x = ex + fx2*cs*.12 + s*px*cs*.18, y = ey + fy2*cs*.12 + s*py*cs*.18;
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, cs*.13, 0, 7); g.fill();
+    g.fillStyle = "#111"; g.beginPath(); g.arc(x+fx2*cs*.05, y+fy2*cs*.05, cs*.065, 0, 7); g.fill();
+  });
+  particles = particles.filter(p=>p.l>0);
+  particles.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.l-=0.05; g.globalAlpha=Math.max(0,p.l); g.fillStyle="#ffd34d"; g.fillRect(p.x-2,p.y-2,4,4); });
+  g.globalAlpha = 1;
+}
+function loop(t){
+  const dt = Math.min(100, t-last); last = t; foodPulse += dt*0.008;
+  if(running && !paused && !dead){ acc += dt; while(acc >= interval()){ acc -= interval(); step(); if(dead) break; } }
+  render(); requestAnimationFrame(loop);
+}
+function pause(){ if(!running || dead) return; paused = true; OK.show("pause"); }
+function syncSeg(){ document.querySelectorAll("#speedSeg button").forEach(b=>b.classList.toggle("on", +b.dataset.s===speedLvl)); }
+document.querySelectorAll("#speedSeg button").forEach(b=>b.onclick=()=>{ speedLvl=+b.dataset.s; OK.save(ID+"_speed", speedLvl); syncSeg(); OK.sfx.click(); });
+document.querySelectorAll(".pad button").forEach(b=>b.addEventListener("pointerdown", e=>{ e.stopPropagation(); turn(b.dataset.d); }));
+OK.swipe(cv.parentElement, turn);
+addEventListener("keydown", e=>{ const d={ArrowUp:"U",ArrowDown:"D",ArrowLeft:"L",ArrowRight:"R",w:"U",s:"D",a:"L",d:"R"}[e.key]; if(d){ e.preventDefault(); turn(d); } if(e.key===" ") paused ? resume() : pause(); });
+function resume(){ paused = false; OK.hide("pause"); OK.sfx.click(); }
+$("resumeBtn").onclick = resume;
+$("pauseBtn").onclick = pause;
+$("oAgain").onclick = ()=>{ OK.hide("over"); OK.sfx.click(); reset(); };
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) pause(); });
+window.onBack = ()=>{ if(paused){ OK.goCatalog(); return true; } if(running && !dead){ pause(); return true; } OK.goCatalog(); return true; };
+addEventListener("resize", layout);
+reset(); layout(); requestAnimationFrame(t=>{ last=t; loop(t); });
+}
+</script>
+</body>
+</html>

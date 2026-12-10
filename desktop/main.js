@@ -8,7 +8,7 @@ function createWindow() {
     minWidth: 340,
     minHeight: 600,
     backgroundColor: "#141A3A",
-    title: "Blok Patlat",
+    title: "Oyun Kutusu",
     icon: path.join(__dirname, "build", "icon.png"),
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true },

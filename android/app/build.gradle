@@ -7,15 +7,15 @@ plugins {
 def ksFile = System.getenv("ANDROID_KEYSTORE_FILE") ?: "${rootDir}/keystore/blokpatlat.jks"
 
 android {
-    namespace 'com.aslanbey.blokpatlat'
+    namespace 'com.aslanbey.oyunkutusu'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.aslanbey.blokpatlat'
+        applicationId 'com.aslanbey.oyunkutusu'
         minSdk 24
         targetSdk 35
         versionCode((System.getenv("VERSION_CODE") ?: "1").toInteger())
-        versionName(System.getenv("VERSION_NAME") ?: "1.0.0")
+        versionName(System.getenv("VERSION_NAME") ?: "1.2.0")
     }
 
     signingConfigs {
@@ -34,7 +34,7 @@ android {
         }
     }
 
-    // Oyun dosyaları (www klasörü) APK'nın içine gömülür
+    // Oyunlar (www klasörü) APK'nın içine gömülür
     sourceSets {
         main {
             assets.srcDirs += ["${rootDir}/../www"]

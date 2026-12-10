@@ -1,4 +1,4 @@
-package com.aslanbey.blokpatlat;
+package com.aslanbey.oyunkutusu;
 
 import android.app.Activity;
 import android.graphics.Color;

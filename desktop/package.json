@@ -1,8 +1,8 @@
 {
-  "name": "blok-patlat",
-  "productName": "Blok Patlat",
-  "version": "1.1.0",
-  "description": "Blok Patlat - blok yerleştirme bulmaca oyunu",
+  "name": "oyun-kutusu",
+  "productName": "Oyun Kutusu",
+  "version": "1.2.0",
+  "description": "Oyun Kutusu - Türkçe mini oyun koleksiyonu",
   "author": "Aslanbey",
   "main": "main.js",
   "scripts": {
@@ -16,28 +16,62 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "com.aslanbey.blokpatlat",
-    "productName": "Blok Patlat",
-    "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "www/**/*"],
+    "appId": "com.aslanbey.oyunkutusu",
+    "productName": "Oyun Kutusu",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "www/**/*"
+    ],
     "icon": "build/icon.png",
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }]
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Blok Patlat",
-      "artifactName": "BlokPatlat-Windows-Kurulum-${version}.${ext}"
+      "shortcutName": "Oyun Kutusu",
+      "artifactName": "OyunKutusu-Windows-Kurulum-${version}.${ext}"
     },
-    "portable": { "artifactName": "BlokPatlat-Windows-Tasinabilir-${version}.${ext}" },
+    "portable": {
+      "artifactName": "OyunKutusu-Windows-Tasinabilir-${version}.${ext}"
+    },
     "mac": {
-      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
       "category": "public.app-category.puzzle-games",
       "identity": null,
-      "artifactName": "BlokPatlat-Mac-${version}.${ext}"
+      "artifactName": "OyunKutusu-Mac-${version}.${ext}"
     },
-    "linux": { "target": ["AppImage"], "category": "Game", "artifactName": "BlokPatlat-Linux-${version}.${ext}" }
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Game",
+      "artifactName": "OyunKutusu-Linux-${version}.${ext}"
+    }
   }
 }

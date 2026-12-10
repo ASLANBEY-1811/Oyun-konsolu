@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  VERSION: 1.1.${{ github.run_number }}
+  VERSION: 1.2.${{ github.run_number }}
 
 jobs:
   android:
@@ -34,7 +34,7 @@ jobs:
         run: |
           gradle assembleRelease --no-daemon --stacktrace
           mkdir -p ../dist
-          cp app/build/outputs/apk/release/app-release.apk "../dist/BlokPatlat-Android-${VERSION}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "../dist/OyunKutusu-Android-${VERSION}.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: android
@@ -100,13 +100,13 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION }}
-          name: Blok Patlat v${{ env.VERSION }}
+          name: Oyun Kutusu v${{ env.VERSION }}
           target_commitish: ${{ github.sha }}
           make_latest: true
           files: dist/*
           body: |
-            **Blok Patlat v${{ env.VERSION }}**
+            **Oyun Kutusu v${{ env.VERSION }}**
 
-            - 📱 **Android:** `BlokPatlat-Android-…apk` dosyasını telefona indirip kurun (bilinmeyen kaynaklara izin vermeniz gerekebilir).
-            - 🪟 **Windows:** `BlokPatlat-Windows-Kurulum-…exe` (kurulum) veya `BlokPatlat-Windows-Tasinabilir-…exe` (kurmadan çalışır).
-            - 🍎 **Mac:** `BlokPatlat-Mac-…dmg` dosyasını açıp uygulamayı Applications'a sürükleyin. İlk açılışta sağ tık → Aç deyin.
+            - 📱 **Android:** `OyunKutusu-Android-…apk` dosyasını telefona indirip kurun (bilinmeyen kaynaklara izin vermeniz gerekebilir).
+            - 🪟 **Windows:** `OyunKutusu-Windows-Kurulum-…exe` (kurulum) veya `OyunKutusu-Windows-Tasinabilir-…exe` (kurmadan çalışır).
+            - 🍎 **Mac:** `OyunKutusu-Mac-…dmg` dosyasını açıp uygulamayı Applications'a sürükleyin. İlk açılışta sağ tık → Aç deyin.

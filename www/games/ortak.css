@@ -1,0 +1,35 @@
+/* Tüm oyunların ortak görünümü */
+:root{--bg1:#1b2250;--bg2:#0d1030;--panel:#232b63;--panel2:#2e3880;--text:#fff;--muted:#a9b2e8;--accent:#ffd34d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;overscroll-behavior:none}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);background:radial-gradient(120% 80% at 50% 0%,var(--bg1),var(--bg2))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.topbar{width:100%;max-width:520px;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;height:60px;flex:none}
+.topbar h1{margin:0;font-size:22px;font-weight:900;text-align:center;letter-spacing:.3px}
+.iconbtn{width:46px;height:46px;border-radius:14px;border:none;background:var(--panel);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.3);font-size:20px;font-family:inherit;font-weight:900}
+.iconbtn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.iconbtn svg{width:22px;height:22px}
+.scores{width:100%;max-width:520px;display:flex;gap:10px;justify-content:center;margin:6px 0 12px;flex:none}
+.sbox{background:var(--panel);border-radius:14px;padding:8px 14px;min-width:104px;text-align:center;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.sbox span{display:block;font-size:12px;color:var(--muted);font-weight:700;letter-spacing:1px}
+.sbox b{font-size:24px;font-weight:900}
+.sbox.best b{color:var(--accent)}
+.overlay{position:fixed;inset:0;background:rgba(5,8,25,.8);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.overlay.show{display:flex;animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+.card{background:linear-gradient(180deg,var(--panel2),#1d2459);border-radius:24px;padding:26px 22px;width:min(92vw,360px);text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);animation:cardIn .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes cardIn{from{transform:scale(.85) translateY(20px);opacity:0}}
+.card h2{margin:0 0 6px;font-size:28px;font-weight:900}
+.card .big{font-size:56px;font-weight:900;margin:4px 0;text-shadow:0 4px 0 rgba(0,0,0,.3)}
+.card .sub{color:var(--muted);margin-bottom:12px;font-size:15px}
+.newrec{color:var(--accent);font-weight:900;font-size:18px;animation:pulse2 .7s infinite alternate}
+@keyframes pulse2{to{transform:scale(1.08)}}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:none;border-radius:16px;padding:15px;font-size:18px;font-weight:900;margin-top:12px;cursor:pointer;color:#3a2000;background:linear-gradient(180deg,#ffe27a,#ffb937);box-shadow:0 6px 0 #c98611,0 10px 20px rgba(0,0,0,.3);font-family:inherit}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #c98611}
+.btn.sec{background:linear-gradient(180deg,#4a57b0,#3a4590);color:#fff;box-shadow:0 6px 0 #262e66,0 10px 20px rgba(0,0,0,.3)}
+.btn.sec:active{box-shadow:0 2px 0 #262e66}
+.seg{display:flex;background:rgba(0,0,0,.25);border-radius:14px;padding:4px;gap:4px;margin:8px 0}
+.seg button{flex:1;border:none;border-radius:11px;padding:11px 6px;font-size:15px;font-weight:800;background:transparent;color:var(--muted);cursor:pointer;font-family:inherit}
+.seg button.on{background:#4a57b0;color:#fff;box-shadow:0 3px 0 #262e66}
+.hint{color:var(--muted);font-size:14px;text-align:center;margin-top:10px}

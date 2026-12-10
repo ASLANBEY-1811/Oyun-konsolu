@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Hafıza Kartları</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#5a2346;--bg2:#1e0b1c;--panel:#6a2b52;--panel2:#7a3460}
+#grid{display:grid;gap:10px;perspective:800px}
+.cardx{position:relative;cursor:pointer;transform-style:preserve-3d;transition:transform .35s cubic-bezier(.3,.7,.4,1)}
+.cardx.open,.cardx.done{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+.back{background:linear-gradient(145deg,#ff7aa8,#d64a85);}
+.back::before{content:"";width:46%;height:46%;border-radius:50%;border:4px solid rgba(255,255,255,.35)}
+.front{background:#fff6ea;transform:rotateY(180deg)}
+.cardx.done .front{background:#d9ffd9;animation:okp .4s}
+@keyframes okp{50%{transform:rotateY(180deg) scale(1.1)}}
+.cardx.wrong .front{background:#ffd6d6}
+.diffrow{width:100%;max-width:420px;flex:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>Hafıza Kartları</h1>
+    <button class="iconbtn" id="newBtn" aria-label="Yeni oyun">↻</button>
+  </div>
+  <div class="diffrow"><div class="seg" id="diff"><button data-d="0">Kolay</button><button data-d="1">Orta</button><button data-d="2">Zor</button></div></div>
+  <div class="scores"><div class="sbox"><span>HAMLE</span><b id="moves">0</b></div><div class="sbox"><span>SÜRE</span><b id="time">0:00</b></div><div class="sbox best"><span>EN AZ</span><b id="best">–</b></div></div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center;width:100%"><div id="grid"></div></div>
+</div>
+<div class="overlay" id="over"><div class="card">
+  <h2>Tebrikler! 🎉</h2><div class="sub">Tüm eşleri buldun</div>
+  <div id="oRec" class="newrec" style="display:none">🏆 YENİ REKOR! 🏆</div>
+  <div class="big" id="oMoves">0</div><div class="sub" id="oSub">hamle</div>
+  <button class="btn" id="oAgain">↻ Tekrar Oyna</button>
+  <button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const ID = "hafiza";
+const EMO = ["🍎","🍌","🍇","🍓","🍒","🍉","🥝","🍍","🥕","🌽","🐶","🐱","🦁","🐸","🐵","🦊","⚽","🚗","⭐","🌙"];
+const DIFF = [{r:3,c:4},{r:4,c:4},{r:5,c:4}];
+const $ = id => document.getElementById(id), gridEl = $("grid");
+let diff = OK.load(ID+"_diff", 1), cards, open, moves, found, lock, t0, timer;
+function bestKey(){ return ID+"_best"+diff; }
+function layout(){
+  const {r,c} = DIFF[diff];
+  const w = Math.min(innerWidth-24, 440), h = innerHeight - 280;
+  const s = Math.floor(Math.min((w-(c-1)*10)/c, (h-(r-1)*10)/r));
+  gridEl.style.gridTemplateColumns = `repeat(${c},${s}px)`; gridEl.style.gridAutoRows = s+"px";
+  gridEl.querySelectorAll(".front").forEach(f=>f.style.fontSize = (s*0.52)+"px");
+}
+function newGame(){
+  const {r,c} = DIFF[diff], pairs = r*c/2;
+  const pick = EMO.slice().sort(()=>Math.random()-.5).slice(0,pairs);
+  cards = pick.concat(pick).sort(()=>Math.random()-.5);
+  open = []; moves = 0; found = 0; lock = false; t0 = 0; clearInterval(timer);
+  $("moves").textContent = 0; $("time").textContent = "0:00";
+  const b = OK.load(bestKey(), 0); $("best").textContent = b || "–";
+  document.querySelectorAll("#diff button").forEach(x=>x.classList.toggle("on", +x.dataset.d===diff));
+  gridEl.innerHTML = cards.map((e,i)=>`<div class="cardx" data-i="${i}" style="animation:fade .3s ${i*25}ms backwards"><div class="face back"></div><div class="face front">${e}</div></div>`).join("");
+  layout();
+}
+function fmt(s){ return ((s/60)|0)+":"+String(s%60).padStart(2,"0"); }
+gridEl.addEventListener("click", e=>{
+  const el = e.target.closest(".cardx"); if(!el || lock || el.classList.contains("open") || el.classList.contains("done")) return;
+  OK.ctx();
+  if(!t0){ t0 = Date.now(); timer = setInterval(()=>$("time").textContent = fmt(((Date.now()-t0)/1000)|0), 500); }
+  el.classList.add("open"); OK.tone(500,0.05,"triangle",0.1); open.push(el);
+  if(open.length<2) return;
+  moves++; $("moves").textContent = moves;
+  const [a,b] = open; open = [];
+  if(cards[a.dataset.i]===cards[b.dataset.i]){
+    setTimeout(()=>{ a.classList.add("done"); b.classList.add("done"); OK.sfx.good(); OK.vib(15); }, 300);
+    found += 2;
+    if(found===cards.length) setTimeout(win, 800);
+  } else {
+    lock = true;
+    setTimeout(()=>{ a.classList.add("wrong"); b.classList.add("wrong"); OK.sfx.bad(); }, 350);
+    setTimeout(()=>{ a.classList.remove("open","wrong"); b.classList.remove("open","wrong"); lock = false; }, 950);
+  }
+});
+function win(){
+  clearInterval(timer);
+  const sec = ((Date.now()-t0)/1000)|0, prev = OK.load(bestKey(), 0), rec = !prev || moves < prev;
+  if(rec){ OK.save(bestKey(), moves); $("best").textContent = moves; }
+  // Katalogda gösterilecek genel rekor: orta seviye
+  if(diff===1 && rec) OK.setBest(ID, moves);
+  $("oMoves").textContent = moves; $("oSub").textContent = `hamle · ${fmt(sec)}`;
+  $("oRec").style.display = rec && prev ? "block" : "none";
+  OK.sfx.win(); OK.show("over");
+}
+document.querySelectorAll("#diff button").forEach(b=>b.onclick=()=>{ diff=+b.dataset.d; OK.save(ID+"_diff",diff); OK.sfx.click(); newGame(); });
+$("newBtn").onclick = ()=>{ OK.sfx.click(); newGame(); };
+$("oAgain").onclick = ()=>{ OK.hide("over"); newGame(); };
+addEventListener("resize", layout);
+newGame();
+}
+</script>
+</body>
+</html>
