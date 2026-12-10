@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Mayın Tarlası</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#3b4252;--bg2:#15181f;--panel:#4c566a;--panel2:#5a6478}
+.diffrow{width:100%;max-width:460px;flex:none}
+#grid{display:grid;gap:2px;background:#2b303b;padding:6px;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.c{border-radius:5px;background:linear-gradient(160deg,#8fbf5a,#6fa340);box-shadow:inset 0 -3px 0 rgba(0,0,0,.2),inset 0 2px 0 rgba(255,255,255,.25);display:grid;place-items:center;font-weight:900;cursor:pointer}
+.c.o{background:#e8dcc2;box-shadow:none;animation:op .15s}
+@keyframes op{from{transform:scale(.8)}}
+.c.boom{background:#ff4b4b}
+.c.f::after{content:"🚩"}
+.c.m::after{content:"💣"}
+.c.wf{background:#f7b0b0}
+.n1{color:#2f6fe0}.n2{color:#2a9d4b}.n3{color:#e0484f}.n4{color:#6a3fb5}.n5{color:#b5651d}.n6{color:#1b9aaa}.n7{color:#222}.n8{color:#777}
+.modebar{display:flex;gap:10px;margin-top:12px;flex:none}
+.mode{border:none;border-radius:14px;padding:12px 18px;background:var(--panel);color:#fff;font-weight:900;font-size:16px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.3);font-family:inherit}
+.mode.on{background:#e0484f}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>Mayın Tarlası</h1>
+    <button class="iconbtn" id="newBtn" aria-label="Yeni oyun">↻</button>
+  </div>
+  <div class="diffrow"><div class="seg" id="diff"><button data-d="0">Kolay</button><button data-d="1">Orta</button><button data-d="2">Zor</button></div></div>
+  <div class="scores" style="margin:4px 0 10px"><div class="sbox"><span>MAYIN</span><b id="left">0</b></div><div class="sbox"><span>SÜRE</span><b id="time">0</b></div><div class="sbox best"><span>EN İYİ</span><b id="best">–</b></div></div>
+  <div style="flex:1;display:flex;align-items:center;justify-content:center"><div id="grid"></div></div>
+  <div class="modebar"><button class="mode on" id="mDig">⛏ Kaz</button><button class="mode" id="mFlag">🚩 Bayrak</button></div>
+  <div class="hint">İpucu: Bir kareye basılı tutarak da bayrak koyabilirsin.</div>
+</div>
+<div class="overlay" id="over"><div class="card">
+  <h2 id="oTitle"></h2><div class="sub" id="oSub"></div>
+  <div class="big" id="oTime"></div>
+  <button class="btn" id="oAgain">↻ Tekrar Oyna</button>
+  <button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const ID = "mayin", $ = id => document.getElementById(id), gridEl = $("grid");
+const D = [{w:9,h:9,m:10,ad:"Kolay"},{w:12,h:14,m:28,ad:"Orta"},{w:14,h:18,m:50,ad:"Zor"}];
+let diff = OK.load(ID+"_diff", 0), W, H, M, mines, open, flag, first, over, flagMode = false, t0, timer, opened;
+function idx(r,c){ return r*W+c; }
+function nb(i){ const r=(i/W)|0, c=i%W, o=[]; for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++){ if(!dr&&!dc) continue; const R=r+dr, C=c+dc; if(R>=0&&C>=0&&R<H&&C<W) o.push(idx(R,C)); } return o; }
+function layout(){
+  const s = Math.floor(Math.min((Math.min(innerWidth-24,520)-12-(W-1)*2)/W, (innerHeight-330-12-(H-1)*2)/H));
+  gridEl.style.gridTemplateColumns = `repeat(${W},${s}px)`; gridEl.style.gridAutoRows = s+"px"; gridEl.style.fontSize = (s*0.6)+"px";
+}
+function newGame(){
+  ({w:W,h:H,m:M} = D[diff]);
+  mines = new Array(W*H).fill(false); open = new Array(W*H).fill(false); flag = new Array(W*H).fill(false);
+  first = true; over = false; opened = 0; clearInterval(timer); $("time").textContent = 0;
+  gridEl.innerHTML = `<div class="c"></div>`.repeat(W*H);
+  [...gridEl.children].forEach((el,i)=>el.dataset.i=i);
+  const b = OK.load(ID+"_best"+diff, 0); $("best").textContent = b ? b+" sn" : "–";
+  document.querySelectorAll("#diff button").forEach(x=>x.classList.toggle("on", +x.dataset.d===diff));
+  updateLeft(); layout();
+}
+function plant(safe){
+  const forbid = new Set([safe, ...nb(safe)]); let n = 0;
+  while(n<M){ const i = (Math.random()*W*H)|0; if(!mines[i] && !forbid.has(i)){ mines[i] = true; n++; } }
+}
+function count(i){ return nb(i).filter(j=>mines[j]).length; }
+function reveal(i){
+  if(over || open[i] || flag[i]) return;
+  OK.ctx();
+  if(first){ first = false; plant(i); t0 = Date.now(); timer = setInterval(()=>$("time").textContent = ((Date.now()-t0)/1000)|0, 250); }
+  if(mines[i]) return lose(i);
+  const stack = [i]; let n = 0;
+  while(stack.length){
+    const j = stack.pop(); if(open[j] || flag[j]) continue;
+    open[j] = true; opened++; n++;
+    const el = gridEl.children[j], k = count(j);
+    el.className = "c o"+(k?" n"+k:""); el.textContent = k||"";
+    if(!k) nb(j).forEach(x=>{ if(!open[x]) stack.push(x); });
+  }
+  OK.tone(n>5?660:440,0.05,"triangle",0.1);
+  if(opened === W*H - M) win();
+}
+function chord(i){ // açık sayıya basınca, bayrak sayısı tutuyorsa komşuları aç
+  const k = count(i), f = nb(i).filter(j=>flag[j]).length;
+  if(k && k===f) nb(i).forEach(j=>{ if(!open[j] && !flag[j]) reveal(j); });
+}
+function toggleFlag(i){
+  if(over || open[i]) return;
+  flag[i] = !flag[i]; gridEl.children[i].classList.toggle("f", flag[i]); OK.vib(15); OK.tone(flag[i]?800:400,0.05,"square",0.06); updateLeft();
+}
+function updateLeft(){ $("left").textContent = M - flag.filter(Boolean).length; }
+function lose(i){
+  over = true; clearInterval(timer); OK.sfx.bad(); OK.vib([60,40,60]);
+  gridEl.children[i].classList.add("boom","m","o");
+  let k = 0; mines.forEach((m,j)=>{ if(m && j!==i && !flag[j]) setTimeout(()=>gridEl.children[j].classList.add("m","o"), (k++)*25); if(!m && flag[j]) gridEl.children[j].classList.add("wf"); });
+  setTimeout(()=>{ $("oTitle").textContent = "💥 Mayına bastın!"; $("oSub").textContent = "Bir dahakine daha dikkatli ol"; $("oTime").textContent = ""; OK.sfx.over(); OK.show("over"); }, 900);
+}
+function win(){
+  over = true; clearInterval(timer); const t = ((Date.now()-t0)/1000)|0;
+  mines.forEach((m,j)=>{ if(m) gridEl.children[j].classList.add("f"); });
+  const key = ID+"_best"+diff, prev = OK.load(key, 0), rec = !prev || t < prev; if(rec) OK.save(key, t);
+  const n = OK.load(ID+"_wins",0)+1; OK.save(ID+"_wins", n); OK.setBest(ID, n);
+  $("oTitle").textContent = "🎉 Kazandın!"; $("oSub").textContent = `${D[diff].ad} seviye temizlendi` + (rec ? " · Yeni rekor!" : "");
+  $("oTime").textContent = t+" sn"; OK.sfx.win(); setTimeout(()=>OK.show("over"), 600);
+}
+// Dokunma: kısa = kaz/bayrak (moda göre), uzun basma = bayrak
+let pressT = null, pressI = -1, longDone = false;
+gridEl.addEventListener("pointerdown", e=>{
+  const c = e.target.closest(".c"); if(!c) return; pressI = +c.dataset.i; longDone = false;
+  pressT = setTimeout(()=>{ longDone = true; if(!open[pressI]) toggleFlag(pressI); }, 380);
+});
+gridEl.addEventListener("pointerup", e=>{
+  clearTimeout(pressT); if(longDone || pressI<0) return;
+  const i = pressI; pressI = -1;
+  if(open[i]) return chord(i);
+  flagMode ? toggleFlag(i) : reveal(i);
+});
+gridEl.addEventListener("pointerleave", ()=>clearTimeout(pressT));
+gridEl.addEventListener("contextmenu", e=>{ e.preventDefault(); });
+$("mDig").onclick = ()=>{ flagMode = false; $("mDig").classList.add("on"); $("mFlag").classList.remove("on"); OK.sfx.click(); };
+$("mFlag").onclick = ()=>{ flagMode = true; $("mFlag").classList.add("on"); $("mDig").classList.remove("on"); OK.sfx.click(); };
+document.querySelectorAll("#diff button").forEach(b=>b.onclick=()=>{ diff=+b.dataset.d; OK.save(ID+"_diff",diff); OK.sfx.click(); newGame(); });
+$("newBtn").onclick = ()=>{ OK.sfx.click(); newGame(); };
+$("oAgain").onclick = ()=>{ OK.hide("over"); newGame(); };
+addEventListener("resize", layout);
+newGame();
+}
+</script>
+</body>
+</html>

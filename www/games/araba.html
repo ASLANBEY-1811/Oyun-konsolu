@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Trafik Yarışı</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:#2d6a2f}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;padding:0 12px;pointer-events:none;gap:8px}
+.hud .iconbtn{pointer-events:auto}
+.hbox{background:rgba(0,0,0,.45);border-radius:14px;padding:6px 12px;text-align:center;font-weight:900;min-width:84px}
+.hbox span{display:block;font-size:11px;color:#cfd6ff;letter-spacing:1px}
+.hbox b{font-size:22px}
+#speed{position:fixed;right:14px;bottom:max(16px,env(safe-area-inset-bottom));background:rgba(0,0,0,.45);border-radius:14px;padding:6px 12px;font-weight:900;font-size:20px;pointer-events:none}
+#msg{position:fixed;left:0;right:0;top:30%;text-align:center;font-weight:900;font-size:30px;color:#ffd34d;text-shadow:0 3px 0 rgba(0,0,0,.4);pointer-events:none;opacity:0}
+#msg.on{animation:pop 1s}
+@keyframes pop{0%{opacity:0;transform:scale(.5)}20%{opacity:1;transform:scale(1.1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+.garage{display:flex;gap:10px;justify-content:center;margin:10px 0 4px}
+.car{width:64px;border-radius:14px;background:rgba(0,0,0,.25);padding:8px 4px;cursor:pointer;border:3px solid transparent;font-size:11px;font-weight:800;color:var(--muted)}
+.car.sel{border-color:#ffd34d}
+.car.lock{opacity:.45}
+.car canvas{width:28px;height:52px;display:block;margin:0 auto 4px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <button class="iconbtn" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="hbox"><span>MESAFE</span><b id="dist">0 m</b></div>
+  <div class="hbox"><span>ALTIN</span><b id="coins">0</b></div>
+</div>
+<div id="speed">0 km/s</div>
+<div id="msg"></div>
+<div class="overlay show" id="start"><div class="card">
+  <h2>🏎️ Trafik Yarışı</h2>
+  <div class="sub">Parmağınla arabayı sağa sola sürükle. Araçlara çarpma, altınları topla!</div>
+  <div class="sub" style="margin:0">Garaj · <b id="bank">0</b> altın</div>
+  <div class="garage" id="garage"></div>
+  <div class="sub" id="best0"></div>
+  <button class="btn" id="goBtn">▶ BAŞLA</button>
+  <button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<div class="overlay" id="over"><div class="card">
+  <h2>💥 Kaza!</h2>
+  <div id="oRec" class="newrec" style="display:none">🎉 YENİ REKOR! 🎉</div>
+  <div class="big" id="oDist">0 m</div>
+  <div class="sub" id="oSub"></div>
+  <button class="btn" id="oAgain">↻ Tekrar</button>
+  <button class="btn sec" id="oGarage">Garaj</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const ID = "araba", cv = document.getElementById("cv"), g = cv.getContext("2d"), $ = id => document.getElementById(id);
+const CARS = [
+  {ad:"Kırmızı", c:"#e53935", fiyat:0}, {ad:"Mavi", c:"#1e88e5", fiyat:150},
+  {ad:"Sarı", c:"#fdd835", fiyat:400}, {ad:"Siyah", c:"#263238", fiyat:800}, {ad:"Altın", c:"#ffb300", fiyat:1500},
+];
+const TRAFFIC = ["#43a047","#8e24aa","#fb8c00","#00897b","#6d4c41","#546e7a","#d81b60","#3949ab"];
+let W, H, roadW, laneW, roadX, LANES = 4, carW, carH, sprites = {}, player, traffic, coins, parts, speed, dist, coinCount, state = "menu", last = 0, spawnT = 0, coinT = 0, scroll = 0, shake = 0, best = OK.best(ID), startBest;
+let owned = OK.load(ID+"_owned", [0]), selCar = OK.load(ID+"_sel", 0), bank = OK.load(ID+"_bank", 0);
+// ---------- Ön çizimli sprite'lar (performans için bir kez çizilir) ----------
+function carSprite(color, w, h, player){
+  const c = document.createElement("canvas"), d = 2; c.width = w*d; c.height = h*d; const x = c.getContext("2d"); x.scale(d,d);
+  const r = w*0.22;
+  x.fillStyle = "rgba(0,0,0,.35)"; rr(x, 3, 5, w-2, h-2, r); x.fill();
+  const gr = x.createLinearGradient(0,0,w,0); gr.addColorStop(0, shade(color,-25)); gr.addColorStop(.5, shade(color,15)); gr.addColorStop(1, shade(color,-25));
+  x.fillStyle = gr; rr(x, 1, 1, w-4, h-4, r); x.fill();
+  x.fillStyle = "rgba(20,30,50,.85)"; rr(x, w*.16, h*.2, w*.6, h*.2, 4); x.fill(); rr(x, w*.18, h*.68, w*.56, h*.12, 4); x.fill();
+  x.fillStyle = shade(color, 10); rr(x, w*.18, h*.42, w*.56, h*.24, 3); x.fill();
+  x.fillStyle = player ? "#fff8c4" : "#ffe08a"; x.fillRect(w*.1, 2, w*.18, 4); x.fillRect(w*.6, 2, w*.18, 4);
+  x.fillStyle = "#ff3b3b"; x.fillRect(w*.1, h-8, w*.18, 3); x.fillRect(w*.6, h-8, w*.18, 3);
+  if(player){ x.fillStyle = "rgba(255,255,255,.85)"; x.fillRect(w*.42, 4, w*.06, h*.14); x.fillRect(w*.42, h*.82, w*.06, h*.12); }
+  return c;
+}
+function rr(x, a, b, w, h, r){ x.beginPath(); x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b+h,r); x.arcTo(a+w,b+h,a,b+h,r); x.arcTo(a,b+h,a,b,r); x.arcTo(a,b,a+w,b,r); x.closePath(); }
+function shade(hex, p){ const n=parseInt(hex.slice(1),16); const f=v=>Math.max(0,Math.min(255,Math.round(v+(p>0?(255-v)*p/100:v*p/100)))); return `rgb(${f(n>>16)},${f((n>>8)&255)},${f(n&255)})`; }
+let sideTile;
+function makeSide(){
+  const c = document.createElement("canvas"); c.width = Math.ceil(roadX); c.height = 240; const x = c.getContext("2d");
+  x.fillStyle = "#3f8f3a"; x.fillRect(0,0,c.width,240);
+  x.fillStyle = "#4a9e43"; for(let i=0;i<30;i++){ x.fillRect(Math.random()*c.width, Math.random()*240, 3, 3); }
+  for(let i=0;i<2;i++){ const tx = c.width*(0.3+Math.random()*0.4), ty = 40+i*120 + Math.random()*20, s = Math.min(26, c.width*0.3);
+    x.fillStyle = "rgba(0,0,0,.25)"; x.beginPath(); x.arc(tx+5, ty+6, s, 0, 7); x.fill();
+    x.fillStyle = "#2e7d32"; x.beginPath(); x.arc(tx, ty, s, 0, 7); x.fill();
+    x.fillStyle = "#43a047"; x.beginPath(); x.arc(tx-s*.25, ty-s*.25, s*.6, 0, 7); x.fill(); }
+  sideTile = c;
+}
+function resize(){
+  const d = devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0);
+  roadW = Math.min(W*0.84, 460); roadX = (W-roadW)/2; laneW = roadW/LANES; carW = laneW*0.56; carH = carW*1.9;
+  sprites.player = carSprite(CARS[selCar].c, carW, carH, true);
+  sprites.traffic = TRAFFIC.map(c=>carSprite(c, carW, carH, false));
+  makeSide();
+  if(player) player.y = H - carH*1.6;
+}
+function laneX(l){ return roadX + laneW*l + laneW/2; }
+function reset(){
+  player = {x: laneX(1), tx: laneX(1), y: H - carH*1.6, tilt:0};
+  traffic = []; coins = []; parts = []; speed = 6; dist = 0; coinCount = 0; spawnT = 600; coinT = 1500; shake = 0; startBest = best;
+  $("coins").textContent = 0;
+}
+function spawnTraffic(){
+  const free = [0,1,2,3].filter(l=>!traffic.some(t=>t.lane===l && t.y < carH*1.5));
+  if(free.length<=1) return; // her zaman en az bir şerit boş kalsın
+  const n = Math.random() < Math.min(0.5, dist/6000) && free.length>2 ? 2 : 1;
+  for(let k=0;k<n;k++){ const i = (Math.random()*free.length)|0, l = free.splice(i,1)[0];
+    traffic.push({lane:l, x:laneX(l), y:-carH, v: 2 + Math.random()*2.5, s: sprites.traffic[(Math.random()*TRAFFIC.length)|0], passed:false}); }
+}
+function update(dt){
+  const k = dt/16.67;
+  scroll = (scroll + speed*k) % 240;
+  for(const p of parts){ p.x+=p.vx*k; p.y+=p.vy*k; p.vy+=0.2*k; p.l-=0.025*k; }
+  parts = parts.filter(p=>p.l>0);
+  if(shake>0) shake -= 0.6*k;
+  if(state!=="play") return;
+  speed = Math.min(22, 6 + dist/450);
+  dist += speed*k*0.25;
+  player.x += (player.tx - player.x) * Math.min(1, 0.22*k);
+  player.tilt = (player.tx - player.x) / laneW * 0.25;
+  spawnT -= dt * speed/8; if(spawnT<=0){ spawnTraffic(); spawnT = Math.max(380, 900 - dist/15); }
+  coinT -= dt; if(coinT<=0){ const l = (Math.random()*LANES)|0; if(!traffic.some(t=>t.lane===l && t.y<carH*2)) coins.push({x:laneX(l), y:-30, a:0}); coinT = 900 + Math.random()*900; }
+  for(const t of traffic){ t.y += (speed - t.v)*k; }
+  for(const c of coins){ c.y += speed*k; c.a += 0.15*k; }
+  // çarpışma
+  const px = player.x, py = player.y, hw = carW*0.42, hh = carH*0.44;
+  for(const t of traffic){
+    if(Math.abs(t.x - px) < hw*2 && Math.abs(t.y - py) < hh*2) return crash(t);
+    if(!t.passed && t.y > py + carH*0.5){ t.passed = true; if(Math.abs(t.x-px) < laneW*1.05){ dist += 10; flashMsg("Kıl payı! +10"); OK.tone(900,0.06,"triangle",0.08); } }
+  }
+  coins = coins.filter(c=>{
+    if(Math.abs(c.x-px) < carW*0.8 && Math.abs(c.y-py) < carH*0.6){ coinCount++; $("coins").textContent = coinCount; OK.tone(1200,0.08,"triangle",0.1); OK.tone(1600,0.08,"triangle",0.08,0.05); OK.vib(8);
+      for(let i=0;i<8;i++){ const a=Math.random()*6.28; parts.push({x:c.x,y:c.y,vx:Math.cos(a)*3,vy:Math.sin(a)*3,l:1,c:"#ffd34d"}); } return false; }
+    return c.y < H+40;
+  });
+  traffic = traffic.filter(t=>t.y < H+carH);
+  $("dist").textContent = (dist|0)+" m"; $("speed").textContent = Math.round(speed*12)+" km/s";
+}
+let msgT;
+function flashMsg(t){ const m = $("msg"); m.textContent = t; m.classList.remove("on"); void m.offsetWidth; m.classList.add("on"); }
+function crash(t){
+  state = "dead"; shake = 14; OK.tone(120,0.4,"sawtooth",0.18,0,40); OK.vib([80,50,80]);
+  for(let i=0;i<40;i++){ const a=Math.random()*6.28, v=2+Math.random()*6; parts.push({x:(player.x+t.x)/2, y:(player.y+t.y)/2, vx:Math.cos(a)*v, vy:Math.sin(a)*v-2, l:1.2, c:["#ff9800","#ffd34d","#e53935","#555"][i%4]}); }
+  const d = dist|0; if(d>best){ best = d; OK.setBest(ID, best); }
+  bank += coinCount; OK.save(ID+"_bank", bank);
+  setTimeout(()=>{
+    $("oDist").textContent = d+" m"; $("oRec").style.display = d>startBest ? "block" : "none";
+    $("oSub").textContent = `+${coinCount} altın · Toplam ${bank} altın · En iyi ${best} m`;
+    OK.sfx.over(); OK.show("over");
+  }, 900);
+}
+function draw(){
+  g.save();
+  if(shake>0) g.translate((Math.random()-.5)*shake, (Math.random()-.5)*shake);
+  // kenarlar
+  for(let y=-240+scroll; y<H; y+=240){ g.drawImage(sideTile, 0, y); g.save(); g.translate(W, y); g.scale(-1,1); g.drawImage(sideTile, 0, 0); g.restore(); }
+  // yol
+  g.fillStyle = "#3b3f46"; g.fillRect(roadX, 0, roadW, H);
+  g.fillStyle = "#e9e9e9"; g.fillRect(roadX, 0, 6, H); g.fillRect(roadX+roadW-6, 0, 6, H);
+  for(let y=-240+scroll; y<H; y+=60){ g.fillStyle = (Math.round((y-scroll)/60)%2) ? "#d32f2f" : "#fafafa"; g.fillRect(roadX-8, y, 8, 30); g.fillRect(roadX+roadW, y, 8, 30); }
+  g.fillStyle = "rgba(255,255,255,.75)";
+  for(let l=1;l<LANES;l++){ const x = roadX + laneW*l - 2; for(let y=-60+(scroll%60); y<H; y+=60) g.fillRect(x, y, 4, 32); }
+  // altınlar
+  for(const c of coins){ const sx = Math.abs(Math.cos(c.a)); g.fillStyle = "#c79100"; g.beginPath(); g.ellipse(c.x, c.y, 13*sx+2, 13, 0, 0, 7); g.fill(); g.fillStyle = "#ffd34d"; g.beginPath(); g.ellipse(c.x, c.y, 10*sx+1, 10, 0, 0, 7); g.fill(); }
+  // trafik
+  for(const t of traffic) g.drawImage(t.s, t.x-carW/2, t.y-carH/2, carW, carH);
+  // oyuncu
+  if(player && state!=="menu" || state==="menu"){
+    if(player){ g.save(); g.translate(player.x, player.y); g.rotate(player.tilt); g.drawImage(sprites.player, -carW/2, -carH/2, carW, carH); g.restore(); }
+  }
+  for(const p of parts){ g.globalAlpha = Math.max(0, Math.min(1,p.l)); g.fillStyle = p.c; g.fillRect(p.x-3, p.y-3, 6, 6); }
+  g.globalAlpha = 1; g.restore();
+}
+function loop(t){ const dt = Math.min(40, t-last); last = t; update(dt); draw(); requestAnimationFrame(loop); }
+// kontroller
+let dragging = false, dx0 = 0, px0 = 0;
+cv.addEventListener("pointerdown", e=>{ if(state!=="play") return; dragging = true; dx0 = e.clientX; px0 = player.tx; OK.ctx(); });
+addEventListener("pointermove", e=>{ if(!dragging) return; player.tx = Math.max(roadX+carW/2+6, Math.min(roadX+roadW-carW/2-6, px0 + (e.clientX-dx0)*1.3)); });
+addEventListener("pointerup", ()=>dragging=false);
+addEventListener("keydown", e=>{
+  if(state!=="play") return;
+  const cur = Math.round((player.tx - roadX - laneW/2)/laneW);
+  if(e.key==="ArrowLeft"||e.key==="a") player.tx = laneX(Math.max(0,cur-1));
+  if(e.key==="ArrowRight"||e.key==="d") player.tx = laneX(Math.min(LANES-1,cur+1));
+});
+// garaj
+function buildGarage(){
+  $("bank").textContent = bank; $("best0").textContent = best ? `En iyi mesafe: ${best} m` : "";
+  $("garage").innerHTML = CARS.map((c,i)=>`<div class="car${i===selCar?" sel":""}${owned.includes(i)?"":" lock"}" data-i="${i}"><canvas width="56" height="104"></canvas>${owned.includes(i)?c.ad:"🔒 "+c.fiyat}</div>`).join("");
+  $("garage").querySelectorAll("canvas").forEach((cnv,i)=>{ const s = carSprite(CARS[i].c, 28, 52, true); cnv.getContext("2d").drawImage(s,0,0,56,104); });
+}
+$("garage").addEventListener("click", e=>{
+  const el = e.target.closest(".car"); if(!el) return; const i = +el.dataset.i;
+  if(!owned.includes(i)){
+    if(bank < CARS[i].fiyat){ OK.sfx.bad(); el.animate([{transform:"translateX(-5px)"},{transform:"translateX(5px)"},{transform:"none"}],{duration:250}); return; }
+    bank -= CARS[i].fiyat; owned.push(i); OK.save(ID+"_bank", bank); OK.save(ID+"_owned", owned); OK.sfx.win();
+  } else OK.sfx.click();
+  selCar = i; OK.save(ID+"_sel", selCar); sprites.player = carSprite(CARS[selCar].c, carW, carH, true); buildGarage();
+});
+function go(){ OK.ctx(); OK.hide("start"); OK.hide("over"); reset(); state = "play"; OK.sfx.click(); }
+$("goBtn").onclick = go; $("oAgain").onclick = go;
+$("oGarage").onclick = ()=>{ OK.hide("over"); state = "menu"; buildGarage(); OK.show("start"); };
+$("backBtn").onclick = ()=>{ if(state==="play"){ state = "menu"; buildGarage(); OK.show("start"); } else OK.goCatalog(); };
+window.onBack = ()=>{ $("backBtn").onclick(); return true; };
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden && state==="play"){ state="menu"; buildGarage(); OK.show("start"); } });
+addEventListener("resize", resize);
+resize(); reset(); buildGarage(); requestAnimationFrame(t=>{ last=t; loop(t); });
+}
+</script>
+</body>
+</html>

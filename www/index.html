@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#141a3a">
 <title>Oyun Kutusu</title>
-<meta name="claude:search" content="Oyun Kutusu, tek uygulamada birden çok mini oyun içeren bir oyun kataloğu. Blok Patlat, 2048, Yılan, Hafıza Kartları, Uçan Kuş ve XOX oyunlarından birini seçip oynarsın. Her oyunun rekoru kartında görünür. Renkli kartlı, Türkçe arcade oyun koleksiyonu.">
+<meta name="claude:search" content="Oyun Kutusu, tek uygulamada birden çok mini oyun içeren bir oyun kataloğu. Bilgi yarışması (İslam, okul dersleri, zeka soruları), Sudoku, Mayın Tarlası, Trafik Yarışı, Hızlı Matematik, Blok Patlat, 2048, Yılan, Hafıza Kartları, Uçan Kuş ve XOX arasından seçip oynarsın. Her oyunun rekoru kartında görünür. Renkli kartlı, Türkçe arcade oyun koleksiyonu.">
 <style>
 /* VOICE: oyuncakçı vitrini, neşeli ve düzenli
    IDEA: her oyun bir renkli kutu kapağı
@@ -28,6 +28,8 @@ header .sp{flex:1}
 .iconbtn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
 .iconbtn svg{width:22px;height:22px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.sec{margin:20px 4px 10px;font-weight:900;font-size:18px;color:#fff;opacity:.9}
+.sec:first-child{margin-top:0}
 .g{position:relative;border-radius:22px;padding:12px;cursor:pointer;overflow:hidden;box-shadow:0 7px 0 rgba(0,0,0,.28),0 14px 24px rgba(0,0,0,.3);transition:transform .15s;animation:rise .45s cubic-bezier(.2,1.3,.4,1) backwards;display:flex;flex-direction:column}
 .g:active{transform:translateY(4px) scale(.98)}
 .g.hero{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;padding:16px}
@@ -64,8 +66,8 @@ header .sp{flex:1}
     <div class="sp"></div>
     <button class="iconbtn" id="setBtn" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   </header>
-  <div class="grid" id="grid"></div>
-  <div class="foot">Oyun Kutusu v1.2</div>
+  <div id="grid"></div>
+  <div class="foot">Oyun Kutusu v1.3</div>
 </div>
 
 <div class="overlay" id="settings"><div class="card">
@@ -85,6 +87,11 @@ const B = (c1,c2)=>`linear-gradient(160deg,${c1},${c2})`;
 // Küçük çizimler
 const blk = (x,y,s,c)=>`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s*.2}" fill="${c}"/><rect x="${x+s*.12}" y="${y+s*.1}" width="${s*.76}" height="${s*.22}" rx="${s*.1}" fill="#fff" opacity=".35"/>`;
 const ART = {
+  bilgi: `<svg viewBox="0 0 100 100"><rect x="14" y="10" width="72" height="54" rx="12" fill="#fff"/><path d="M40 64 L36 82 L54 64Z" fill="#fff"/><text x="50" y="50" font-size="38" font-weight="900" text-anchor="middle" fill="#2d5492" font-family="system-ui,sans-serif">?</text><circle cx="22" cy="86" r="7" fill="#ffd34d"/><circle cx="78" cy="84" r="9" fill="#4cd964"/></svg>`,
+  sudoku: `<svg viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="8" fill="#f4f7fc"/><path d="M36 8V92M64 8V92M8 36H92M8 64H92" stroke="#1b2a3e" stroke-width="3"/>${[["5",22,28],["3",50,28],["7",78,56],["9",22,84],["1",50,56],["8",78,28],["4",50,84]].map(([t,x,y],i)=>`<text x="${x}" y="${y}" font-size="20" font-weight="900" text-anchor="middle" fill="${i%2?"#2f6fe0":"#1b2a3e"}" font-family="system-ui,sans-serif">${t}</text>`).join("")}</svg>`,
+  mayin: `<svg viewBox="0 0 100 100">${[...Array(16)].map((_,i)=>{const x=8+(i%4)*22,y=8+((i/4)|0)*22,o=[5,6,9,10,13].includes(i);return `<rect x="${x}" y="${y}" width="20" height="20" rx="4" fill="${o?"#e8dcc2":"#7fb24d"}"/>`}).join("")}<text x="29" y="45" font-size="15" font-weight="900" text-anchor="middle" fill="#2f6fe0" font-family="system-ui">1</text><text x="51" y="45" font-size="15" font-weight="900" text-anchor="middle" fill="#2a9d4b" font-family="system-ui">2</text><text x="73" y="67" font-size="14" text-anchor="middle">🚩</text><text x="29" y="89" font-size="14" text-anchor="middle">💣</text></svg>`,
+  hizlimat: `<svg viewBox="0 0 100 100"><text x="50" y="44" font-size="30" font-weight="900" text-anchor="middle" fill="#fff" font-family="system-ui,sans-serif">7×8</text><rect x="12" y="56" width="34" height="30" rx="8" fill="#fff"/><rect x="54" y="56" width="34" height="30" rx="8" fill="#4cd964"/><text x="29" y="78" font-size="18" font-weight="900" text-anchor="middle" fill="#3b1d63" font-family="system-ui">54</text><text x="71" y="78" font-size="18" font-weight="900" text-anchor="middle" fill="#fff" font-family="system-ui">56</text><path d="M80 8 L70 26 H80 L72 42" stroke="#ffd34d" stroke-width="5" fill="none" stroke-linejoin="round"/></svg>`,
+  araba: `<svg viewBox="0 0 100 100"><rect x="18" y="0" width="64" height="100" fill="#3b3f46"/><rect x="18" y="0" width="3" height="100" fill="#eee"/><rect x="79" y="0" width="3" height="100" fill="#eee"/>${[0,1,2,3].map(i=>`<rect x="48.5" y="${i*28-6}" width="3" height="14" fill="#fff" opacity=".8"/>`).join("")}<rect x="56" y="10" width="16" height="30" rx="5" fill="#43a047"/><rect x="58" y="16" width="12" height="7" rx="2" fill="#1d2b3a"/><rect x="27" y="56" width="17" height="32" rx="5" fill="#e53935"/><rect x="29" y="62" width="13" height="7" rx="2" fill="#1d2b3a"/><rect x="29" y="56" width="4" height="2" fill="#fff8c4"/><rect x="38" y="56" width="4" height="2" fill="#fff8c4"/><circle cx="64" cy="66" r="6" fill="#ffd34d" stroke="#c79100" stroke-width="2"/></svg>`,
   blok: `<svg viewBox="0 0 100 100">${[[0,0,"#ff5d5d"],[1,0,"#ff5d5d"],[2,0,"#ffd93b"],[0,1,"#4d7dff"],[2,1,"#ffd93b"],[3,1,"#ffd93b"],[0,2,"#4d7dff"],[1,2,"#5bd85b"],[2,2,"#5bd85b"],[3,2,"#b65cff"],[0,3,"#3ccfe0"],[1,3,"#3ccfe0"],[3,3,"#b65cff"]].map(([c,r,col])=>blk(8+c*22,8+r*22,20,col)).join("")}</svg>`,
   "2048": `<svg viewBox="0 0 100 100">${[["2","#eee4da","#776e65"],["4","#ede0c8","#776e65"],["8","#f2b179","#fff"],["2048","#edc22e","#fff"]].map(([t,bg,fg],i)=>`<rect x="${8+(i%2)*44}" y="${8+((i/2)|0)*44}" width="40" height="40" rx="7" fill="${bg}"/><text x="${28+(i%2)*44}" y="${34+((i/2)|0)*44}" font-size="${t.length>2?13:22}" font-weight="900" text-anchor="middle" fill="${fg}" font-family="system-ui,sans-serif">${t}</text>`).join("")}</svg>`,
   yilan: `<svg viewBox="0 0 100 100"><path d="M14 74 H52 V44 H30 V22 H80" fill="none" stroke="#3ccfe0" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><circle cx="80" cy="22" r="9" fill="#2bb5cc"/><circle cx="83" cy="18" r="3.4" fill="#fff"/><circle cx="84" cy="18" r="1.7" fill="#111"/><circle cx="76" cy="70" r="9" fill="#ff4b4b"/><path d="M76 61 l2 -6" stroke="#6b3e1f" stroke-width="2.5"/><ellipse cx="81" cy="57" rx="4" ry="2" fill="#5bd85b"/></svg>`,
@@ -93,17 +100,24 @@ const ART = {
   xox: `<svg viewBox="0 0 100 100"><path d="M36 8V92M64 8V92M8 36H92M8 64H92" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/><path d="M14 14L30 30M30 14L14 30" stroke="#ff6b8b" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="50" r="9" stroke="#7cf3ff" stroke-width="7" fill="none"/><path d="M70 70L86 86M86 70L70 86" stroke="#ff6b8b" stroke-width="7" stroke-linecap="round"/><circle cx="78" cy="22" r="9" stroke="#7cf3ff" stroke-width="7" fill="none"/><path d="M14 86L86 14" stroke="#ffd34d" stroke-width="4" stroke-linecap="round" opacity=".0"/></svg>`,
 };
 const GAMES = [
-  {id:"blok", url:"games/blok.html", name:"Blok Patlat", desc:"Blokları yerleştir, satırları patlat. Kombo yap, rekor kır!", bg:B("#7b5cff","#4a2fd0"), best:()=>load("blokpatlat_best",0), fmt:v=>`👑 ${v}`, badge:"POPÜLER"},
-  {id:"2048", url:"games/2048.html", name:"2048", desc:"Kaydır, birleştir, 2048'e ulaş.", bg:B("#f2a33a","#d9761c"), best:()=>load(P+"2048_best",0), fmt:v=>`👑 ${v}`},
-  {id:"yilan", url:"games/yilan.html", name:"Yılan", desc:"Elmaları ye, uza, duvara çarpma.", bg:B("#35b56a","#1f7a45"), best:()=>load(P+"yilan_best",0), fmt:v=>`👑 ${v}`},
-  {id:"hafiza", url:"games/hafiza.html", name:"Hafıza Kartları", desc:"Eşleri bul, en az hamlede bitir.", bg:B("#ff6f9f","#c93d75"), best:()=>load(P+"hafiza_best",0), fmt:v=>`🏆 ${v} hamle`},
-  {id:"ucankus", url:"games/ucankus.html", name:"Uçan Kuş", desc:"Dokun, uç, borulara çarpma!", bg:B("#3db8e8","#1b84c0"), best:()=>load(P+"ucankus_best",0), fmt:v=>`👑 ${v}`},
-  {id:"xox", url:"games/xox.html", name:"XOX", desc:"Bilgisayara ya da arkadaşına karşı.", bg:B("#5466d6","#2f3ea3"), best:()=>load(P+"xox_best",0), fmt:v=>`🏆 ${v} galibiyet`},
+  {sec:"Öne Çıkan", wide:true, id:"bilgi", url:"games/bilgi.html", name:"Bilgi Yarışması", desc:"İslam, 9. sınıf ve üstü dersler, zeka soruları ve genel kültür. Jokerler, süre ve açıklamalı cevaplar.", bg:B("#3a7bd5","#1d3a8a"), best:()=>load(P+"bilgi_best",0), fmt:v=>`✅ ${v} doğru`, badge:"YENİ"},
+  {sec:"Zeka ve Bulmaca", id:"sudoku", url:"games/sudoku.html", name:"Sudoku", desc:"Sonsuz bulmaca, 4 zorluk.", bg:B("#4a6fa5","#243b55"), best:()=>load(P+"sudoku_best",0), fmt:v=>`🏆 ${v} çözüldü`},
+  {sec:"Zeka ve Bulmaca", id:"blok", url:"games/blok.html", name:"Blok Patlat", desc:"Yerleştir, satırları patlat.", bg:B("#7b5cff","#4a2fd0"), best:()=>load("blokpatlat_best",0), fmt:v=>`👑 ${v}`, badge:"POPÜLER"},
+  {sec:"Zeka ve Bulmaca", id:"2048", url:"games/2048.html", name:"2048", desc:"Kaydır, birleştir, 2048'e ulaş.", bg:B("#f2a33a","#d9761c"), best:()=>load(P+"2048_best",0), fmt:v=>`👑 ${v}`},
+  {sec:"Zeka ve Bulmaca", id:"mayin", url:"games/mayin.html", name:"Mayın Tarlası", desc:"Mantıkla mayınları bul.", bg:B("#6d7b8f","#3b4252"), best:()=>load(P+"mayin_best",0), fmt:v=>`🏆 ${v} galibiyet`},
+  {sec:"Zeka ve Bulmaca", id:"hafiza", url:"games/hafiza.html", name:"Hafıza Kartları", desc:"Eşleri en az hamlede bul.", bg:B("#ff6f9f","#c93d75"), best:()=>load(P+"hafiza_best",0), fmt:v=>`🏆 ${v} hamle`},
+  {sec:"Zeka ve Bulmaca", id:"xox", url:"games/xox.html", name:"XOX", desc:"Bilgisayara ya da arkadaşına karşı.", bg:B("#5466d6","#2f3ea3"), best:()=>load(P+"xox_best",0), fmt:v=>`🏆 ${v} galibiyet`},
+  {sec:"Aksiyon", wide:true, id:"araba", url:"games/araba.html", name:"Trafik Yarışı", desc:"Trafikte makas at, altın topla, yeni arabalar al. Hızlandıkça zorlaşır!", bg:B("#e0484f","#8e1f2a"), best:()=>load(P+"araba_best",0), fmt:v=>`🏁 ${v} m`, badge:"YENİ"},
+  {sec:"Aksiyon", id:"hizlimat", url:"games/hizlimat.html", name:"Hızlı Matematik", desc:"60 saniyede zihinden işlem.", bg:B("#8a4fc0","#5b2a86"), best:()=>load(P+"hizlimat_best",0), fmt:v=>`👑 ${v}`},
+  {sec:"Aksiyon", id:"ucankus", url:"games/ucankus.html", name:"Uçan Kuş", desc:"Dokun, uç, borulara çarpma!", bg:B("#3db8e8","#1b84c0"), best:()=>load(P+"ucankus_best",0), fmt:v=>`👑 ${v}`},
+  {sec:"Aksiyon", id:"yilan", url:"games/yilan.html", name:"Yılan", desc:"Elmaları ye, uza, çarpma.", bg:B("#35b56a","#1f7a45"), best:()=>load(P+"yilan_best",0), fmt:v=>`👑 ${v}`},
 ];
 document.getElementById("count").textContent = `${GAMES.length} oyun · Birini seç, hemen oyna`;
-document.getElementById("grid").innerHTML = GAMES.map((g,i)=>{
-  const b = g.best(), hero = i===0;
-  return `<div class="g${hero?" hero":""}" data-url="${g.url}" style="background:${g.bg};animation-delay:${i*60}ms" role="button" aria-label="${g.name}">
+let html = "", lastSec = "", n = 0;
+for(const g of GAMES){
+  if(g.sec!==lastSec){ if(lastSec) html += "</div>"; html += `<div class="sec">${g.sec}</div><div class="grid">`; lastSec = g.sec; }
+  const b = g.best(), hero = !!g.wide;
+  html += `<div class="g${hero?" hero":""}" data-url="${g.url}" style="background:${g.bg};animation-delay:${(n++)*45}ms" role="button" aria-label="${g.name}">
     ${g.badge?`<div class="badge">${g.badge}</div>`:""}
     <div class="art">${ART[g.id]}</div>
     <div>
@@ -112,7 +126,9 @@ document.getElementById("grid").innerHTML = GAMES.map((g,i)=>{
       ${hero?`<div><span class="play">▶ Oyna</span></div>`:""}
     </div>
   </div>`;
-}).join("");
+}
+html += "</div>";
+document.getElementById("grid").innerHTML = html;
 document.getElementById("grid").addEventListener("click", e=>{
   const c = e.target.closest(".g"); if(!c) return;
   c.style.transform = "scale(.95)"; setTimeout(()=>location.href = c.dataset.url, 120);

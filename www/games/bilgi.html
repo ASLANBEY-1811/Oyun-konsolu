@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Bilgi Yarışması</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#1d3a6b;--bg2:#0a1428;--panel:#25467d;--panel2:#2d5492}
+html,body{touch-action:pan-y}
+#app{overflow-y:auto;justify-content:flex-start}
+.scr{display:none;width:100%;max-width:560px;flex-direction:column;flex:1;min-height:0}
+.scr.on{display:flex}
+.grp{margin:14px 2px 8px;font-weight:900;font-size:15px;color:var(--muted);letter-spacing:.5px}
+.cats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.cat{border-radius:18px;padding:14px 12px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.28);display:flex;flex-direction:column;gap:4px;position:relative;overflow:hidden;animation:rise .4s backwards}
+@keyframes rise{from{transform:translateY(20px);opacity:0}}
+.cat:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.cat .ic{font-size:30px;line-height:1}
+.cat b{font-size:16px;font-weight:900}
+.cat small{font-size:12px;opacity:.85;font-weight:700}
+.cat .stars{position:absolute;right:10px;top:10px;font-size:12px}
+.cat.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px}
+/* Soru ekranı */
+.qtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px}
+.pill{background:var(--panel);padding:7px 12px;border-radius:12px;font-weight:900;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.timer{height:10px;background:rgba(0,0,0,.3);border-radius:6px;overflow:hidden;margin-bottom:12px}
+.timer i{display:block;height:100%;background:linear-gradient(90deg,#4cd964,#ffd34d);border-radius:6px;transform-origin:left}
+.timer i.low{background:#ff5d5d}
+.qcard{background:#fff;color:#1b2140;border-radius:20px;padding:20px 18px;font-size:19px;font-weight:800;line-height:1.4;box-shadow:0 8px 0 rgba(0,0,0,.25);min-height:110px;display:flex;align-items:center;justify-content:center;text-align:center;animation:cardIn .3s}
+.qcat{font-size:12px;color:#6a7099;font-weight:800;margin-bottom:6px;letter-spacing:.5px}
+.opts{display:grid;gap:10px;margin-top:16px}
+.opt{border:none;border-radius:16px;padding:15px 14px;font-size:17px;font-weight:800;background:var(--panel2);color:#fff;text-align:left;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.3);font-family:inherit;display:flex;gap:10px;align-items:center;transition:background .15s}
+.opt span{width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.15);display:grid;place-items:center;flex:none;font-size:15px}
+.opt:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.opt.ok{background:#2fb35a;animation:okp .35s}
+.opt.no{background:#e0484f;animation:shake .35s}
+.opt.gone{opacity:.2;pointer-events:none}
+@keyframes okp{50%{transform:scale(1.04)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.jokers{display:flex;gap:10px;margin-top:14px}
+.jok{flex:1;border:none;border-radius:14px;padding:11px;font-weight:900;font-size:15px;background:#6a4bd6;color:#fff;box-shadow:0 4px 0 #3e2a8e;cursor:pointer;font-family:inherit}
+.jok:disabled{opacity:.35}
+.explain{margin-top:14px;background:rgba(0,0,0,.28);border-radius:16px;padding:14px;font-size:15px;line-height:1.5;display:none;animation:fade .3s}
+.explain b{color:var(--accent)}
+.res .stars{font-size:44px;letter-spacing:6px;margin:6px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1 id="title">Bilgi Yarışması</h1>
+    <div style="width:46px"></div>
+  </div>
+
+  <div class="scr on" id="menu">
+    <div class="scores" style="margin-top:0"><div class="sbox best"><span>TOPLAM DOĞRU</span><b id="totalOk">0</b></div><div class="sbox"><span>SORU SAYISI</span><b id="qCount">0</b></div></div>
+    <div id="catList"></div>
+    <div style="height:20px;flex:none"></div>
+  </div>
+
+  <div class="scr" id="quiz">
+    <div class="qtop"><div class="pill" id="qNo">1/10</div><div class="pill" id="qScore">0 puan</div></div>
+    <div class="timer"><i id="tbar"></i></div>
+    <div class="qcard"><div><div class="qcat" id="qCat"></div><div id="qText"></div></div></div>
+    <div class="opts" id="opts"></div>
+    <div class="jokers"><button class="jok" id="j50">½ Yarı Yarıya</button><button class="jok" id="jPas">⏭ Pas</button></div>
+    <div class="explain" id="explain"></div>
+    <button class="btn" id="nextBtn" style="display:none">Devam ▶</button>
+  </div>
+</div>
+
+<div class="overlay" id="over"><div class="card res">
+  <h2 id="rTitle">Tur Bitti</h2>
+  <div class="stars" id="rStars">★★★</div>
+  <div class="big" id="rScore">0</div>
+  <div class="sub" id="rSub">10 sorudan 0 doğru</div>
+  <button class="btn" id="rAgain">↻ Aynı Kategoride Devam</button>
+  <button class="btn sec" id="rMenu">Kategoriler</button>
+</div></div>
+
+<script src="ortak.js"></script>
+<script src="sorular.js"></script>
+<script>
+{
+const ID = "bilgi", B = window.SORU_BANKASI, $ = id => document.getElementById(id);
+const ROUND = 10, TIME = 20;
+let cat, list, idx, score, okCount, timeLeft, timerId, answered, used50, usedPas;
+const rnd = n => (Math.random()*n)|0;
+const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+// ---------- Üretilen sorular: Matematik ----------
+function wrongNums(ans, spread){
+  const s = new Set([ans]); const out = [];
+  let tries = 0;
+  while(out.length<3 && tries++<100){
+    const d = (rnd(spread)+1) * (Math.random()<.5?-1:1);
+    const v = ans + d; if(v>=0 && !s.has(v)){ s.add(v); out.push(v); }
+  }
+  while(out.length<3){ const v = ans + out.length + 1; out.push(v); }
+  return out;
+}
+function genMath(lv){
+  const t = rnd(10);
+  let q, a, e, sp = 6;
+  if(t===0){ const x = rnd(15)+2, k = rnd(8)+2, b = rnd(30)+1; q = `${k}x + ${b} = ${k*x+b} ise x kaçtır?`; a = x; e = `${k}x = ${k*x+b} − ${b} = ${k*x}, x = ${x}`; sp = 4; }
+  else if(t===1){ const p = [5,10,15,20,25,30,40,50,60,75][rnd(10)], n = (rnd(20)+1)*20; q = `${n} sayısının %${p}'i kaçtır?`; a = n*p/100; e = `${n} × ${p} / 100 = ${a}`; sp = Math.max(4, a/4|0); }
+  else if(t===2){ const b = rnd(4)+2, n = rnd(b===2?8:4)+2; q = `${b}<sup>${n}</sup> kaçtır?`; a = b**n; e = `${b} sayısı ${n} kez kendisiyle çarpılır: ${a}`; sp = Math.max(4, a/5|0); }
+  else if(t===3){ const k = rnd(20)+5; q = `√${k*k} kaçtır?`; a = k; e = `${k} × ${k} = ${k*k}`; sp = 3; }
+  else if(t===4){ const r1 = rnd(9)+1, r2 = rnd(9)+1, s = r1+r2, p = r1*r2, sum = Math.random()<.5;
+    q = `x² − ${s}x + ${p} = 0 denkleminin köklerinin ${sum?"toplamı":"çarpımı"} kaçtır?`; a = sum ? s : p; e = `Kökler ${r1} ve ${r2}. Toplam −b/a = ${s}, çarpım c/a = ${p}.`; sp = 5; }
+  else if(t===5){ const base = Math.random()<.5?2:10, k = rnd(base===2?9:5)+1; q = `log<sub>${base}</sub>(${base**k}) kaçtır?`; a = k; e = `${base}<sup>${k}</sup> = ${base**k} olduğundan sonuç ${k}.`; sp = 3; }
+  else if(t===6){ const x = rnd(9)+2, y = rnd(9)+2, z = rnd(9)+2; q = `${x} + ${y} × ${z} − ${x} işleminin sonucu kaçtır?`; a = y*z; e = `Önce çarpma: ${y}×${z} = ${y*z}; ${x} eklenip çıkarılınca ${y*z} kalır.`; sp = 8; }
+  else if(t===7){ const n = rnd(6)+3; q = `${n}! (${n} faktöriyel) kaçtır?`; let f=1; for(let i=2;i<=n;i++) f*=i; a = f; e = `${[...Array(n)].map((_,i)=>n-i).join("×")} = ${f}`; sp = Math.max(5, f/6|0); }
+  else if(t===8){ const n = rnd(9)+4; q = `${n} kişilik bir gruptan 2 kişi kaç farklı şekilde seçilir?`; a = n*(n-1)/2; e = `C(${n},2) = ${n}×${n-1}/2 = ${a}`; sp = 6; }
+  else { const b = (rnd(10)+2)*2, h = rnd(12)+3; q = `Tabanı ${b} cm, yüksekliği ${h} cm olan üçgenin alanı kaç cm²'dir?`; a = b*h/2; e = `Alan = taban × yükseklik / 2 = ${b}×${h}/2 = ${a}`; sp = 8; }
+  return [q, String(a), ...wrongNums(a, sp).map(String), e];
+}
+// ---------- Üretilen sorular: Sayı dizileri (zeka) ----------
+function genSeq(lv){
+  const t = rnd(Math.min(9, 4+lv));
+  let s = [], e;
+  if(t===0){ const a = rnd(20)+1, d = rnd(9)+2; for(let i=0;i<6;i++) s.push(a+i*d); e = `Her terim ${d} artıyor.`; }
+  else if(t===1){ const a = rnd(5)+1, r = rnd(2)+2; for(let i=0;i<6;i++) s.push(a*r**i); e = `Her terim ${r} ile çarpılıyor.`; }
+  else if(t===2){ const a = rnd(10)+1; for(let i=0;i<6;i++) s.push(a+i*(i+1)/2); e = `Artış miktarı her adımda 1 büyüyor (+1, +2, +3…).`; }
+  else if(t===3){ const o = rnd(4)+1; for(let i=0;i<6;i++) s.push((i+o)**2); e = `Ardışık sayıların kareleri: ${o}², ${o+1}², …`; }
+  else if(t===4){ let a = rnd(4)+1, b = rnd(4)+2; s = [a,b]; for(let i=2;i<6;i++) s.push(s[i-1]+s[i-2]); e = `Her terim kendinden önceki iki terimin toplamı.`; }
+  else if(t===5){ const a = rnd(10)+1, d1 = rnd(5)+2, b = rnd(30)+20, d2 = -(rnd(4)+1); for(let i=0;i<6;i++) s.push(i%2===0 ? a+(i/2)*d1 : b+((i-1)/2)*d2); e = `İki dizi iç içe: tek sıradakiler ${d1} artıyor, çift sıradakiler ${-d2} azalıyor.`; }
+  else if(t===6){ const a = rnd(4)+1, k = Math.random()<.5?1:-1; s=[a]; for(let i=1;i<6;i++) s.push(s[i-1]*2+k); e = `Her terim 2 ile çarpılıp ${k>0?"1 ekleniyor":"1 çıkarılıyor"}.`; if(s[1]<=s[0]) return genSeq(lv); }
+  else if(t===7){ const P=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47]; const o = rnd(8); s = P.slice(o,o+6); e = `Ardışık asal sayılar.`; }
+  else { const o = rnd(5)+1; for(let i=0;i<6;i++) s.push((i+o)**3); e = `Ardışık sayıların küpleri: ${o}³, ${o+1}³, …`; }
+  const a = s.pop();
+  return [`Dizide soru işareti yerine hangi sayı gelmelidir?<br><b style="font-size:22px">${s.join(", ")}, ?</b>`, String(a), ...wrongNums(a, Math.max(4, (a*0.15)|0)).map(String), e+` Cevap: ${a}`];
+}
+
+// ---------- Kategori listesi ----------
+function stats(){ return OK.load(ID+"_stats", {}); }
+function catStars(k){ return (stats()[k]||{}).stars||0; }
+function buildMenu(){
+  const groups = {};
+  for(const [k,c] of Object.entries(B)) (groups[c.grup] = groups[c.grup]||[]).push([k,c]);
+  let total = 0; for(const c of Object.values(B)) total += c.sorular ? c.sorular.length : 0;
+  $("qCount").textContent = total+"+∞";
+  $("totalOk").textContent = OK.load(ID+"_totalOk", 0);
+  const order = ["İslam","9. Sınıf ve Üstü","Zeka","Genel"];
+  let html = `<div class="grp">KARIŞIK</div><div class="cats">
+    <div class="cat wide" data-k="_hepsi" style="background:linear-gradient(135deg,#ff7a3b,#e0484f)"><div class="ic">🎲</div><div><b>Her Şeyden Karışık</b><br><small>Tüm kategorilerden rastgele</small></div></div>
+    <div class="cat wide" data-k="_islam" style="background:linear-gradient(135deg,#1f9d6b,#146b4a)"><div class="ic">☪️</div><div><b>İslam Karışık</b><br><small>İnanç, Kur'an, Siyer ve İslam Tarihi</small></div></div></div>`;
+  let n = 0;
+  for(const g of order){ if(!groups[g]) continue;
+    html += `<div class="grp">${g.toUpperCase()}</div><div class="cats">` + groups[g].map(([k,c])=>{
+      const st = catStars(k);
+      return `<div class="cat" data-k="${k}" style="background:linear-gradient(150deg,${c.renk},${shade(c.renk)});animation-delay:${(n++)*30}ms"><div class="stars">${st?"★".repeat(st):""}</div><div class="ic">${c.ikon}</div><b>${c.ad}</b><small>${c.uretilen?"Sonsuz soru":c.sorular.length+" soru"}</small></div>`;
+    }).join("") + `</div>`;
+  }
+  $("catList").innerHTML = html;
+}
+function shade(h){ const n=parseInt(h.slice(1),16), f=v=>Math.round(v*0.7); return `rgb(${f(n>>16)},${f((n>>8)&255)},${f(n&255)})`; }
+$("catList").addEventListener("click", e=>{ const c = e.target.closest(".cat"); if(c){ OK.ctx(); OK.sfx.click(); start(c.dataset.k); } });
+
+// ---------- Tur ----------
+function pickFrom(k, n){
+  const c = B[k];
+  if(c.uretilen){ const lv = Math.min(5, 1+((stats()[k]||{}).played||0)); return [...Array(n)].map(()=>({k, q: k==="matematik"?genMath(lv):genSeq(lv)})); }
+  const seen = new Set(OK.load(ID+"_seen_"+k, []));
+  let pool = c.sorular.map((q,i)=>i).filter(i=>!seen.has(i));
+  if(pool.length < n){ OK.save(ID+"_seen_"+k, []); pool = c.sorular.map((q,i)=>i); seen.clear(); }
+  const chosen = shuffle(pool).slice(0,n);
+  OK.save(ID+"_seen_"+k, [...seen, ...chosen]);
+  return chosen.map(i=>({k, q:c.sorular[i]}));
+}
+function start(k){
+  cat = k;
+  if(k==="_hepsi" || k==="_islam"){
+    const keys = Object.keys(B).filter(x=> k==="_islam" ? B[x].grup==="İslam" : true);
+    list = shuffle([...Array(ROUND)].map((_,i)=>keys[i%keys.length])).map(x=>pickFrom(x,1)[0]);
+  } else list = pickFrom(k, ROUND);
+  idx = 0; score = 0; okCount = 0; used50 = false; usedPas = false;
+  $("title").textContent = k==="_hepsi" ? "Karışık" : k==="_islam" ? "İslam Karışık" : B[k].ad;
+  $("menu").classList.remove("on"); $("quiz").classList.add("on");
+  show();
+}
+function show(){
+  const it = list[idx], [q, ok, ...rest] = it.q, wrong = rest.slice(0,3), exp = rest[3];
+  it.opts = shuffle([ok, ...wrong]); it.ok = ok; it.exp = exp;
+  $("qNo").textContent = `${idx+1}/${ROUND}`; $("qScore").textContent = `${score} puan`;
+  $("qCat").textContent = (B[it.k].ikon+" "+B[it.k].ad).toUpperCase();
+  $("qText").innerHTML = q;
+  $("opts").innerHTML = it.opts.map((o,i)=>`<button class="opt" data-i="${i}"><span>${"ABCD"[i]}</span>${o}</button>`).join("");
+  $("explain").style.display = "none"; $("nextBtn").style.display = "none";
+  $("j50").disabled = used50; $("jPas").disabled = usedPas;
+  document.querySelector(".qcard").style.animation = "none"; void document.querySelector(".qcard").offsetWidth; document.querySelector(".qcard").style.animation = "";
+  answered = false; timeLeft = TIME; tick(); clearInterval(timerId); timerId = setInterval(tick, 100);
+}
+function tick(){
+  if(answered) return;
+  timeLeft = Math.max(0, timeLeft - 0.1);
+  const b = $("tbar"); b.style.transform = `scaleX(${timeLeft/TIME})`; b.classList.toggle("low", timeLeft<5);
+  if(timeLeft<=0) answer(-1);
+}
+function answer(i){
+  if(answered) return; answered = true; clearInterval(timerId);
+  const it = list[idx], btns = [...document.querySelectorAll(".opt")];
+  const okI = it.opts.indexOf(it.ok);
+  btns[okI].classList.add("ok");
+  if(i===okI){ const pts = 100 + Math.round(timeLeft*5); score += pts; okCount++; OK.sfx.good(); OK.vib(15); $("qScore").textContent = `${score} puan`; }
+  else { if(i>=0) btns[i].classList.add("no"); OK.sfx.bad(); OK.vib([30,40,30]); }
+  const head = i===okI ? "✅ Doğru!" : i<0 ? "⏰ Süre doldu." : "❌ Yanlış.";
+  $("explain").innerHTML = `<b>${head}</b> Doğru cevap: <b>${it.ok}</b><br>${it.exp||""}`;
+  $("explain").style.display = "block"; $("nextBtn").style.display = "flex";
+  $("nextBtn").textContent = idx+1<ROUND ? "Devam ▶" : "Sonucu Gör";
+}
+$("opts").addEventListener("click", e=>{ const b = e.target.closest(".opt"); if(b) answer(+b.dataset.i); });
+$("nextBtn").onclick = ()=>{ OK.sfx.click(); idx++; idx<ROUND ? show() : finish(); };
+$("j50").onclick = ()=>{
+  if(used50 || answered) return; used50 = true; $("j50").disabled = true; OK.sfx.click();
+  const it = list[idx], okI = it.opts.indexOf(it.ok);
+  shuffle([0,1,2,3].filter(i=>i!==okI)).slice(0,2).forEach(i=>document.querySelectorAll(".opt")[i].classList.add("gone"));
+};
+$("jPas").onclick = ()=>{
+  if(usedPas || answered) return; usedPas = true; OK.sfx.click();
+  const k = list[idx].k; list[idx] = pickFrom(k,1)[0]; clearInterval(timerId); show();
+};
+function finish(){
+  const stars = okCount>=10?3:okCount>=7?2:okCount>=4?1:0;
+  const st = stats(), key = cat, prev = st[key]||{stars:0, best:0, played:0};
+  st[key] = {stars:Math.max(prev.stars, stars), best:Math.max(prev.best, score), played:prev.played+1};
+  OK.save(ID+"_stats", st);
+  const tot = OK.load(ID+"_totalOk", 0) + okCount; OK.save(ID+"_totalOk", tot); OK.setBest(ID, tot);
+  $("rTitle").textContent = stars===3 ? "Mükemmel! 🎉" : stars===2 ? "Çok iyi!" : stars===1 ? "Fena değil" : "Biraz daha çalış";
+  $("rStars").innerHTML = "★".repeat(stars) + `<span style="opacity:.25">${"★".repeat(3-stars)}</span>`;
+  $("rScore").textContent = score; $("rSub").textContent = `${ROUND} sorudan ${okCount} doğru` + (score>prev.best && prev.played ? " · Yeni rekor!" : "");
+  stars>=2 ? OK.sfx.win() : OK.sfx.over();
+  OK.show("over");
+}
+function toMenu(){ clearInterval(timerId); OK.hide("over"); $("quiz").classList.remove("on"); $("menu").classList.add("on"); $("title").textContent = "Bilgi Yarışması"; buildMenu(); }
+$("rAgain").onclick = ()=>{ OK.hide("over"); start(cat); };
+$("rMenu").onclick = toMenu;
+$("backBtn").onclick = ()=>{ $("quiz").classList.contains("on") ? toMenu() : OK.goCatalog(); };
+window.onBack = ()=>{ $("backBtn").onclick(); return true; };
+buildMenu();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Hızlı Matematik</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#5b2a86;--bg2:#1a0b2e;--panel:#6b3a9a;--panel2:#7c48ad}
+.timer{width:100%;max-width:460px;height:14px;background:rgba(0,0,0,.3);border-radius:8px;overflow:hidden;flex:none}
+.timer i{display:block;height:100%;background:linear-gradient(90deg,#4cd964,#ffd34d);transform-origin:left}
+.timer i.low{background:#ff5d5d}
+#q{font-size:clamp(44px,14vw,72px);font-weight:900;text-align:center;margin:20px 0 8px;text-shadow:0 5px 0 rgba(0,0,0,.3);min-height:1.2em}
+#q.in{animation:qin .25s}
+@keyframes qin{from{transform:scale(.6);opacity:0}}
+#streak{height:28px;font-weight:900;color:var(--accent);text-align:center}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:460px;margin-top:10px;flex:none}
+.a{border:none;border-radius:20px;padding:22px 0;font-size:32px;font-weight:900;background:#fff;color:#3b1d63;cursor:pointer;box-shadow:0 7px 0 rgba(0,0,0,.3);font-family:inherit}
+.a:active{transform:translateY(4px);box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.a.ok{background:#4cd964;color:#fff}.a.no{background:#ff5d5d;color:#fff;animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>Hızlı Matematik</h1>
+    <div style="width:46px"></div>
+  </div>
+  <div class="scores"><div class="sbox"><span>SKOR</span><b id="score">0</b></div><div class="sbox best"><span>EN İYİ</span><b id="best">0</b></div></div>
+  <div class="timer"><i id="tbar"></i></div>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;width:100%;align-items:center">
+    <div id="q">Hazır mısın?</div>
+    <div id="streak"></div>
+  </div>
+  <div class="ans" id="ans"></div>
+</div>
+<div class="overlay show" id="start"><div class="card">
+  <h2>⚡ Hızlı Matematik</h2>
+  <div class="sub">60 saniyede olabildiğince çok işlem çöz. Doğru cevap +2 saniye, yanlış −3 saniye! Seri yaptıkça puanın katlanır.</div>
+  <button class="btn" id="goBtn">▶ BAŞLA</button>
+  <button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<div class="overlay" id="over"><div class="card">
+  <h2>Süre Bitti!</h2>
+  <div id="oRec" class="newrec" style="display:none">🎉 YENİ REKOR! 🎉</div>
+  <div class="big" id="oScore">0</div>
+  <div class="sub" id="oSub"></div>
+  <button class="btn" id="oAgain">↻ Tekrar</button>
+  <button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const ID = "hizlimat", $ = id => document.getElementById(id), T = 60;
+let score, best = OK.best(ID), streak, solved, wrong, timeLeft, timer, ans, lock, running = false, startBest;
+$("best").textContent = best;
+const r = (a,b) => a + ((Math.random()*(b-a+1))|0);
+function makeQ(){
+  const lv = Math.min(6, (solved/5)|0);
+  const ops = lv<1 ? ["+","−"] : lv<3 ? ["+","−","×"] : ["+","−","×","÷"];
+  const op = ops[r(0,ops.length-1)], m = 10 + lv*15;
+  let a, b, res;
+  if(op==="+"){ a = r(1,m); b = r(1,m); res = a+b; }
+  else if(op==="−"){ a = r(5,m+10); b = r(1,a); res = a-b; }
+  else if(op==="×"){ a = r(2, 5+lv*2); b = r(2, 9+lv); res = a*b; }
+  else { b = r(2, 9+lv); res = r(2, 10+lv); a = b*res; }
+  const set = new Set([res]);
+  while(set.size<4){ const d = r(1, Math.max(3, (res*0.2)|0)) * (Math.random()<.5?-1:1); if(res+d>=0) set.add(res+d); }
+  return {text:`${a} ${op} ${b}`, res, opts:[...set].sort(()=>Math.random()-.5)};
+}
+function next(){
+  const q = makeQ(); ans = q.res; lock = false;
+  const el = $("q"); el.textContent = q.text + " = ?"; el.classList.remove("in"); void el.offsetWidth; el.classList.add("in");
+  $("ans").innerHTML = q.opts.map(o=>`<button class="a">${o}</button>`).join("");
+}
+function tick(){
+  timeLeft -= 0.1;
+  const b = $("tbar"); b.style.transform = `scaleX(${Math.max(0,timeLeft)/T})`; b.classList.toggle("low", timeLeft<10);
+  if(timeLeft<=0) end();
+}
+$("ans").addEventListener("pointerdown", e=>{
+  const b = e.target.closest(".a"); if(!b || lock || !running) return; lock = true;
+  if(+b.textContent === ans){
+    streak++; solved++; const pts = 10 * Math.min(5, 1 + (streak/5|0)); score += pts; timeLeft = Math.min(T, timeLeft+2);
+    b.classList.add("ok"); OK.tone(500+Math.min(streak,20)*25,0.07,"triangle",0.12); OK.vib(8);
+    $("streak").textContent = streak>=3 ? `🔥 ${streak} seri · x${Math.min(5,1+(streak/5|0))}` : "";
+    setTimeout(next, 140);
+  } else {
+    streak = 0; wrong++; timeLeft -= 3; b.classList.add("no"); OK.sfx.bad(); OK.vib([30,30,30]); $("streak").textContent = "";
+    [...document.querySelectorAll(".a")].find(x=>+x.textContent===ans).classList.add("ok");
+    setTimeout(next, 500);
+  }
+  $("score").textContent = score;
+});
+function go(){
+  OK.ctx(); OK.hide("start"); OK.hide("over");
+  score = 0; streak = 0; solved = 0; wrong = 0; timeLeft = T; running = true; startBest = best;
+  $("score").textContent = 0; $("streak").textContent = ""; next();
+  clearInterval(timer); timer = setInterval(tick, 100);
+}
+function end(){
+  running = false; clearInterval(timer);
+  if(score>best){ best = score; OK.setBest(ID, best); $("best").textContent = best; }
+  $("oScore").textContent = score; $("oRec").style.display = score>startBest ? "block" : "none";
+  $("oSub").textContent = `${solved} doğru · ${wrong} yanlış`;
+  score>startBest ? OK.sfx.win() : OK.sfx.over(); OK.show("over");
+}
+$("goBtn").onclick = go; $("oAgain").onclick = go;
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden && running){ clearInterval(timer); running = false; OK.show("start"); } });
+addEventListener("keydown", e=>{ if(e.key>="1"&&e.key<="4"){ const b = document.querySelectorAll(".a")[+e.key-1]; b && b.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true})); } });
+}
+</script>
+</body>
+</html>
