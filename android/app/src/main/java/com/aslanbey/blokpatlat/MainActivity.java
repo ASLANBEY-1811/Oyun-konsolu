@@ -46,6 +46,15 @@ public class MainActivity extends Activity {
         if (hasFocus) hideBars();
     }
 
+    // Geri tuşu: önce oyuna sorulur (menüyü kapat / duraklat), oyun "false" derse uygulama kapanır
+    @Override
+    public void onBackPressed() {
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("(window.onBack && window.onBack()) ? 'ok' : 'exit'", value -> {
+            if (value == null || !value.contains("ok")) finish();
+        });
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
