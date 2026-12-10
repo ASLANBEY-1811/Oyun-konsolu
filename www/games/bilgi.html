@@ -56,6 +56,8 @@ html,body{touch-action:pan-y}
 
   <div class="scr on" id="menu">
     <div class="scores" style="margin-top:0"><div class="sbox best"><span>TOPLAM DOĞRU</span><b id="totalOk">0</b></div><div class="sbox"><span>SORU SAYISI</span><b id="qCount">0</b></div></div>
+    <div class="grp" style="margin-top:4px">TUR UZUNLUĞU</div>
+    <div class="seg" id="roundSeg" style="margin:0"><button data-r="10">10 soru</button><button data-r="25">25 soru</button><button data-r="50">50 soru</button></div>
     <div id="catList"></div>
     <div style="height:20px;flex:none"></div>
   </div>
@@ -82,10 +84,11 @@ html,body{touch-action:pan-y}
 
 <script src="ortak.js"></script>
 <script src="sorular.js"></script>
+<script src="sorular-ek.js"></script>
 <script>
 {
 const ID = "bilgi", B = window.SORU_BANKASI, $ = id => document.getElementById(id);
-const ROUND = 10, TIME = 20;
+const TIME = 20; let ROUND = OK.load("bilgi_round", 10);
 let cat, list, idx, score, okCount, timeLeft, timerId, answered, used50, usedPas;
 const rnd = n => (Math.random()*n)|0;
 const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
@@ -141,12 +144,15 @@ function buildMenu(){
   const groups = {};
   for(const [k,c] of Object.entries(B)) (groups[c.grup] = groups[c.grup]||[]).push([k,c]);
   let total = 0; for(const c of Object.values(B)) total += c.sorular ? c.sorular.length : 0;
-  $("qCount").textContent = total+"+∞";
+  $("qCount").textContent = total.toLocaleString("tr-TR")+"+∞";
+  document.querySelectorAll("#roundSeg button").forEach(b=>b.classList.toggle("on", +b.dataset.r===ROUND));
   $("totalOk").textContent = OK.load(ID+"_totalOk", 0);
   const order = ["İslam","9. Sınıf ve Üstü","Zeka","Genel"];
+  const ordIslam = ["iman","kuran","peygamber","siyer","tarihislam"];
+  if(groups["İslam"]) groups["İslam"].sort((a,b)=>ordIslam.indexOf(a[0])-ordIslam.indexOf(b[0]));
   let html = `<div class="grp">KARIŞIK</div><div class="cats">
     <div class="cat wide" data-k="_hepsi" style="background:linear-gradient(135deg,#ff7a3b,#e0484f)"><div class="ic">🎲</div><div><b>Her Şeyden Karışık</b><br><small>Tüm kategorilerden rastgele</small></div></div>
-    <div class="cat wide" data-k="_islam" style="background:linear-gradient(135deg,#1f9d6b,#146b4a)"><div class="ic">☪️</div><div><b>İslam Karışık</b><br><small>İnanç, Kur'an, Siyer ve İslam Tarihi</small></div></div></div>`;
+    <div class="cat wide" data-k="_islam" style="background:linear-gradient(135deg,#1f9d6b,#146b4a)"><div class="ic">☪️</div><div><b>İslam Karışık</b><br><small>İnanç, Kur'an, Peygamberler, Siyer, İslam Tarihi</small></div></div></div>`;
   let n = 0;
   for(const g of order){ if(!groups[g]) continue;
     html += `<div class="grp">${g.toUpperCase()}</div><div class="cats">` + groups[g].map(([k,c])=>{
@@ -157,6 +163,7 @@ function buildMenu(){
   $("catList").innerHTML = html;
 }
 function shade(h){ const n=parseInt(h.slice(1),16), f=v=>Math.round(v*0.7); return `rgb(${f(n>>16)},${f((n>>8)&255)},${f(n&255)})`; }
+document.querySelectorAll("#roundSeg button").forEach(b=>b.onclick=()=>{ ROUND=+b.dataset.r; OK.save("bilgi_round", ROUND); OK.sfx.click(); buildMenu(); });
 $("catList").addEventListener("click", e=>{ const c = e.target.closest(".cat"); if(c){ OK.ctx(); OK.sfx.click(); start(c.dataset.k); } });
 
 // ---------- Tur ----------
@@ -184,7 +191,7 @@ function start(k){
 function show(){
   const it = list[idx], [q, ok, ...rest] = it.q, wrong = rest.slice(0,3), exp = rest[3];
   it.opts = shuffle([ok, ...wrong]); it.ok = ok; it.exp = exp;
-  $("qNo").textContent = `${idx+1}/${ROUND}`; $("qScore").textContent = `${score} puan`;
+  $("qNo").textContent = `${idx+1}/${list.length}`; $("qScore").textContent = `${score} puan`;
   $("qCat").textContent = (B[it.k].ikon+" "+B[it.k].ad).toUpperCase();
   $("qText").innerHTML = q;
   $("opts").innerHTML = it.opts.map((o,i)=>`<button class="opt" data-i="${i}"><span>${"ABCD"[i]}</span>${o}</button>`).join("");
@@ -209,10 +216,10 @@ function answer(i){
   const head = i===okI ? "✅ Doğru!" : i<0 ? "⏰ Süre doldu." : "❌ Yanlış.";
   $("explain").innerHTML = `<b>${head}</b> Doğru cevap: <b>${it.ok}</b><br>${it.exp||""}`;
   $("explain").style.display = "block"; $("nextBtn").style.display = "flex";
-  $("nextBtn").textContent = idx+1<ROUND ? "Devam ▶" : "Sonucu Gör";
+  $("nextBtn").textContent = idx+1<list.length ? "Devam ▶" : "Sonucu Gör";
 }
 $("opts").addEventListener("click", e=>{ const b = e.target.closest(".opt"); if(b) answer(+b.dataset.i); });
-$("nextBtn").onclick = ()=>{ OK.sfx.click(); idx++; idx<ROUND ? show() : finish(); };
+$("nextBtn").onclick = ()=>{ OK.sfx.click(); idx++; idx<list.length ? show() : finish(); };
 $("j50").onclick = ()=>{
   if(used50 || answered) return; used50 = true; $("j50").disabled = true; OK.sfx.click();
   const it = list[idx], okI = it.opts.indexOf(it.ok);
@@ -223,14 +230,14 @@ $("jPas").onclick = ()=>{
   const k = list[idx].k; list[idx] = pickFrom(k,1)[0]; clearInterval(timerId); show();
 };
 function finish(){
-  const stars = okCount>=10?3:okCount>=7?2:okCount>=4?1:0;
+  const pct = okCount/list.length, stars = pct>=1?3:pct>=0.7?2:pct>=0.4?1:0;
   const st = stats(), key = cat, prev = st[key]||{stars:0, best:0, played:0};
   st[key] = {stars:Math.max(prev.stars, stars), best:Math.max(prev.best, score), played:prev.played+1};
   OK.save(ID+"_stats", st);
   const tot = OK.load(ID+"_totalOk", 0) + okCount; OK.save(ID+"_totalOk", tot); OK.setBest(ID, tot);
   $("rTitle").textContent = stars===3 ? "Mükemmel! 🎉" : stars===2 ? "Çok iyi!" : stars===1 ? "Fena değil" : "Biraz daha çalış";
   $("rStars").innerHTML = "★".repeat(stars) + `<span style="opacity:.25">${"★".repeat(3-stars)}</span>`;
-  $("rScore").textContent = score; $("rSub").textContent = `${ROUND} sorudan ${okCount} doğru` + (score>prev.best && prev.played ? " · Yeni rekor!" : "");
+  $("rScore").textContent = score; $("rSub").textContent = `${list.length} sorudan ${okCount} doğru` + (score>prev.best && prev.played ? " · Yeni rekor!" : "");
   stars>=2 ? OK.sfx.win() : OK.sfx.over();
   OK.show("over");
 }

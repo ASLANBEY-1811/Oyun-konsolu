@@ -16,7 +16,10 @@ Tek uygulamada Türkçe mini oyun koleksiyonu. Açılışta katalogdan istediği
 | 🐤 Uçan Kuş | Dokunarak uç, borulara çarpma |
 | 🐍 Yılan | Elmaları ye, uza, çarpma |
 
-Soru eklemek için `www/games/sorular.js` dosyasındaki ilgili listeye `[soru, doğru, yanlış1, yanlış2, yanlış3, açıklama]` biçiminde satır eklemek yeterli.
+Bilgi Yarışması'nda **1.378 hazır soru** vardır (artı sonsuz üretilen Matematik ve Zeka soruları). Tur uzunluğu 10, 25 veya 50 soru seçilebilir.
+
+- `www/games/sorular.js` → elle yazılmış sorular. Eklemek için ilgili listeye `[soru, doğru, yanlış1, yanlış2, yanlış3, açıklama]` satırı ekleyin.
+- `www/games/sorular-ek.js` → veri tablolarından kurulan sorular: 114 surenin sırası ve ayet sayıları (toplam 6236 kontrolüyle), peygamberler, Esmâ-i Hüsnâ, hicri aylar, 36 Osmanlı padişahı, elementler, 81 ilin plaka kodu, 102 ülkenin başkenti, yazar-eser eşleşmeleri.
 
 Rekorlar her oyunun kartında görünür.
 
