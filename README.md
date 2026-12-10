@@ -4,6 +4,7 @@ Tek uygulamada Türkçe mini oyun koleksiyonu. Açılışta katalogdan istediği
 
 | Oyun | Nasıl oynanır |
 |---|---|
+| 🎓 Ders Pratik | 7 ders, 51 alıştırma türü, sonsuz üretilen sorular. **Türkçe:** eş/zıt anlam, doğru yazım, deyimler, atasözü tamamlama, hece, büyük ünlü uyumu, harf karıştırma, alfabetik sıra. **Matematik:** çarpım tablosu, dört işlem, kesirler, yüzdeler, denklemler, üslü/köklü, geometri, birim dönüşümü, bölünebilme, asal, EBOB-EKOK, örüntüler. **Fen:** sistemler, canlı sınıfları, Güneş Sistemi, maddenin hâlleri, besinler, birimler, hız-yol-zaman, enerji. **Sosyal:** il-bölge, komşular, millî günler, vatandaşlık, ölçek. **Tarih:** kronolojik sıralama, hangisi önce, olay-yıl, yüzyıl. **Müzik:** porteden nota okuma, kulak eğitimi (tiz-pes), melodi hafızası (piyano), nota süreleri, çalgılar, besteciler. **Görsel Sanatlar:** renk karışımları, renk bilgisi, renk tanıma, ünlü eserler, Türk ressamlar, akımlar, geleneksel sanatlar. Uyarlanır zorluk (5 seviye), XP ve seviye, günlük hedef ve seri, Hatalarım kutusu, gelişim raporu |
 | 🎡 Çarkıfelek | Çarkı çevir, ünsüz seç, sesli harf satın al, ifadeyi çöz. 12 kategoride 450+ Türkçe ifade, 5 turluk oyun |
 | 🟩 Kelimelik | Türkçe Wordle: günün kelimesi + sınırsız mod, istatistikler |
 | 🍬 Şeker Patlat | Üçlü eşleştirme, çizgili ve bomba şekerler, sonsuz bölüm |

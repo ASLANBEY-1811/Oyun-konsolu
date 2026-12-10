@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Ders Pratik</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#1d4f5c;--bg2:#071a20;--panel:#21606f;--panel2:#2a7385}
+html,body{touch-action:pan-y}
+#app{overflow-y:auto;justify-content:flex-start}
+.scr{display:none;width:100%;max-width:560px;flex-direction:column;flex:1;min-height:0}
+.scr.on{display:flex;animation:fade .25s}
+/* günlük hedef */
+.goal{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#ff8a3d,#e0484f);border-radius:20px;padding:14px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.ring{width:74px;height:74px;flex:none;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:17px;font-weight:900}
+.goal h3{margin:0 0 4px;font-size:18px;font-weight:900}
+.goal p{margin:0;font-size:13px;font-weight:700;opacity:.92}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.pillbtn{border:none;border-radius:16px;padding:13px 10px;background:var(--panel);color:#fff;font-weight:900;font-size:15px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.3);font-family:inherit}
+.pillbtn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.subs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.sub-c{border-radius:18px;padding:14px 12px;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.28);position:relative;overflow:hidden;animation:rise .4s backwards}
+@keyframes rise{from{transform:translateY(20px);opacity:0}}
+.sub-c:active{transform:translateY(3px)}
+.sub-c .ic{font-size:34px;line-height:1}
+.sub-c b{display:block;font-size:17px;font-weight:900;margin-top:6px}
+.sub-c small{font-size:12px;font-weight:700;opacity:.9}
+.lvl{position:absolute;right:10px;top:10px;background:rgba(0,0,0,.25);border-radius:10px;padding:3px 8px;font-size:12px;font-weight:900}
+.minibar{height:6px;background:rgba(0,0,0,.25);border-radius:4px;margin-top:8px;overflow:hidden}
+.minibar i{display:block;height:100%;background:#fff;border-radius:4px}
+.secttl{margin:16px 2px 8px;font-weight:900;font-size:15px;color:var(--muted)}
+/* mod listesi */
+.mode{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:16px;padding:12px 14px;margin-bottom:8px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.mode:active{transform:translateY(2px)}
+.mode .mi{flex:1;min-width:0}
+.mode b{font-size:16px;font-weight:900}
+.mode small{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-top:2px}
+.stars{color:#ffd34d;font-size:13px;letter-spacing:1px;white-space:nowrap}
+.go{font-size:22px}
+/* soru */
+.dots{display:flex;gap:4px;margin:4px 0 10px}
+.dots i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.15)}
+.dots i.ok{background:#4cd964}.dots i.no{background:#ff5d5d}.dots i.cur{background:#ffd34d}
+.qmeta{display:flex;justify-content:space-between;font-size:13px;font-weight:800;color:var(--muted)}
+.qcard{background:#fff;color:#1b2140;border-radius:20px;padding:18px;font-size:19px;font-weight:800;line-height:1.45;box-shadow:0 8px 0 rgba(0,0,0,.25);text-align:center;margin-top:6px;animation:cardIn .3s}
+.qcard .big2{font-size:26px;letter-spacing:1px}
+.vis{margin-top:10px;display:flex;justify-content:center}
+.staff{width:100%;max-width:300px;background:#fffdf5;border-radius:12px}
+.listen{font-size:46px}
+.bigsw{width:120px;height:120px;border-radius:24px;box-shadow:inset 0 0 0 3px rgba(0,0,0,.15),0 6px 14px rgba(0,0,0,.2)}
+.sw{display:inline-block;width:20px;height:20px;border-radius:6px;vertical-align:middle;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.mix{display:flex;gap:10px;align-items:center;font-size:28px}
+.mix .sw{width:54px;height:54px;border-radius:14px}
+.mix .sw.q{background:repeating-linear-gradient(45deg,#ddd 0 8px,#f5f5f5 8px 16px);display:inline-grid;place-items:center}
+.replay{border:none;background:#eef1ff;color:#3a4590;border-radius:12px;padding:8px 14px;font-weight:900;margin-top:10px;cursor:pointer;font-family:inherit}
+.opts{display:grid;gap:10px;margin-top:14px}
+.opt{border:none;border-radius:16px;padding:15px 14px;font-size:17px;font-weight:800;background:var(--panel2);color:#fff;text-align:left;cursor:pointer;box-shadow:0 5px 0 rgba(0,0,0,.3);font-family:inherit;display:flex;gap:10px;align-items:center}
+.opt span{width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.15);display:grid;place-items:center;flex:none;font-size:15px}
+.opt.ok{background:#2fb35a;animation:okp .35s}.opt.no{background:#e0484f;animation:shk .35s}
+.opt.pick{background:#6a4bd6}
+.opt .n{background:#ffd34d;color:#3a2000}
+@keyframes okp{50%{transform:scale(1.04)}}@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fb{margin-top:12px;background:rgba(0,0,0,.28);border-radius:16px;padding:14px;font-size:15px;line-height:1.5;display:none;animation:fade .3s}
+.fb b{color:var(--accent)}
+/* rapor */
+.rep{background:var(--panel);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.rep .h{display:flex;justify-content:space-between;font-weight:900}
+.bar{height:10px;background:rgba(0,0,0,.3);border-radius:6px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;border-radius:6px}
+.weak{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:rgba(255,93,93,.15);border-radius:12px;margin-bottom:6px;font-weight:800;font-size:14px}
+.weak button{border:none;background:#ff5d5d;color:#fff;border-radius:10px;padding:8px 12px;font-weight:900;cursor:pointer;font-family:inherit}
+/* melodi */
+.piano{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:20px;height:200px}
+.key{border:none;border-radius:0 0 12px 12px;background:linear-gradient(180deg,#fff,#e9e9e9);box-shadow:0 6px 0 #999;font-weight:900;font-size:14px;color:#333;display:flex;align-items:flex-end;justify-content:center;padding-bottom:12px;cursor:pointer;font-family:inherit}
+.key.lit{background:linear-gradient(180deg,var(--kc),#fff);box-shadow:0 2px 0 #999;transform:translateY(4px)}
+.mstat{text-align:center;font-weight:900;font-size:20px;margin-top:16px;min-height:28px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1 id="title">Ders Pratik</h1>
+    <div style="width:46px;text-align:center;font-weight:900" id="topXp"></div>
+  </div>
+
+  <div class="scr on" id="sHome">
+    <div class="goal"><div class="ring"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="4"/><circle id="ringC" cx="18" cy="18" r="15.5" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="97.4" stroke-dashoffset="97.4"/></svg><b id="ringT">0/20</b></div>
+      <div><h3 id="goalT">Günlük hedef</h3><p id="goalP"></p></div></div>
+    <div class="row2"><button class="pillbtn" id="mistBtn">🔁 Hatalarım</button><button class="pillbtn" id="repBtn">📊 Gelişim Raporu</button></div>
+    <div class="secttl">DERSLER</div>
+    <div class="subs" id="subs"></div>
+    <div style="height:20px;flex:none"></div>
+  </div>
+
+  <div class="scr" id="sSub"><div id="modes"></div><div style="height:20px;flex:none"></div></div>
+
+  <div class="scr" id="sQuiz">
+    <div class="qmeta"><span id="qMode"></span><span id="qLv"></span></div>
+    <div class="dots" id="dots"></div>
+    <div class="qcard"><div id="qText"></div><div class="vis" id="qVis"></div><div id="qAudio"></div></div>
+    <div class="opts" id="opts"></div>
+    <div class="fb" id="fb"></div>
+    <button class="btn" id="checkBtn" style="display:none">Kontrol Et</button>
+    <button class="btn" id="nextBtn" style="display:none">Devam ▶</button>
+    <div style="height:20px;flex:none"></div>
+  </div>
+
+  <div class="scr" id="sRep"><div id="repBody"></div><div style="height:20px;flex:none"></div></div>
+
+  <div class="scr" id="sMel">
+    <div class="sub" style="text-align:center">Çalınan melodiyi dinle, sonra aynı sırayla tuşlara bas. Her turda bir nota eklenir!</div>
+    <div class="mstat" id="mStat">Hazır mısın?</div>
+    <div class="piano" id="piano"></div>
+    <button class="btn" id="mStart">▶ Başla</button>
+  </div>
+</div>
+
+<div class="overlay" id="res"><div class="card">
+  <h2 id="rT"></h2>
+  <div class="big" id="rScore"></div>
+  <div class="sub" id="rSub"></div>
+  <div class="sub" id="rXp" style="color:#ffd34d;font-weight:900"></div>
+  <button class="btn" id="rAgain">↻ Tekrar</button>
+  <button class="btn sec" id="rBack">Derslere Dön</button>
+</div></div>
+
+<script src="ortak.js"></script>
+<script src="cark-ifadeler.js"></script>
+<script src="ders-veri.js"></script>
+<script>
+{
+const D = window.DERSLER, $ = id => document.getElementById(id), GOAL = 20, LEN = 10;
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
+let P = Object.assign({modes:{}, xp:{}, daily:{date:"", n:0}, streak:{last:"", days:0}, mist:[], total:0}, OK.load("ders_prog", {}));
+const saveP = () => OK.save("ders_prog", P);
+let screen = "home", curSub = null, session = null;
+const shuf = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function mstat(key){ return P.modes[key] || (P.modes[key] = {a:0, c:0, lv:1, st:0, wr:0}); }
+function subXp(s){ return P.xp[s]||0; }
+function lvOf(xp){ return Math.floor(Math.sqrt(xp/40))+1; }
+function lvProgress(xp){ const l = lvOf(xp), a = 40*(l-1)**2, b = 40*l**2; return (xp-a)/(b-a); }
+function totalXp(){ return Object.values(P.xp).reduce((a,b)=>a+b,0); }
+function subAcc(s){ let a=0,c=0; D[s].modlar.forEach(m=>{ const x = P.modes[s+"."+m.id]; if(x){ a+=x.a; c+=x.c; } }); return a ? c/a : null; }
+function show(id){ document.querySelectorAll(".scr").forEach(x=>x.classList.toggle("on", x.id===id)); $("app").scrollTop = 0; }
+// ---------- Ana ekran ----------
+function home(){
+  screen = "home"; $("title").textContent = "Ders Pratik"; show("sHome");
+  if(P.daily.date!==today()) P.daily = {date:today(), n:0};
+  const n = P.daily.n, f = Math.min(1, n/GOAL);
+  $("ringC").style.strokeDashoffset = 97.4*(1-f); $("ringT").textContent = `${Math.min(n,GOAL)}/${GOAL}`;
+  $("goalT").textContent = n>=GOAL ? "Günlük hedef tamam! 🎉" : "Günlük hedef";
+  const tx = totalXp();
+  $("goalP").innerHTML = `🔥 ${P.streak.days} günlük seri · Seviye ${lvOf(tx)} · ${tx} XP<br>Bugün ${n} doğru cevap`;
+  $("topXp").textContent = "Sv "+lvOf(tx);
+  $("mistBtn").textContent = `🔁 Hatalarım (${P.mist.length})`;
+  $("subs").innerHTML = Object.entries(D).map(([k,d],i)=>{ const x = subXp(k), acc = subAcc(k);
+    return `<div class="sub-c" data-k="${k}" style="background:linear-gradient(150deg,${d.renk},${shade(d.renk)});animation-delay:${i*40}ms"><div class="lvl">Sv ${lvOf(x)}</div><div class="ic">${d.ikon}</div><b>${d.ad}</b><small>${d.modlar.length} alıştırma · ${acc==null?"henüz başlamadın":"%"+Math.round(acc*100)+" başarı"}</small><div class="minibar"><i style="width:${lvProgress(x)*100}%"></i></div></div>`; }).join("");
+}
+function shade(h){ const n=parseInt(h.slice(1),16), f=v=>Math.round(v*0.65); return `rgb(${f(n>>16)},${f((n>>8)&255)},${f(n&255)})`; }
+$("subs").addEventListener("click", e=>{ const c = e.target.closest(".sub-c"); if(c){ OK.ctx(); OK.sfx.click(); openSub(c.dataset.k); } });
+// ---------- Ders ekranı ----------
+function openSub(k){
+  screen = "sub"; curSub = k; const d = D[k]; $("title").textContent = d.ad; show("sSub");
+  $("modes").innerHTML = `<div class="mode" data-m="_karisik" style="background:linear-gradient(135deg,${d.renk},${shade(d.renk)})"><div class="go">🎲</div><div class="mi"><b>Karışık Alıştırma</b><small>Tüm konulardan 10 soru</small></div><div class="go">▶</div></div>` +
+    d.modlar.map(m=>{ const s = mstat(k+"."+m.id), acc = s.a ? Math.round(s.c/s.a*100) : null;
+      return `<div class="mode" data-m="${m.id}"><div class="mi"><b>${m.ad}</b><small>${m.ozel==="melodi" ? (OK.load("ders_melodi",0) ? "En uzun melodi: "+OK.load("ders_melodi",0)+" nota" : "Ses ve hafıza oyunu") : s.a ? `${s.a} soru · %${acc} başarı` : "Henüz çözülmedi"}</small></div><div class="stars">${m.ozel?"🎹":"★".repeat(s.lv)+"☆".repeat(5-s.lv)}</div><div class="go">▶</div></div>`; }).join("");
+}
+$("modes").addEventListener("click", e=>{ const c = e.target.closest(".mode"); if(!c) return; OK.ctx(); OK.sfx.click(); const m = c.dataset.m;
+  if(m==="_karisik") startSession(D[curSub].modlar.filter(x=>!x.ozel).map(x=>[curSub,x]), "Karışık");
+  else { const mod = D[curSub].modlar.find(x=>x.id===m); if(mod.ozel==="melodi") return melodi(); startSession([[curSub,mod]], mod.ad); } });
+// ---------- Oturum ----------
+function startSession(pool, name, fixed){
+  session = {pool, name, i:0, ok:0, xp:0, res:[], fixed};
+  screen = "quiz"; $("title").textContent = name; show("sQuiz");
+  $("dots").innerHTML = '<i></i>'.repeat(fixed ? fixed.length : LEN); nextQ();
+}
+function nextQ(){
+  const s = session, total = s.fixed ? s.fixed.length : LEN;
+  if(s.i>=total) return finish();
+  let sub, mod, q;
+  if(s.fixed){ const f = s.fixed[s.i]; sub = f.s; mod = D[sub].modlar.find(x=>x.id===f.m); q = f.q; }
+  else { [sub, mod] = s.pool[(Math.random()*s.pool.length)|0]; q = mod.gen(mstat(sub+"."+mod.id).lv); }
+  s.cur = {sub, mod, q, picked:[]};
+  [...$("dots").children].forEach((d,i)=>d.className = i<s.res.length ? (s.res[i]?"ok":"no") : i===s.i ? "cur" : "");
+  $("qMode").textContent = `${D[sub].ikon} ${mod.ad}`; $("qLv").textContent = "Seviye "+"★".repeat(mstat(sub+"."+mod.id).lv);
+  $("qText").innerHTML = q.q; $("qVis").innerHTML = q.vis||""; $("qAudio").innerHTML = q.audio ? `<button class="replay" id="replay">🔊 Tekrar dinle</button>` : "";
+  if(q.audio){ $("replay").onclick = ()=>play(q.audio); setTimeout(()=>play(q.audio), 350); }
+  $("fb").style.display = "none"; $("nextBtn").style.display = "none"; $("checkBtn").style.display = "none";
+  const qc = document.querySelector(".qcard"); qc.style.animation = "none"; void qc.offsetWidth; qc.style.animation = "";
+  if(q.type==="order"){
+    $("opts").innerHTML = q.items.map((t,i)=>`<button class="opt" data-i="${i}"><span></span>${t}</button>`).join("");
+    $("checkBtn").style.display = "flex"; $("checkBtn").disabled = true;
+  } else $("opts").innerHTML = q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><span>${"ABCD"[i]}</span>${o}</button>`).join("");
+}
+$("opts").addEventListener("click", e=>{
+  const b = e.target.closest(".opt"); if(!b || session.cur.done) return; OK.ctx();
+  const q = session.cur.q, i = +b.dataset.i;
+  if(q.type==="order"){
+    const p = session.cur.picked, k = p.indexOf(i);
+    if(k>=0) p.splice(k,1); else p.push(i);
+    [...$("opts").children].forEach((x,j)=>{ const n = p.indexOf(j); x.classList.toggle("pick", n>=0); x.firstChild.textContent = n>=0 ? n+1 : ""; x.firstChild.className = n>=0 ? "n" : ""; });
+    $("checkBtn").disabled = p.length<q.items.length; OK.tone(500+p.length*80,0.04,"triangle",0.08); return;
+  }
+  answer(q.opts[i]===q.ans, b);
+});
+$("checkBtn").onclick = ()=>{ const q = session.cur.q, p = session.cur.picked; const ok = p.map(i=>q.items[i]).join("|")===q.order.join("|");
+  [...$("opts").children].forEach((x,j)=>{ const pos = q.order.indexOf(q.items[j]); x.classList.add(p[pos]===j ? "ok" : "no"); });
+  $("checkBtn").style.display = "none"; answer(ok, null); };
+function answer(ok, btn){
+  const s = session, c = s.cur, key = c.sub+"."+c.mod.id, st = mstat(key), q = c.q; c.done = true;
+  if(q.type!=="order"){ const btns = [...$("opts").children]; btns.forEach((x,j)=>{ if(q.opts[j]===q.ans) x.classList.add("ok"); }); if(!ok && btn) btn.classList.add("no"); }
+  st.a++; s.res.push(ok);
+  if(ok){ st.c++; st.st++; st.wr=0; if(st.st>=4 && st.lv<5){ st.lv++; st.st=0; toastLv(true); }
+    const xp = 10 + 2*st.lv; s.ok++; s.xp += xp; P.xp[c.sub] = (P.xp[c.sub]||0) + xp; P.total++;
+    if(P.daily.date!==today()) P.daily = {date:today(), n:0}; P.daily.n++;
+    if(P.streak.last!==today()){ const y = new Date(); y.setDate(y.getDate()-1); const ys = `${y.getFullYear()}-${y.getMonth()+1}-${y.getDate()}`; P.streak.days = P.streak.last===ys ? P.streak.days+1 : 1; P.streak.last = today(); }
+    if(s.fixed){ P.mist = P.mist.filter(m=>m.q.q!==q.q || m.q.ans!==q.ans); }
+    OK.sfx.good(); OK.vib(12);
+  } else { st.st=0; st.wr++; if(st.wr>=2 && st.lv>1){ st.lv--; st.wr=0; }
+    if(!s.fixed && !P.mist.some(m=>m.q.q===q.q && m.q.ans===q.ans)){ P.mist.unshift({s:c.sub, m:c.mod.id, q}); P.mist = P.mist.slice(0,60); }
+    OK.sfx.bad(); OK.vib([30,40,30]); }
+  saveP(); OK.setBest("ders", P.total);
+  $("fb").innerHTML = `<b>${ok?"✅ Doğru!":"❌ Yanlış."}</b> ${ok?"":"Doğru cevap: <b>"+q.ans+"</b><br>"}${q.exp||""}`;
+  $("fb").style.display = "block"; $("nextBtn").style.display = "flex";
+  $("nextBtn").textContent = s.i+1 < (s.fixed?s.fixed.length:LEN) ? "Devam ▶" : "Sonucu Gör";
+  setTimeout(()=>$("nextBtn").scrollIntoView({behavior:"smooth", block:"nearest"}), 50);
+}
+function toastLv(up){ const t = document.createElement("div"); t.className = "pill"; t.textContent = up ? "⬆️ Seviye atladın! Sorular zorlaşıyor" : ""; Object.assign(t.style,{position:"fixed",top:"80px",left:"50%",transform:"translateX(-50%)",background:"#ffd34d",color:"#3a2000",padding:"10px 16px",borderRadius:"14px",fontWeight:"900",zIndex:60}); document.body.appendChild(t); setTimeout(()=>t.remove(), 1800); }
+$("nextBtn").onclick = ()=>{ OK.sfx.click(); session.i++; nextQ(); };
+function finish(){
+  const s = session, total = s.res.length;
+  $("rT").textContent = s.ok===total ? "Kusursuz! 🌟" : s.ok>=total*0.7 ? "Harika gidiyorsun! 🎉" : s.ok>=total*0.4 ? "İyi gidiyorsun 👍" : "Pratik yapmaya devam! 💪";
+  $("rScore").textContent = `${s.ok}/${total}`; $("rSub").textContent = s.fixed ? `Hatalarım kutusunda ${P.mist.length} soru kaldı` : `${s.name}`;
+  $("rXp").textContent = `+${s.xp} XP · Bugün ${P.daily.n}/${GOAL}`;
+  s.ok>=total*0.7 ? OK.sfx.win() : OK.sfx.click(); OK.show("res");
+}
+$("rAgain").onclick = ()=>{ OK.hide("res"); if(session.fixed) startMist(); else startSession(session.pool, session.name); };
+$("rBack").onclick = ()=>{ OK.hide("res"); curSub && !session.fixed ? openSub(curSub) : home(); };
+// ---------- Hatalarım ----------
+function startMist(){ if(!P.mist.length){ alertMsg("Hatalarım kutun boş. Harika! 🎉"); return home(); } const f = shuf(P.mist).slice(0,10).map(m=>({s:m.s, m:m.m, q:Object.assign({}, m.q, {opts: m.q.opts ? shuf(m.q.opts) : m.q.opts, items: m.q.items ? shuf(m.q.items) : m.q.items})})).filter(f=>D[f.s] && D[f.s].modlar.find(x=>x.id===f.m)); curSub = null; startSession(null, "Hatalarım", f); }
+function alertMsg(t){ const el = document.createElement("div"); el.textContent = t; Object.assign(el.style,{position:"fixed",top:"80px",left:"50%",transform:"translateX(-50%)",background:"#fff",color:"#111",padding:"10px 16px",borderRadius:"14px",fontWeight:"900",zIndex:60}); document.body.appendChild(el); setTimeout(()=>el.remove(), 1800); }
+$("mistBtn").onclick = ()=>{ OK.ctx(); OK.sfx.click(); startMist(); };
+// ---------- Gelişim raporu ----------
+$("repBtn").onclick = ()=>{
+  OK.sfx.click(); screen = "rep"; $("title").textContent = "Gelişim Raporu"; show("sRep");
+  const weak = [];
+  let html = `<div class="scores" style="margin-top:0"><div class="sbox"><span>TOPLAM DOĞRU</span><b>${P.total}</b></div><div class="sbox best"><span>SEVİYE</span><b>${lvOf(totalXp())}</b></div><div class="sbox"><span>SERİ</span><b>🔥${P.streak.days}</b></div></div>`;
+  Object.entries(D).forEach(([k,d])=>{
+    const acc = subAcc(k), x = subXp(k);
+    html += `<div class="rep"><div class="h"><span>${d.ikon} ${d.ad}</span><span>${acc==null?"–":"%"+Math.round(acc*100)} · Sv ${lvOf(x)}</span></div><div class="bar"><i style="width:${acc==null?0:acc*100}%;background:${acc==null?"#555":acc>=.75?"#4cd964":acc>=.5?"#ffd34d":"#ff5d5d"}"></i></div></div>`;
+    d.modlar.forEach(m=>{ const s = P.modes[k+"."+m.id]; if(s && s.a>=4) weak.push({k, m, acc:s.c/s.a}); });
+  });
+  weak.sort((a,b)=>a.acc-b.acc);
+  const w = weak.filter(x=>x.acc<0.75).slice(0,4);
+  html = `<div class="secttl" style="margin-top:0">GELİŞTİRMEN GEREKEN KONULAR</div>` + (w.length ? w.map(x=>`<div class="weak"><span>${D[x.k].ikon} ${x.m.ad} · %${Math.round(x.acc*100)}</span><button data-k="${x.k}" data-m="${x.m.id}">Çalış</button></div>`).join("") : `<div class="sub">Henüz zayıf konu görünmüyor. Biraz daha soru çözdükçe burada önerilerim olacak.</div>`) + `<div class="secttl">DERSLERE GÖRE BAŞARI</div>` + html;
+  $("repBody").innerHTML = html;
+};
+$("repBody").addEventListener("click", e=>{ const b = e.target.closest(".weak button"); if(!b) return; curSub = b.dataset.k; const m = D[curSub].modlar.find(x=>x.id===b.dataset.m); startSession([[curSub,m]], m.ad); });
+// ---------- Ses ----------
+function play(seq){
+  const a = OK.ctx(); if(!a || !OK.settings.sound) return; let t = a.currentTime + 0.05;
+  seq.forEach(([f,d])=>{ if(f){ piano(a, f, t, d); } t += d; });
+}
+function piano(a, f, t, d){
+  [[1,0.22,"triangle"],[2,0.06,"sine"],[3,0.03,"sine"]].forEach(([m,v,type])=>{ const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f*m;
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(v,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.3); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+d+0.35); });
+}
+// ---------- Melodi Hafızası ----------
+const KEYS = window.DERS_NOTA.slice(0,7), KC = ["#ff5d5d","#ffa53b","#ffd93b","#5bd85b","#3ccfe0","#4d7dff","#b65cff"];
+let mel = {seq:[], pos:0, busy:true};
+function melodi(){
+  screen = "mel"; $("title").textContent = "Melodi Hafızası"; show("sMel");
+  $("piano").innerHTML = KEYS.map((k,i)=>`<button class="key" data-i="${i}" style="--kc:${KC[i]}">${k[0]}</button>`).join("");
+  $("mStat").textContent = `En iyi: ${OK.load("ders_melodi",0)} nota`; $("mStart").style.display = "flex"; mel = {seq:[], pos:0, busy:true};
+}
+function lit(i, ms){ const k = $("piano").children[i]; k.classList.add("lit"); setTimeout(()=>k.classList.remove("lit"), ms); }
+async function melRound(){
+  mel.busy = true; mel.pos = 0; mel.seq.push((Math.random()*7)|0);
+  $("mStat").textContent = `🎧 Dinle… (${mel.seq.length} nota)`;
+  await new Promise(r=>setTimeout(r, 600));
+  const sp = Math.max(260, 600 - mel.seq.length*25);
+  for(const i of mel.seq){ lit(i, sp*0.8); play([[KEYS[i][3], sp/1000*0.8]]); await new Promise(r=>setTimeout(r, sp)); }
+  $("mStat").textContent = "Şimdi sen çal! 🎹"; mel.busy = false;
+}
+$("mStart").onclick = ()=>{ OK.ctx(); $("mStart").style.display = "none"; mel = {seq:[], pos:0, busy:true}; melRound(); };
+$("piano").addEventListener("pointerdown", e=>{
+  const k = e.target.closest(".key"); if(!k) return; OK.ctx(); const i = +k.dataset.i; lit(i, 250); play([[KEYS[i][3], 0.35]]);
+  if(mel.busy) return;
+  if(i===mel.seq[mel.pos]){ mel.pos++; if(mel.pos===mel.seq.length){ mel.busy = true; $("mStat").textContent = "✅ Doğru!"; setTimeout(melRound, 700); } }
+  else {
+    mel.busy = true; const n = mel.seq.length-1; OK.sfx.bad(); OK.vib([40,40,40]);
+    const best = OK.load("ders_melodi",0); if(n>best) OK.save("ders_melodi", n);
+    const xp = n*3; P.xp.muzik = (P.xp.muzik||0) + xp; saveP();
+    $("mStat").textContent = `❌ Yanlış nota! ${n} notalık melodi hatırladın. +${xp} XP`; $("mStart").textContent = "↻ Tekrar"; $("mStart").style.display = "flex";
+  }
+});
+// ---------- Geri ----------
+function back(){
+  if(screen==="quiz" || screen==="mel"){ OK.hide("res"); session && !session.fixed && curSub ? openSub(curSub) : home(); }
+  else if(screen==="sub" || screen==="rep") home();
+  else OK.goCatalog();
+}
+$("backBtn").onclick = back;
+window.onBack = ()=>{ if($("res").classList.contains("show")){ OK.hide("res"); home(); return true; } back(); return true; };
+home();
+}
+</script>
+</body>
+</html>
