@@ -72,6 +72,13 @@
       ],
       "category": "Game",
       "artifactName": "OyunKutusu-Linux-${version}.${ext}"
-    }
-  }
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/ASLANBEY-1811/Oyun-konsolu/releases/latest/download"
+      }
+    ]
+  },
+  "repository": "https://github.com/ASLANBEY-1811/Oyun-konsolu"
 }

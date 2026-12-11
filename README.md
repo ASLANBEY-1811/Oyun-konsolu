@@ -70,4 +70,4 @@ Son sürüm için **Releases** sayfası: Android (APK), Windows (EXE), Mac (DMG)
 | Windows | `OyunKutusu-Windows-Kurulum-….exe` ya da taşınabilir `.exe` |
 | Mac | `OyunKutusu-Mac-….dmg` (ilk açılışta sağ tık → Aç) |
 | iPhone / iPad | Web sürümünü Safari'de açın → Paylaş → **Ana Ekrana Ekle** (çevrimdışı çalışır). İmzasız `.ipa` da üretilir; AltStore/Sideloadly ile yüklenebilir. App Store için Apple Developer hesabı gerekir |
-| Web | GitHub Pages etkinse `https://<kullanıcı>.github.io/oyun-kutusu/` |
+| Web | GitHub Pages etkinse `https://aslanbey-1811.github.io/Oyun-konsolu/ (depo herkese açıksa)` |

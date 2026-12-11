@@ -18,8 +18,33 @@ env:
   VERSION: 2.1.${{ github.run_number }}
 
 jobs:
+  hazirla:
+    name: Sürüm sayfasını hazırla
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Release oluştur
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NOTES: |
+            **Oyun Kutusu v${{ env.VERSION }}**
+
+            - 📱 **Android:** `OyunKutusu-Android-…apk` dosyasını telefona indirip kurun (bilinmeyen kaynaklara izin vermeniz gerekebilir).
+            - 🪟 **Windows:** `OyunKutusu-Windows-Kurulum-…exe` (kurulum) veya `OyunKutusu-Windows-Tasinabilir-…exe` (kurmadan çalışır).
+            - 🍎 **Mac:** `OyunKutusu-Mac-…dmg` dosyasını açıp uygulamayı Applications'a sürükleyin. İlk açılışta sağ tık → Aç deyin.
+            - 📱 **iPhone / iPad:** `OyunKutusu-iOS-imzasiz-…ipa` imzasızdır; AltStore ya da Sideloadly ile kendi Apple kimliğinizle yükleyebilirsiniz.
+
+            Dosyalar derlendikçe birkaç dakika içinde bu sayfaya eklenir.
+        run: |
+          gh release create "v${VERSION}" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Oyun Kutusu v${VERSION}" --notes "$NOTES" --latest
+
   android:
     name: Android (APK)
+    needs: hazirla
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,14 +64,16 @@ jobs:
           gradle assembleRelease --no-daemon --stacktrace
           mkdir -p ../dist
           cp app/build/outputs/apk/release/app-release.apk "../dist/OyunKutusu-Android-${VERSION}.apk"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: android
-          path: dist/*.apk
-          retention-days: 7
+      - name: Releases sayfasına yükle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "v${VERSION}" dist/*.apk -R "$GITHUB_REPOSITORY" --clobber
 
   desktop:
     name: Masaüstü (${{ matrix.name }})
+    needs: hazirla
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -54,13 +81,11 @@ jobs:
           - os: windows-latest
             name: Windows
             cmd: dist:win
-            files: |
-              desktop/dist/*.exe
+            files: "*.exe"
           - os: macos-latest
             name: Mac
             cmd: dist:mac
-            files: |
-              desktop/dist/*.dmg
+            files: "*.dmg"
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -82,14 +107,17 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run ${{ matrix.cmd }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: desktop-${{ matrix.name }}
-          path: ${{ matrix.files }}
-          retention-days: 7
+      - name: Releases sayfasına yükle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        working-directory: desktop/dist
+        run: gh release upload "v${VERSION}" ${{ matrix.files }} -R "$GITHUB_REPOSITORY" --clobber
 
   ios:
     name: iOS (imzasız IPA, deneysel)
+    needs: hazirla
+    permissions:
+      contents: write
     runs-on: macos-latest
     continue-on-error: true
     steps:
@@ -118,17 +146,19 @@ jobs:
           mkdir -p Payload ../../../dist
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
           zip -qry "../../../dist/OyunKutusu-iOS-imzasiz-${VERSION}.ipa" Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ios
-          path: dist/*.ipa
-          retention-days: 7
+      - name: Releases sayfasına yükle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "v${VERSION}" dist/*.ipa -R "$GITHUB_REPOSITORY" --clobber
 
   pages:
     name: Web sürümü (GitHub Pages)
     runs-on: ubuntu-latest
     continue-on-error: true
+    # GitHub Pages ücretsiz hesapta yalnızca herkese açık depolarda çalışır
+    if: ${{ !github.event.repository.private }}
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -142,31 +172,3 @@ jobs:
         with:
           path: www
       - uses: actions/deploy-pages@v4
-
-  release:
-    name: Sürüm yayınla
-    needs: [android, desktop, ios]
-    if: always() && (needs.android.result == 'success' || needs.desktop.result == 'success' || needs.ios.result == 'success')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-      - run: ls -la dist
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ env.VERSION }}
-          name: Oyun Kutusu v${{ env.VERSION }}
-          target_commitish: ${{ github.sha }}
-          make_latest: true
-          files: dist/*
-          body: |
-            **Oyun Kutusu v${{ env.VERSION }}**
-
-            - 📱 **Android:** `OyunKutusu-Android-…apk` dosyasını telefona indirip kurun (bilinmeyen kaynaklara izin vermeniz gerekebilir).
-            - 🪟 **Windows:** `OyunKutusu-Windows-Kurulum-…exe` (kurulum) veya `OyunKutusu-Windows-Tasinabilir-…exe` (kurmadan çalışır).
-            - 📱 **iPhone / iPad:** `OyunKutusu-iOS-imzasiz-…ipa` imzasızdır; AltStore ya da Sideloadly ile kendi Apple kimliğinizle yükleyebilirsiniz. En kolay yol: web sürümünü Safari'de açıp **Paylaş → Ana Ekrana Ekle**.
-            - 🍎 **Mac:** `OyunKutusu-Mac-…dmg` dosyasını açıp uygulamayı Applications'a sürükleyin. İlk açılışta sağ tık → Aç deyin.
