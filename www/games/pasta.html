@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Pasta Atölyesi</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:linear-gradient(170deg,#fff0f6,#ffe1ec 50%,#f3e1ff);color:#5a2a4a}
+.topbar h1{color:#b0306a}
+.iconbtn{background:#ff7eb6}
+.hud{display:flex;gap:8px;width:100%;max-width:520px;justify-content:center;margin-bottom:6px}
+.hud div{background:#fff;border-radius:14px;padding:6px 12px;font-weight:900;box-shadow:0 3px 0 #f0bcd4;font-size:15px}
+.row{display:flex;gap:10px;width:100%;max-width:520px;flex:1;min-height:0}
+.box{background:#fff;border-radius:22px;box-shadow:0 5px 0 #f0bcd4;padding:8px;display:flex;flex-direction:column;align-items:center;position:relative}
+.order{flex:0 0 38%}.mine{flex:1}
+.box h3{margin:2px 0;font-size:14px;color:#b0306a;font-weight:900}
+.box svg{width:100%;flex:1;min-height:0}
+.cust{font-size:34px;line-height:1}
+.bubble{font-size:12px;font-weight:800;text-align:center;color:#7a4a6a;min-height:30px}
+.hide{position:absolute;inset:34px 6px 6px;border-radius:16px;background:repeating-linear-gradient(45deg,#ffd6ea,#ffd6ea 10px,#ffe8f3 10px,#ffe8f3 20px);display:none;align-items:center;justify-content:center;flex-direction:column;font-weight:900;color:#b0306a;text-align:center;gap:6px}
+.hide.on{display:flex}
+.hide button{border:none;border-radius:12px;padding:8px 10px;background:#ff7eb6;color:#fff;font-weight:900;font-family:inherit}
+.panel{width:100%;max-width:520px;margin-top:8px}
+.lbl{font-size:12px;font-weight:900;color:#b0306a;letter-spacing:.5px;margin:6px 2px 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:none;border-radius:14px;padding:8px 10px;font-weight:900;font-family:inherit;font-size:14px;background:#fff;box-shadow:0 3px 0 #f0bcd4;cursor:pointer;color:#5a2a4a;display:flex;align-items:center;gap:5px}
+.chips button.on{outline:3px solid #ff4f9a}
+.chips i{width:18px;height:18px;border-radius:50%;display:inline-block;border:2px solid rgba(0,0,0,.15)}
+.cnt{display:flex;align-items:center;gap:8px}
+.cnt button{width:40px;height:40px;border-radius:50%;border:none;background:#ff7eb6;color:#fff;font-size:22px;font-weight:900;cursor:pointer}
+.cnt b{font-size:22px;min-width:30px;text-align:center}
+.go{display:flex;gap:8px;margin-top:8px}
+.go .btn{margin-top:0;padding:12px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>🎂 Pasta Atölyesi</h1><div style="width:46px"></div>
+  </div>
+  <div class="hud"><div>Seviye <span id="lv">1</span></div><div>⭐ <span id="stars">0</span></div><div>🪙 <span id="coins">0</span></div></div>
+  <div class="row">
+    <div class="box order"><h3>SİPARİŞ</h3><div class="cust" id="cust">👧</div><div class="bubble" id="bubble"></div><svg id="oSvg" viewBox="0 0 200 220"></svg>
+      <div class="hide" id="hide">🤫 Aklında tut!<button id="peek">👀 Tekrar bak (−1 🪙)</button></div></div>
+    <div class="box mine"><h3>SENİN PASTAN</h3><svg id="mSvg" viewBox="0 0 200 220"></svg></div>
+  </div>
+  <div class="panel">
+    <div class="lbl">KAT EKLE (aşağıdan yukarı)</div><div class="chips" id="flv"></div>
+    <div class="lbl">KREMA</div><div class="chips" id="frs"></div>
+    <div class="lbl">SÜS</div><div style="display:flex;gap:10px;align-items:center;justify-content:space-between"><div class="chips" id="tps"></div><div class="cnt"><button id="tMinus">−</button><b id="tN">0</b><button id="tPlus">+</button></div></div>
+    <div class="go"><button class="btn sec" id="undo">↶ Katı sil</button><button class="btn" id="deliver">🎁 Teslim et</button></div>
+  </div>
+</div>
+<div class="overlay" id="res"><div class="card" style="background:linear-gradient(180deg,#ff9bc8,#c97ae0)"><h2 id="rT"></h2><div class="big" id="rS"></div><div class="sub" style="color:#fff" id="rSub"></div><button class="btn" id="rNext">Sıradaki müşteri ▶</button></div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "pasta";
+const FLV = [["Çilek","#ff8fb6"],["Çikolata","#8a5232"],["Vanilya","#ffe9b8"],["Limon","#fff06a"],["Yaban mersini","#9a7aff"],["Fıstık","#a8e07a"]];
+const FRS = [["Beyaz","#ffffff"],["Pembe","#ffb6d8"],["Çikolata","#6a3a1a"],["Mavi","#a8dcff"],["Hiç","none"]];
+const TPS = [["Çilek","🍓"],["Kiraz","🍒"],["Yıldız","⭐"],["Mum","🕯️"],["Şeker","🍬"],["Kalp","💖"]];
+const CUST = ["👧","👩","👵","👦","🧒","👸","🧚","🐰","🐻","🦄"];
+const SAYI = ["sıfır","bir","iki","üç","dört","beş","altı","yedi","sekiz","dokuz","on"];
+let lv = OK.load(ID+"_lv", 1), stars = OK.load(ID+"_stars", 0), coins = OK.load(ID+"_coins", 0), order, mine;
+const R = n => (Math.random()*n)|0;
+function newOrder(){
+  const L = Math.min(4, 1 + Math.floor((lv-1)/3) + R(2)), nf = Math.min(FLV.length, 2 + Math.floor(lv/2));
+  order = {layers:[...Array(L)].map(()=>R(nf)), fr:R(lv<3?2:FRS.length), tp:R(Math.min(TPS.length, 2+Math.floor(lv/2))), tn:1+R(Math.min(9, 2+lv))};
+  mine = {layers:[], fr:-1, tp:-1, tn:0};
+  $("cust").textContent = CUST[R(CUST.length)];
+  const kat = order.layers.length, t = TPS[order.tp], fr = FRS[order.fr];
+  const txt = `${SAYI[kat]} katlı, ${fr[1]==="none"?"kremasız":fr[0].toLowerCase()+" kremalı"}, ${SAYI[order.tn]} ${t[0].toLowerCase()} süslü bir pasta lütfen!`;
+  $("bubble").textContent = txt.charAt(0).toUpperCase() + txt.slice(1);
+  OK.say($("bubble").textContent);
+  render(); $("hide").classList.remove("on");
+  if(lv>=5){ clearTimeout(order.h); order.h = setTimeout(()=>$("hide").classList.add("on"), Math.max(3500, 9000 - lv*400)); }
+  hud();
+}
+function cake(c){
+  let s = `<ellipse cx="100" cy="205" rx="88" ry="11" fill="#e8d4f0"/><rect x="8" y="196" width="184" height="10" rx="5" fill="#d9b8e8"/>`;
+  const h = 34, w0 = 160;
+  c.layers.forEach((f,i)=>{ const w = w0 - i*22, x = 100 - w/2, y = 196 - (i+1)*h; s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${FLV[f][1]}" stroke="rgba(0,0,0,.18)" stroke-width="2"/><rect x="${x+4}" y="${y+h-9}" width="${w-8}" height="4" rx="2" fill="rgba(255,255,255,.45)"/>`; });
+  const n = c.layers.length;
+  if(n && c.fr>=0 && FRS[c.fr][1]!=="none"){ const w = w0 - (n-1)*22, x = 100 - w/2, y = 196 - n*h; let d = `M${x-2} ${y+4} `; for(let k=0;k<=6;k++){ const xx = x-2 + (w+4)*k/6; d += `Q${xx-(w+4)/12} ${y+16+(k%2)*6} ${xx} ${y+8} `; } s += `<path d="${d} L${x+w+2} ${y-2} L${x-2} ${y-2} Z" fill="${FRS[c.fr][1]}" stroke="rgba(0,0,0,.15)" stroke-width="2"/>`; }
+  if(n && c.tp>=0 && c.tn>0){ const w = w0 - (n-1)*22, y = 196 - n*h - 4; for(let k=0;k<c.tn;k++){ const x = 100 - w/2 + 14 + (w-28)*(c.tn===1?0.5:k/(c.tn-1)); s += `<text x="${x}" y="${y - (k%2)*8}" font-size="${c.tn>6?17:22}" text-anchor="middle">${TPS[c.tp][1]}</text>`; } }
+  if(!n) s += `<text x="100" y="120" text-anchor="middle" font-size="14" font-weight="800" fill="#c9a0b8">Kat ekleyerek başla</text>`;
+  return s;
+}
+function render(){
+  $("oSvg").innerHTML = cake(order); $("mSvg").innerHTML = cake(mine);
+  $("flv").innerHTML = FLV.map(([n,c],i)=>`<button data-i="${i}"><i style="background:${c}"></i>${n}</button>`).join("");
+  $("frs").innerHTML = FRS.map(([n,c],i)=>`<button data-i="${i}" class="${mine.fr===i?"on":""}"><i style="background:${c==="none"?"repeating-linear-gradient(45deg,#fff,#fff 3px,#ddd 3px,#ddd 6px)":c}"></i>${n}</button>`).join("");
+  $("tps").innerHTML = TPS.map(([n,e],i)=>`<button data-i="${i}" class="${mine.tp===i?"on":""}" aria-label="${n}">${e}</button>`).join("");
+  $("tN").textContent = mine.tn;
+}
+function hud(){ $("lv").textContent = lv; $("stars").textContent = stars; $("coins").textContent = coins; }
+$("flv").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; if(mine.layers.length>=4){ OK.say("En fazla dört kat olabilir"); return; } mine.layers.push(+b.dataset.i); OK.tone(400+mine.layers.length*90,0.1,"triangle",0.12); OK.say(`${SAYI[mine.layers.length]}`); render(); };
+$("frs").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; mine.fr = +b.dataset.i; OK.sfx.click(); render(); };
+$("tps").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; mine.tp = +b.dataset.i; if(!mine.tn) mine.tn = 1; OK.sfx.click(); render(); };
+$("tPlus").onclick = ()=>{ if(mine.tn<10){ mine.tn++; if(mine.tp<0) mine.tp = 0; OK.say(SAYI[mine.tn]); render(); } };
+$("tMinus").onclick = ()=>{ if(mine.tn>0){ mine.tn--; OK.say(SAYI[mine.tn]); render(); } };
+$("undo").onclick = ()=>{ mine.layers.pop(); OK.sfx.move(); render(); };
+$("peek").onclick = ()=>{ if(coins<1){ OK.say("Yeterli altının yok"); return; } coins--; OK.save(ID+"_coins", coins); hud(); $("hide").classList.remove("on"); setTimeout(()=>$("hide").classList.add("on"), 2500); };
+$("deliver").onclick = ()=>{
+  const sameL = mine.layers.length===order.layers.length && mine.layers.every((f,i)=>f===order.layers[i]);
+  const sameF = mine.fr===order.fr, sameT = mine.tp===order.tp && mine.tn===order.tn;
+  const sc = (sameL?1:0) + (sameF?1:0) + (sameT?1:0); clearTimeout(order.h); $("hide").classList.remove("on");
+  const tips = []; if(!sameL) tips.push(mine.layers.length!==order.layers.length ? `kat sayısı ${order.layers.length} olmalıydı` : "katların sırası ya da tadı farklı");
+  if(!sameF) tips.push("krema farklı"); if(!sameT) tips.push(mine.tn!==order.tn ? `${TPS[order.tp][0].toLowerCase()} sayısı ${order.tn} olmalıydı` : "süs farklı");
+  stars += sc; coins += sc===3 ? 3 : sc; if(sc===3){ lv++; OK.sfx.win(); } else if(sc===2) OK.sfx.good(); else OK.sfx.bad();
+  OK.save(ID+"_lv", lv); OK.save(ID+"_stars", stars); OK.save(ID+"_coins", coins); OK.setBest(ID, stars); hud();
+  $("rT").textContent = sc===3 ? "Mükemmel pasta! 🎉" : sc===2 ? "Neredeyse oldu!" : "Bir daha deneyelim";
+  $("rS").textContent = "⭐".repeat(sc) + "☆".repeat(3-sc); $("rSub").textContent = sc===3 ? `Müşteri çok mutlu! Seviye ${lv}'e geçtin.` + (lv===5 ? " Artık siparişi aklında tutman gerekecek!" : "") : "İpucu: " + tips.join(", ") + ".";
+  OK.say($("rT").textContent + " " + (sc<3 ? $("rSub").textContent : "")); OK.show("res");
+};
+$("rNext").onclick = ()=>{ OK.hide("res"); newOrder(); };
+window.onBack = ()=>{ if($("res").classList.contains("show")){ OK.hide("res"); newOrder(); return true; } OK.goCatalog(); return true; };
+newOrder();
+}
+</script>
+</body>
+</html>

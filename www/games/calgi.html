@@ -25,6 +25,14 @@
 .bk{position:absolute;top:0;height:60%;background:linear-gradient(180deg,#333,#000);border-radius:0 0 6px 6px;z-index:2;box-shadow:inset 0 -4px 0 #444;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:9px;color:#aaa;font-weight:800}
 .wk.on{background:linear-gradient(180deg,#ffe9a8,#ffcf5a);box-shadow:inset 0 -2px 0 #c9a33a}
 .bk.on{background:linear-gradient(180deg,#7a5a10,#3a2a00)}
+.wk.hint{background:linear-gradient(180deg,#b8f7c8,#4cd97b);animation:hp .8s infinite alternate}
+.bk.hint{background:linear-gradient(180deg,#1f8a45,#0b4a22);animation:hp .8s infinite alternate}
+@keyframes hp{to{filter:brightness(1.25)}}
+#learn{display:none;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:rgba(76,217,123,.15);font-weight:800;font-size:13px;margin-bottom:6px}
+#learn.on{display:flex}
+#learn .pbar{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden}
+#learn .pbar i{display:block;height:100%;background:#4cd97b;width:0}
+#learnNext{font-size:16px;color:#7dffa6;min-width:60px;text-align:right}
 /* sap (bağlama/gitar) */
 .neck{flex:1;min-height:0;overflow-y:auto;background:linear-gradient(90deg,#5b3515,#8a5426 50%,#5b3515);border-radius:12px;touch-action:pan-y;box-shadow:inset 0 0 20px rgba(0,0,0,.5)}
 .fret{display:grid;border-bottom:3px solid #d9d2c5;position:relative}
@@ -72,11 +80,13 @@ input[type=range]{accent-color:#ffb937}
 
     <div class="pane" data-p="piyano">
       <div class="bar"><button class="sbtn" id="octDn">◀ Oktav</button><span class="lbl" id="octLbl">Oktav 4</span><button class="sbtn" id="octUp">Oktav ▶</button><button class="sbtn" id="lblBtn">Do Re Mi</button><button class="sbtn" id="pInst">Ses: Piyano</button></div>
+      <div class="bar"><button class="sbtn" id="pedBtn">🦶 Pedal</button><select class="sbtn" id="learnSel"><option value="">📖 Şarkı öğren…</option></select><button class="sbtn" id="demoBtn">▶ Dinle</button></div>
+      <div id="learn"><span id="learnName"></span><div class="pbar"><i id="learnBar"></i></div><span id="learnNext"></span><button class="sbtn" id="learnX">✕</button></div>
       <div class="kbd" id="kbd"></div>
     </div>
 
     <div class="pane" data-p="baglama">
-      <div class="bar"><span class="lbl">Bağlama düzeni: Sol · Re · La — kırmızı perdeler koma perdeleridir</span></div>
+      <div class="bar"><button class="sbtn" id="sazTip">🪕 Akustik</button><span class="lbl">Düzen: Sol · Re · La — kırmızı perdeler koma perdeleridir</span></div>
       <div class="neck" id="saz"></div>
     </div>
 
@@ -110,6 +120,7 @@ input[type=range]{accent-color:#ffb937}
 </div>
 <script src="ortak.js"></script>
 <script src="ses.js"></script>
+<script src="sarkilar.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id), S = window.SES;
@@ -143,14 +154,14 @@ function buildKbd(){
   const k = $("kbd"), W = k.clientWidth || 360, n = 15, ww = W/n; let html = "";
   for(let i=0;i<n;i++){ const o = oct + Math.floor(i/7), s = WHITE[i%7], m = (o+1)*12+s; html += `<div class="wk" data-m="${m}" style="left:${i*ww}px;width:${ww}px">${labels?NM[i%7]+(i%7===0?o:""):""}</div>`; }
   for(let i=0;i<n-1;i++){ const s = WHITE[i%7]; if(s===4||s===11) continue; const o = oct + Math.floor(i/7), m = (o+1)*12+s+1; html += `<div class="bk" data-m="${m}" style="left:${(i+1)*ww - ww*0.3}px;width:${ww*0.6}px"></div>`; }
-  k.innerHTML = html; $("octLbl").textContent = `Oktav ${oct}`;
+  k.innerHTML = html; $("octLbl").textContent = `Oktav ${oct}`; markHint();
 }
 const active = new Map();
 function keyAt(x, y){ const el = document.elementFromPoint(x, y); return el && (el.classList.contains("wk")||el.classList.contains("bk")) ? el : null; }
 function pressKey(pid, el){
   const prev = active.get(pid); if(prev===el) return; if(prev) prev.classList.remove("on");
   active.set(pid, el); if(!el) return; el.classList.add("on");
-  const m = +el.dataset.m, f = S.freq(m); note(pInst, f, pInst==="keman"||pInst==="ney"?0.6:1.2, S.name(f)+" "+(Math.floor(m/12)-1));
+  const m = +el.dataset.m, f = S.freq(m); note(pInst, f, pInst==="keman"||pInst==="ney"?0.6:(pedal?3.2:1.2), S.name(f)+" "+(Math.floor(m/12)-1)); learnPress(m);
 }
 $("kbd").addEventListener("pointerdown", e=>{ e.preventDefault(); S.init(); pressKey(e.pointerId, keyAt(e.clientX, e.clientY)); });
 $("kbd").addEventListener("pointermove", e=>{ if(active.has(e.pointerId)) pressKey(e.pointerId, keyAt(e.clientX, e.clientY)); });
@@ -158,8 +169,39 @@ $("kbd").addEventListener("pointermove", e=>{ if(active.has(e.pointerId)) pressK
 $("octDn").onclick = ()=>{ if(oct>1){ oct--; buildKbd(); } };
 $("octUp").onclick = ()=>{ if(oct<6){ oct++; buildKbd(); } };
 $("lblBtn").onclick = ()=>{ labels = !labels; buildKbd(); };
-const PI = ["piyano","baglama","gitar","ud","keman","ney"]; $("pInst").onclick = ()=>{ pInst = PI[(PI.indexOf(pInst)+1)%PI.length]; $("pInst").textContent = "Ses: "+S.INST[pInst].ad; };
+const PI = ["piyano","org","elektro","baglama","kanun","gitar","ud","keman","ney"]; $("pInst").onclick = ()=>{ pInst = PI[(PI.indexOf(pInst)+1)%PI.length]; $("pInst").textContent = "Ses: "+S.INST[pInst].ad; };
 addEventListener("resize", ()=>{ if(tab==="piyano") buildKbd(); });
+// ---------- Pedal, şarkı öğrenme, elektro bağlama ----------
+let pedal = false, sazTip = "baglama", L = null;
+$("pedBtn").onclick = ()=>{ pedal = !pedal; $("pedBtn").classList.toggle("on", pedal); showNote(pedal ? "Pedal açık" : "Pedal kapalı"); };
+$("sazTip").onclick = ()=>{ sazTip = sazTip==="baglama" ? "elektro" : "baglama"; $("sazTip").textContent = sazTip==="elektro" ? "⚡ Elektro" : "🪕 Akustik"; $("sazTip").classList.toggle("on", sazTip==="elektro"); S.init(); S.play(sazTip, S.freq("A3"), 1); };
+const SR = window.SARKILAR || [];
+$("learnSel").innerHTML += window.SARKI_KAT.slice(1).map(([k,a])=>`<optgroup label="${a}">${SR.filter(x=>x.kat===k).map(x=>`<option value="${x.id}">${x.ad}</option>`).join("")}</optgroup>`).join("");
+const toMidi = f => Math.round(69 + 12*Math.log2(f/440));
+function learnSong(id){
+  const sg = SR.find(x=>x.id===id); if(!sg){ L = null; $("learn").classList.remove("on"); markHint(); return; }
+  const notes = sg.n.trim().split(/\s+/).map(t=>{ const [n,b] = t.split(":"); return {m:toMidi(S.freq(n)), b:+b}; });
+  const lo = Math.min(...notes.map(x=>x.m)); oct = Math.max(1, Math.min(6, Math.floor(lo/12)-1));
+  // 15 beyaz tuş ≈ 2 oktav; şarkı sığmazsa bir oktav aşağı kaydır
+  const hi = Math.max(...notes.map(x=>x.m)); if(hi > (oct+3)*12 + 11 && oct>1) oct--;
+  L = {sg, notes, i:0, err:0, t0:performance.now()}; $("learnName").textContent = sg.ad; $("learn").classList.add("on"); buildKbd(); updLearn();
+}
+function updLearn(){ if(!L) return; $("learnBar").style.width = (L.i/L.notes.length*100)+"%"; const n = L.notes[L.i]; $("learnNext").textContent = n ? S.name(S.freq(n.m)) : "🎉"; markHint(); }
+function markHint(){ document.querySelectorAll(".kbd .hint").forEach(e=>e.classList.remove("hint")); if(!L) return; const n = L.notes[L.i]; if(!n) return; const el = document.querySelector(`.kbd [data-m="${n.m}"]`); if(el) el.classList.add("hint"); else showNote(n.m < (oct+1)*12 ? "◀ Oktavı düşür" : "Oktavı yükselt ▶"); }
+function learnPress(m){
+  if(!L) return; const n = L.notes[L.i]; if(!n) return;
+  if(m===n.m){ L.i++; if(L.i>=L.notes.length){ const sec = Math.round((performance.now()-L.t0)/1000), acc = Math.round(100*L.notes.length/(L.notes.length+L.err));
+      showNote(`🎉 Bitti! %${acc} doğruluk`); OK.sfx && OK.sfx.win && setTimeout(()=>OK.sfx.win(), 400);
+      const P = OK.load("calgi_ogren", {}); P[L.sg.id] = Math.max(P[L.sg.id]||0, acc); OK.save("calgi_ogren", P); OK.setBest("calgi", Object.keys(P).length);
+      $("learnNext").textContent = `%${acc} · ${sec} sn`; markHint(); setTimeout(()=>{ if(L && L.i>=L.notes.length){ L.i = 0; L.err = 0; L.t0 = performance.now(); updLearn(); } }, 3500); return; }
+    updLearn(); }
+  else L.err++;
+}
+$("learnSel").onchange = e=>{ S.init(); learnSong(e.target.value); };
+$("learnX").onclick = ()=>{ $("learnSel").value = ""; learnSong(""); };
+$("demoBtn").onclick = ()=>{ const id = $("learnSel").value, sg = SR.find(x=>x.id===id); if(!sg) return showNote("Önce bir şarkı seç"); S.init();
+  const bs = 60/sg.bpm; let t = S.now()+0.1; sg.n.trim().split(/\s+/).forEach(tk=>{ const [n,b] = tk.split(":"); S.play(pInst, S.freq(n), +b*bs*1.05, t); t += +b*bs; }); };
+
 
 // ---------- BAĞLAMA ----------
 const CENTS = [0,90,180,204,294,384,408,498,588,678,702,792,882,906,996,1086,1110,1200,1290,1380,1404,1494,1584,1608,1698,1788,1878,1902];
@@ -170,7 +212,7 @@ const SAZ = [["Sol",S.freq("G3")],["Re",S.freq("D4")],["La",S.freq("A3")]];
   $("saz").innerHTML = h;
 })();
 $("saz").addEventListener("pointerdown", e=>{ const c = e.target.closest(".cellx"); if(!c) return; S.init(); const f = SAZ[+c.dataset.s][1]*Math.pow(2, (+c.dataset.c)/1200);
-  note("baglama", f, 1.4, S.name(f)); c.classList.add("on"); setTimeout(()=>c.classList.remove("on"), 250); });
+  note(sazTip, f, 1.4, S.name(f)); c.classList.add("on"); setTimeout(()=>c.classList.remove("on"), 250); });
 
 // ---------- GİTAR ----------
 const GSTR = ["E2","A2","D3","G3","B3","E4"].map(n=>S.freq(n));

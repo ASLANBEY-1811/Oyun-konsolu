@@ -129,7 +129,7 @@ header .sp{flex:1}
   <input id="search" type="search" placeholder="🔍 Oyun ara…" autocomplete="off" aria-label="Oyun ara">
   <div id="chips" class="chips"></div>
   <div id="grid"></div>
-  <div class="foot">Oyun Kutusu v2.1</div>
+  <div class="foot">Oyun Kutusu v2.2</div>
 </div>
 
 <div class="overlay" id="profOv"><div class="card" style="max-height:88vh;overflow:auto">
@@ -162,6 +162,10 @@ const B = (c1,c2)=>`linear-gradient(160deg,${c1},${c2})`;
 // Küçük çizimler
 const blk = (x,y,s,c)=>`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s*.2}" fill="${c}"/><rect x="${x+s*.12}" y="${y+s*.1}" width="${s*.76}" height="${s*.22}" rx="${s*.1}" fill="#fff" opacity=".35"/>`;
 const ART = {
+  boyama: `<svg viewBox="0 0 100 100"><path d="M50 12c22 0 40 15 40 34 0 12-9 16-17 14-7-2-10 4-7 10 4 9-5 18-16 18C28 88 10 72 10 50 10 28 28 12 50 12z" fill="#fff6e8" stroke="#7a2a7a" stroke-width="3"/>${[["#ff4b5c",30,34],["#ffd93b",48,26],["#4cd97b",66,34],["#3d6fff",28,54],["#a35cff",40,70]].map(([c,x,y])=>`<circle cx="${x}" cy="${y}" r="7" fill="${c}"/>`).join("")}<path d="M62 92 L84 52 L90 56 L70 95 Z" fill="#9a6232"/><path d="M84 52 L88 44 L94 48 L90 56Z" fill="#ff7eb6"/></svg>`,
+  pasta: `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="88" rx="40" ry="6" fill="rgba(0,0,0,.2)"/><rect x="16" y="58" width="68" height="26" rx="6" fill="#8a5232"/><rect x="24" y="36" width="52" height="24" rx="6" fill="#ff8fb6"/><path d="M22 40 Q30 48 36 40 Q44 48 50 40 Q58 48 64 40 Q72 48 78 40 L78 34 L22 34Z" fill="#fff"/><text x="34" y="32" font-size="14">🍓</text><text x="52" y="32" font-size="14">🍓</text><rect x="48" y="12" width="4" height="12" fill="#ffd93b"/><path d="M50 4 Q54 10 50 13 Q46 10 50 4" fill="#ff9a3d"/></svg>`,
+  alfabe: `<svg viewBox="0 0 100 100"><rect x="0" y="72" width="100" height="28" fill="#5ccf7c"/><text x="14" y="62" font-size="44" font-weight="900" fill="#fff" stroke="#2f8a4a" stroke-width="2" font-family="system-ui">A</text><text x="52" y="62" font-size="44" font-weight="900" fill="#ffd93b" stroke="#2f8a4a" stroke-width="2" font-family="system-ui">b</text><text x="10" y="92" font-size="16">🌷</text><text x="40" y="92" font-size="16">🌼</text><text x="70" y="92" font-size="16">🌸</text></svg>`,
+  sayilar: `<svg viewBox="0 0 100 100">${[["1","#ff4b5c",22,38],["2","#ffd93b",50,30],["3","#4cd97b",78,38]].map(([n,c,x,y])=>`<circle cx="${x}" cy="${y}" r="15" fill="${c}"/><text x="${x}" y="${y+7}" font-size="20" font-weight="900" fill="#fff" text-anchor="middle" font-family="system-ui">${n}</text>`).join("")}<path d="M18 82 L50 58 L82 82 Z" fill="#fff" stroke="#3a2a5a" stroke-width="3"/><circle cx="50" cy="76" r="5" fill="#a35cff"/></svg>`,
   solitaire: `<svg viewBox="0 0 100 100"><rect x="8" y="22" width="40" height="56" rx="6" fill="#fff" transform="rotate(-12 28 50)"/><text x="22" y="46" font-size="18" font-weight="900" fill="#d32f2f" transform="rotate(-12 28 50)" font-family="system-ui">A♥</text><rect x="44" y="18" width="40" height="56" rx="6" fill="#fff" transform="rotate(10 64 46)"/><text x="54" y="42" font-size="18" font-weight="900" fill="#111" transform="rotate(10 64 46)" font-family="system-ui">K♠</text><rect x="30" y="36" width="40" height="56" rx="6" fill="#1e5fbf" stroke="#fff" stroke-width="3"/><path d="M36 42h28v44H36z" fill="none" stroke="#9cc3ff" stroke-width="2" stroke-dasharray="4 3"/></svg>`,
   dama: `<svg viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="6" fill="#e8c48a"/>${[...Array(16)].map((_,i)=>(i+(i>>2))%2?`<rect x="${6+(i%4)*22}" y="${6+(i>>2)*22}" width="22" height="22" fill="#b07a3e"/>`:"").join("")}${[[17,17,"#fff"],[39,17,"#fff"],[61,39,"#fff"],[39,61,"#222"],[61,83,"#222"],[83,61,"#222"]].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="9" fill="${c}" stroke="${c=="#fff"?"#bbb":"#000"}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${c=="#fff"?"#ccc":"#444"}" stroke-width="1.5"/>`).join("")}</svg>`,
   balon: `<svg viewBox="0 0 100 100">${[[18,16,"#ff4b5c"],[38,16,"#ffd23b"],[58,16,"#3db8e8"],[78,16,"#3fd16b"],[28,33,"#3db8e8"],[48,33,"#ff4b5c"],[68,33,"#ffd23b"],[38,50,"#b65cff"],[58,50,"#ff4b5c"]].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="9.5" fill="${c}"/><circle cx="${x-3}" cy="${y-3}" r="3" fill="#fff" opacity=".5"/>`).join("")}<path d="M50 90 L60 62" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><circle cx="50" cy="86" r="9.5" fill="#ff4b5c"/><path d="M34 96 a16 12 0 0 1 32 0" fill="rgba(255,255,255,.25)"/></svg>`,
@@ -197,11 +201,15 @@ const ART = {
 };
 const GAMES = [
   {sec:"Öne Çıkan", wide:true, id:"ders", url:"games/ders.html", name:"Ders Pratik", desc:"8 ders, 85 alıştırma: Türkçe, Matematik, Fen, Sosyal, Tarih, Müzik, Görsel Sanatlar, Zeka ve Mantık. Sonsuz soru, gelişim raporu, günlük hedef.", bg:B("#2a9d8f","#1d4f5c"), best:()=>load(P+"ders_best",0), fmt:v=>`✅ ${v} doğru`},
-  {sec:"Öne Çıkan", wide:true, id:"iq", url:"games/iq.html", name:"Zeka Arenası", desc:"Yüksek zorluk: 30 soruluk IQ testi, Raven tarzı matris bulmacaları, zor diziler, sembol denklemleri, hafıza, Işıkları Söndür, Hanoi.", bg:B("#6a3fd6","#1d2b6b"), best:()=>load(P+"iq_best",0), fmt:v=>`🧠 ${v} puan`},
+  {sec:"Öne Çıkan", wide:true, id:"iq", url:"games/iq.html", name:"Zeka Arenası", desc:"Çok yüksek zorluk: 1.200 soruluk Uzman Soru Bankası (24 bölüm), 30 soruluk IQ testi, Raven tarzı matrisler, yalancı bulmacaları, zor diziler, hafıza, Hanoi.", badge:"1200 SORU", bg:B("#6a3fd6","#1d2b6b"), best:()=>load(P+"iq_best",0), fmt:v=>`🧠 ${v} puan`},
   {sec:"Öne Çıkan", wide:true, id:"cark", url:"games/carkifelek.html", name:"Çarkıfelek", desc:"Çarkı çevir, harfleri bul, ifadeyi çöz! 12 kategoride 450'den fazla Türkçe ifade.", bg:B("#7b3fd6","#3b1f6b"), best:()=>load(P+"cark_best",0), fmt:v=>`💰 ${v}`},
   {sec:"Öne Çıkan", wide:true, id:"bilgi", url:"games/bilgi.html", name:"Bilgi Yarışması", desc:"1.378 soru: İslam, 9. sınıf ve üstü dersler, zeka, başkentler. Jokerli, süreli, açıklamalı.", bg:B("#3a7bd5","#1d3a8a"), best:()=>load(P+"bilgi_best",0), fmt:v=>`✅ ${v} doğru`},
-  {sec:"Müzik", wide:true, id:"nota", url:"games/notayagmuru.html", name:"Nota Yağmuru", desc:"Kayan notalara dokun, müziği sen çal! Klasik ve geleneksel ezgiler + makamlarda sonsuz şarkı.", bg:B("#a03fd6","#3a1a6e"), best:()=>load(P+"nota_best",0), fmt:v=>`🎵 ${v} karo`},
-  {sec:"Müzik", wide:true, id:"calgi", url:"games/calgi.html", name:"Çalgı Stüdyosu", desc:"Piyano, bağlama, gitar, keman, ney, darbuka ve davul. Çal, usul çal, kaydet ve dinle.", bg:B("#c47a2c","#5a3820"), best:()=>0, fmt:v=>""},
+  {sec:"Müzik", wide:true, id:"nota", url:"games/notayagmuru.html", name:"Nota Yağmuru", desc:"Kayan notalara dokun, müziği sen çal! Arabesk tarzı özgün besteler, çocuk şarkıları, klasikler, İngilizce ezgiler ve sonsuz arabesk makamlar. Elektro bağlama ve org sesiyle.", badge:"ARABESK", bg:B("#a03fd6","#3a1a6e"), best:()=>load(P+"nota_best",0), fmt:v=>`🎵 ${v} karo`},
+  {sec:"Müzik", wide:true, id:"calgi", url:"games/calgi.html", name:"Çalgı Stüdyosu", desc:"Piyano (pedal + şarkı öğrenme), elektro bağlama, org, kanun, gitar, keman, ney ve vurmalılar. Çal, öğren, kaydet ve dinle.", bg:B("#c47a2c","#5a3820"), best:()=>load(P+"calgi_best",0), fmt:v=>v?`📖 ${v} şarkı öğrenildi`:""},
+  {sec:"Minikler", wide:true, id:"boyama", url:"games/boyama.html", name:"Boyama Atölyesi", desc:"8 resim, sayılarla boyama ve serbest çizim. Renklerin adlarını sesli öğretir.", bg:B("#ff7eb6","#a35cff"), best:()=>load(P+"boyama_best",0), fmt:v=>`🎨 ${v} resim`, badge:"YENİ"},
+  {sec:"Minikler", id:"pasta", url:"games/pasta.html", name:"Pasta Atölyesi", desc:"Siparişe göre pasta yap: say, renkleri bul, aklında tut.", bg:B("#ff9bc8","#c9528a"), best:()=>load(P+"pasta_best",0), fmt:v=>`⭐ ${v}`, badge:"YENİ"},
+  {sec:"Minikler", id:"alfabe", url:"games/alfabe.html", name:"Harf Bahçesi", desc:"29 harfi yazarak ve dinleyerek öğren.", bg:B("#5ccf7c","#2f8a4a"), best:()=>load(P+"alfabe_best",0), fmt:v=>`🌼 ${v}/29 harf`, badge:"YENİ"},
+  {sec:"Minikler", id:"sayilar", url:"games/sayilar.html", name:"Sayı Parkı", desc:"Saymak, toplama, şekiller, örüntü, saat.", bg:B("#8a6aff","#4a2fb0"), best:()=>load(P+"sayilar_best",0), fmt:v=>`⭐ ${v}`, badge:"YENİ"},
   {sec:"En Çok Oynananlar", id:"balon", url:"games/balon.html", name:"Balon Patlat", desc:"Nişan al, 3 aynı rengi patlat!", bg:B("#4a3fd6","#1f1a6b"), best:()=>load(P+"balon_best",0), fmt:v=>`👑 ${v}`, badge:"YENİ"},
   {sec:"En Çok Oynananlar", id:"meyve", url:"games/meyve.html", name:"Meyve Kes", desc:"Kaydır, kes, kombo yap. Bombaya dikkat!", bg:B("#c0392b","#5a1a10"), best:()=>load(P+"meyve_best",0), fmt:v=>`🍉 ${v}`, badge:"YENİ"},
   {sec:"En Çok Oynananlar", id:"seker", url:"games/seker.html", name:"Şeker Patlat", desc:"Üçle, patlat! Sonsuz bölüm.", bg:B("#ff6fa8","#b0307a"), best:()=>load(P+"seker_best",0), fmt:v=>`🍬 ${v}. bölüm`},
@@ -230,8 +238,8 @@ const GAMES = [
   {sec:"Arcade", id:"yilan", url:"games/yilan.html", name:"Yılan", desc:"Elmaları ye, uza, çarpma.", bg:B("#35b56a","#1f7a45"), best:()=>load(P+"yilan_best",0), fmt:v=>`👑 ${v}`},
 ];
 // ---------- Akıllı katalog: etiketler, arama, filtre, favori, profil, başarım, görev ----------
-const TAG = {ders:"egitim", iq:"zeka", cark:"zeka", bilgi:"egitim", nota:"muzik", calgi:"muzik", seker:"bulmaca", tetris:"bulmaca", renk:"bulmaca", blok:"bulmaca", kelimelik:"zeka", sudoku:"zeka", kaydir:"bulmaca", "2048":"bulmaca", mayin:"zeka", hafiza:"zeka", xox:"zeka kart", hizlimat:"egitim", araba:"aksiyon", ucankus:"aksiyon arcade", yilan:"aksiyon arcade", satranc:"zeka kart", penalti:"spor", basket:"spor", uzay:"aksiyon", macera:"macera", solitaire:"kart", dama:"kart zeka", balon:"bulmaca arcade", tugla:"arcade aksiyon", meyve:"arcade aksiyon", kule:"arcade"};
-const CHIPS = [["hepsi","Tümü"],["fav","⭐ Favoriler"],["zeka","🧠 Zeka"],["egitim","🎓 Eğitim"],["bulmaca","🧩 Bulmaca"],["kart","🃏 Kart ve Masa"],["arcade","🕹️ Arcade"],["muzik","🎵 Müzik"],["spor","⚽ Spor"],["aksiyon","🚀 Aksiyon"],["macera","🗺️ Macera"]];
+const TAG = {ders:"egitim", iq:"zeka", cark:"zeka", bilgi:"egitim", nota:"muzik", calgi:"muzik", seker:"bulmaca", tetris:"bulmaca", renk:"bulmaca", blok:"bulmaca", kelimelik:"zeka", sudoku:"zeka", kaydir:"bulmaca", "2048":"bulmaca", mayin:"zeka", hafiza:"zeka", xox:"zeka kart", hizlimat:"egitim", araba:"aksiyon", ucankus:"aksiyon arcade", yilan:"aksiyon arcade", satranc:"zeka kart", penalti:"spor", basket:"spor", uzay:"aksiyon", macera:"macera", boyama:"cocuk", pasta:"cocuk egitim", alfabe:"cocuk egitim", sayilar:"cocuk egitim", solitaire:"kart", dama:"kart zeka", balon:"bulmaca arcade", tugla:"arcade aksiyon", meyve:"arcade aksiyon", kule:"arcade"};
+const CHIPS = [["hepsi","Tümü"],["fav","⭐ Favoriler"],["zeka","🧠 Zeka"],["egitim","🎓 Eğitim"],["cocuk","🎀 Minikler"],["bulmaca","🧩 Bulmaca"],["kart","🃏 Kart ve Masa"],["arcade","🕹️ Arcade"],["muzik","🎵 Müzik"],["spor","⚽ Spor"],["aksiyon","🚀 Aksiyon"],["macera","🗺️ Macera"]];
 const fileId = g => g.url.split("/").pop().replace(".html","");
 let filter = "hepsi", query = "", favs = load(P+"favs", []);
 const L = k => load(P+k, null);
@@ -268,6 +276,10 @@ function achievements(){
     ["🏀","Basketçi","Basketbolda 80 puan", b("basket")/80],
     ["🚀","Galaksi Koruyucu","Uzay Savunması'nda 10.000 puan", b("uzay")/10000],
     ["🗺️","Kâşif","Macera Koşusu'nda 10. bölüm", b("macera")/10],
+    ["🎨","Minik Ressam","Boyama Atölyesi'nde 4 resim tamamla", b("boyama")/4],
+    ["🌼","Alfabe Kahramanı","Harf Bahçesi'nde 29 harfin hepsi", b("alfabe")/29],
+    ["🎂","Pastacı","Pasta Atölyesi'nde 30 yıldız", b("pasta")/30],
+    ["🏛️","Uzman","Uzman Soru Bankası'nda 100 doğru", (load(P+"iq_bank",{ok:[]}).ok||[]).filter(Boolean).length/100],
     ["🃏","Sabırlı","Solitaire'de 5 galibiyet", b("solitaire")/5],
     ["⚫","Dama Ustası","Türk Daması'nda yapay zekâyı yen", b("dama")/1],
     ["🎈","Balon Avcısı","Balon Patlat'ta 3.000 puan", b("balon")/3000],

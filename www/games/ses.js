@@ -33,8 +33,22 @@ window.SES = (function(){
     const g = ctx.createGain(); g.gain.setValueAtTime(vel*opt.vol, t); g.gain.setTargetAtTime(0, t+dur+0.6, 0.25);
     let node = src;
     if(opt.body){ const bp = ctx.createBiquadFilter(); bp.type = "peaking"; bp.frequency.value = opt.body; bp.gain.value = 6; bp.Q.value = 1.2; src.connect(bp); node = bp; }
-    node.connect(g); g.connect(dest(opt.wet)); src.start(t); src.stop(t+dur+2);
+    if(opt.dist){ const ws = ctx.createWaveShaper(); ws.curve = distCurve(opt.dist); ws.oversample = "2x"; const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 4200; node.connect(ws); ws.connect(lp); node = lp; }
+    node.connect(g); g.connect(dest(opt.wet));
+    if(opt.echo){ const dl = ctx.createDelay(1), fb = ctx.createGain(), eg = ctx.createGain(); dl.delayTime.value = opt.echo; fb.gain.value = 0.32; eg.gain.value = 0.4; g.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(eg); eg.connect(dest(0.2)); setTimeout(()=>{ try{ fb.disconnect(); }catch(e){} }, (t-ctx.currentTime+dur+3)*1000); }
+    src.start(t); src.stop(t+dur+2);
     if(opt.double){ const s2 = ctx.createBufferSource(); s2.buffer = ksBuffer(f*1.003, Math.min(4, dur+1.2), opt.bright, opt.decay); const g2 = ctx.createGain(); g2.gain.value = vel*opt.vol*0.6; s2.connect(g2); g2.connect(dest(opt.wet)); s2.start(t+0.012); s2.stop(t+dur+2); }
+  }
+  const dCache = {};
+  function distCurve(k){ if(dCache[k]) return dCache[k]; const n = 1024, c = new Float32Array(n); for(let i=0;i<n;i++){ const x = i*2/n - 1; c[i] = (1+k)*x/(1+k*Math.abs(x)); } return dCache[k] = c; }
+  // Arabesk org (elektronik klavye): iki testere dişi + kare, vibrato, filtre
+  function organ(f, dur, t, vel){
+    const d = dest(0.3), env = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = Math.min(5000, f*6); lp.Q.value = 3; lp.connect(env); env.connect(d);
+    const T = Math.max(0.12, dur);
+    env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(vel*0.16, t+0.03); env.gain.setValueAtTime(vel*0.14, t+T); env.gain.exponentialRampToValueAtTime(0.0001, t+T+0.25);
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 5.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f*0.008, t+0.3); lfo.connect(lg);
+    [[1,"sawtooth",0.5,-6],[1,"sawtooth",0.5,6],[2,"square",0.15,0]].forEach(([m,type,a,det])=>{ const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f*m; o.detune.value = det; lg.connect(o.frequency); g.gain.value = a; o.connect(g); g.connect(lp); o.start(t); o.stop(t+T+0.3); });
+    lfo.start(t); lfo.stop(t+T+0.3);
   }
   function piano(f, dur, t, vel){
     const d = dest(0.25), env = ctx.createGain(); env.connect(d);
@@ -90,6 +104,9 @@ window.SES = (function(){
     baglama: {ad:"Bağlama", ks:{bright:0.95, decay:0.997, vol:0.55, body:1800, double:true, wet:0.2}},
     gitar: {ad:"Gitar", ks:{bright:0.6, decay:0.996, vol:0.6, body:220, wet:0.2}},
     ud: {ad:"Ud", ks:{bright:0.5, decay:0.993, vol:0.65, body:300, double:true, wet:0.25}},
+    elektro: {ad:"Elektro Bağlama", ks:{bright:0.97, decay:0.998, vol:0.42, body:1400, double:true, wet:0.15, dist:6, echo:0.28}},
+    kanun: {ad:"Kanun", ks:{bright:0.9, decay:0.9965, vol:0.5, body:2600, double:true, wet:0.3}},
+    org: {ad:"Org (Arabesk)", org:true},
     keman: {ad:"Keman", sus:"keman"},
     ney: {ad:"Ney", sus:"ney"},
   };
@@ -97,6 +114,7 @@ window.SES = (function(){
     if(!init() || muted() || !f) return; t = t || ctx.currentTime; dur = dur || 0.5; vel = vel==null ? 0.9 : vel;
     const I = INST[inst] || INST.piyano;
     if(I.ks) return pluck(f, dur, t, vel, I.ks);
+    if(I.org) return organ(f, dur, t, vel);
     if(I.sus){ const delay = Math.max(0, (t-ctx.currentTime)*1000); setTimeout(()=>{ const h = sustained(I.sus, f); setTimeout(()=>h.stop(), dur*1000); }, delay); return; }
     piano(f, dur, t, vel);
   }

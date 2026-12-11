@@ -36,6 +36,8 @@ window.OK = (function(){
   window.onBack = window.onBack || function(){ goCatalog(); return true; };
   document.addEventListener("contextmenu", e=>e.preventDefault());
   addEventListener("keydown", e=>{ if(e.key==="Escape") window.onBack(); });
+  // Yardım penceresi açıksa geri tuşu önce onu kapatır
+  addEventListener("DOMContentLoaded", ()=>{ const ob = window.onBack; window.onBack = function(){ const h = document.getElementById("okHelpOv"); if(h && h.classList.contains("show")){ h.classList.remove("show"); return true; } return ob(); }; });
   // Kaydırma (swipe) algılama
   function swipe(el, cb){
     let sx=0, sy=0, on=false;
@@ -55,7 +57,66 @@ window.OK = (function(){
     const rec = load("recent", []).filter(x=>x!==id); rec.unshift(id); save("recent", rec.slice(0,8));
     const t = load("today", {date:"", played:[]}); if(t.date!==today){ t.date = today; t.played = []; } if(!t.played.includes(id)) t.played.push(id); save("today", t);
   })();
+
+  // ---- Sesli anlatım (cihaz destekliyorsa Türkçe okur) ----
+  function say(text){ if(!settings.sound || !window.speechSynthesis) return; try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "tr-TR"; u.rate = 0.95; u.pitch = 1.15;
+    const v = speechSynthesis.getVoices().find(v=>/^tr/i.test(v.lang)); if(v) u.voice = v; speechSynthesis.speak(u); }catch(e){} }
+  // ---- "Nasıl oynanır?" öğreticisi: her oyun ilk açılışta bir kez gösterir, ? düğmesiyle tekrar açılır ----
+  const HELP = {
+    blok:["Blok Patlat","Alttaki parçaları sürükleyip tahtaya bırak.","Bir satırı ya da sütunu tamamen doldurunca patlar.","Art arda patlatma kombo puanı verir. Parça sığmazsa oyun biter."],
+    "2048":["2048","Parmağını kaydır, tüm sayılar o yöne gider.","Aynı iki sayı çarpışınca birleşir.","2048 karesini yapmaya çalış!"],
+    yilan:["Yılan","Kaydırarak yılanın yönünü değiştir.","Yemleri ye, uzadıkça hızlanır.","Duvara ya da kendine çarpma."],
+    hafiza:["Hafıza Kartları","İki kart çevir.","Aynı resimler eşleşirse açık kalır.","Tüm çiftleri en az hamlede bul."],
+    ucankus:["Uçan Kuş","Ekrana dokununca kuş kanat çırpar.","Borulara çarpmadan aradan geç."],
+    xox:["XOX","Sırayla bir kareye işaret koy.","Yan yana, alt alta ya da çapraz 3 tanesini ilk dizen kazanır."],
+    bilgi:["Bilgi Yarışması","Kategori ve soru sayısını seç.","Doğru şıkka dokun; açıklamayı oku, öğren.","Joker haklarını akıllıca kullan."],
+    sudoku:["Sudoku","Her satır, sütun ve 3×3 kutuda 1–9 rakamları birer kez olmalı.","Bir kareye dokun, sonra alttaki rakamı seç.","Not modu ile olasılıkları işaretleyebilirsin."],
+    mayin:["Mayın Tarlası","Kareyi açmak için dokun, bayrak için basılı tut.","Sayılar o karenin çevresindeki mayın sayısıdır.","Mayınsız tüm kareleri aç."],
+    araba:["Araba Yarışı","Ekranın sağına ya da soluna dokunarak şerit değiştir.","Diğer araçlara çarpma, altınları topla."],
+    hizlimat:["Hızlı Matematik","İşlemin sonucunu süre bitmeden seç.","Doğru cevaplar süre kazandırır."],
+    carkifelek:["Çarkıfelek","Çarkı çevir, gelen puanla bir harf seç.","Harf ifadede varsa puan kazanırsın.","Biliyorsan ifadenin tamamını tahmin et."],
+    kelimelik:["Kelimelik","5 harfli gizli kelimeyi 6 denemede bul.","Yeşil: doğru yer. Sarı: kelimede var ama yeri yanlış. Gri: yok."],
+    seker:["Şeker Patlat","Yan yana iki şekeri kaydırarak yer değiştir.","3 ya da daha fazla aynı şekeri hizala.","4 ve 5'li eşleşmeler özel şekerler yaratır."],
+    tetris:["Tetris","Parçayı sağa-sola kaydır, dokunarak döndür.","Aşağı kaydırınca hızlı düşer.","Satırları doldurup temizle."],
+    renk:["Renk Sırala","Bir tüpe dokun, sonra diğerine: üstteki renk oraya dökülür.","Sadece aynı rengin üstüne ya da boş tüpe dökebilirsin.","Her tüpte tek renk kalsın."],
+    kaydir:["Kaydırmaca","Boşluğun yanındaki karolara dokunup kaydır.","Sayıları sıraya diz."],
+    ders:["Ders Pratik","Bir ders ve alıştırma seç.","Sorular seviyene göre zorlaşır.","Yanlışların 'Hatalarım' bölümünde birikir; tekrar çöz."],
+    iq:["Zeka Arenası","IQ testi ya da bir mod seç.","Uzman Soru Bankası'nda 1200 çok zor soru var; her soru için 90 saniyen olur.","Bir bölümü açmak için öncekinde en az %60 başarı gerekir."],
+    calgi:["Çalgı Stüdyosu","Üstten bir çalgı seç ve çal.","Piyanoda 'Şarkı öğren' ile yeşil yanan tuşa basarak şarkı öğren.","Bağlamada ⚡ düğmesi elektro bağlamaya geçer. Kaydet ile çaldığını sakla."],
+    notayagmuru:["Nota Yağmuru","Bir şarkı ya da sonsuz makam seç.","Kayan siyah karolara sırayla dokun; melodi senin dokunuşunla çalar.","Beyaz alana basma, karoyu kaçırma!"],
+    satranc:["Satranç","Taşa dokun, gidebileceği kareler görünür.","Hedef kareye dokunarak oyna.","Rakip şahı mat et!"],
+    penalti:["Penaltı","Topu kaleye doğru kaydırarak vur.","Kaydırma yönü ve hızı şutu belirler.","Kurtarışta kalecinin atlayacağı yöne dokun."],
+    basket:["Basketbol","Topu potaya doğru yukarı kaydır.","Kaydırma uzunluğu atışın gücünü belirler.","Çembere değmeden giren atış bonus verir."],
+    uzay:["Uzay Savunması","Gemiyi parmağınla sürükle, ateş kendiliğinden edilir.","Güçlendirmeleri topla, her 5 dalgada boss gelir."],
+    macera:["Macera Koşusu","Sol-sağ düğmeleriyle yürü, zıpla düğmesiyle atla.","Düşmanların üstüne zıplayarak onları yen.","Bayrağa ulaşınca bölüm biter."],
+    solitaire:["Solitaire","Kartlara dokununca uygun yere kendisi gider; sürükleyerek de taşıyabilirsin.","Sütunlarda renkleri değişen azalan sıra kur.","Tüm kartları As'tan Papaz'a yukarıdaki yuvalara diz."],
+    dama:["Türk Daması","Taşlar ileri ve yana birer kare gider.","Taş alma zorunludur; en çok taşı alan hamle seçilmelidir.","Son sıraya ulaşan taş dama olur ve uzun gider."],
+    balon:["Balon Patlat","Nişan almak için ekrana dokunup sürükle, bırakınca atılır.","Aynı renkten 3 ya da daha fazla balon patlar.","Alttaki balona dokunarak sıradaki balonla değiştir."],
+    tugla:["Tuğla Kır","Raketi parmağınla sağa-sola kaydır.","Topu düşürmeden tüm tuğlaları kır.","Düşen güçlendirmeleri raketle yakala."],
+    meyve:["Meyve Kes","Parmağını meyvelerin üstünden kaydırarak kes.","Tek hamlede 3+ meyve kombo yapar.","Bombaya dokunma; 3 meyve kaçırırsan oyun biter."],
+    kule:["Kule Kur","Hareket eden blok tam üstteki bloğun hizasına gelince dokun.","Taşan kısım kesilir, blok küçülür.","Art arda mükemmel bırakış bloğu büyütür."],
+    boyama:["Boyama Atölyesi","Alttan bir renk seç.","Resmin bir bölümüne dokunarak boya.","Serbest çizim modunda parmağınla istediğini çiz."],
+    pasta:["Pasta Atölyesi","Müşterinin istediği pastaya bak.","Katları, kremayı ve süsleri aynısı olacak şekilde ekle.","Sayıları doğru say, 'Teslim et'e bas!"],
+    alfabe:["Harf Bahçesi","Harfi dinle, kesikli çizginin üstünden parmağınla geçerek yaz.","Sonra o harfle başlayan resmi bul.","Her harf bir çiçek açtırır!"],
+    sayilar:["Sayı Parkı","Soruyu dinle ya da oku.","Nesneleri say, şekilleri tanı, örüntüyü tamamla.","Doğru cevaplar yıldız kazandırır."],
+  };
+  function help(force){
+    const id = (location.pathname.split("/").pop()||"").replace(".html",""), H = HELP[id]; if(!H) return;
+    if(!force && load("help_"+id, false)) return; save("help_"+id, true);
+    let ov = document.getElementById("okHelpOv");
+    if(!ov){ ov = document.createElement("div"); ov.id = "okHelpOv"; ov.className = "overlay"; document.body.appendChild(ov); }
+    ov.innerHTML = `<div class="card okhelp"><div style="font-size:13px;color:var(--muted);font-weight:900;letter-spacing:1px">NASIL OYNANIR?</div><h2>${H[0]}</h2><ol>${H.slice(1).map(x=>`<li>${x}</li>`).join("")}</ol><button class="btn" id="okHelpGo">Anladım, başla!</button></div>`;
+    ov.classList.add("show"); document.getElementById("okHelpGo").onclick = ()=>{ ov.classList.remove("show"); ctx(); };
+  }
+  addEventListener("DOMContentLoaded", ()=>{
+    const id = (location.pathname.split("/").pop()||"").replace(".html",""); if(!HELP[id]) return;
+    const h1 = document.querySelector(".topbar h1");
+    if(h1){ const i = document.createElement("span"); i.className = "okInfo"; i.textContent = "?"; i.setAttribute("aria-label","Nasıl oynanır"); h1.appendChild(i); h1.style.cursor = "pointer"; h1.addEventListener("click", ()=>help(true)); }
+    else { const b = document.createElement("button"); b.className = "okHelpBtn"; b.textContent = "?"; b.setAttribute("aria-label","Nasıl oynanır"); b.onclick = e=>{ e.stopPropagation(); help(true); };
+      b.addEventListener("pointerdown", e=>e.stopPropagation()); document.body.appendChild(b); }
+    setTimeout(()=>help(false), 350);
+  });
   function show(id){ document.getElementById(id).classList.add("show"); }
   function hide(id){ document.getElementById(id).classList.remove("show"); }
-  return {load, save, settings, ctx, tone, sfx, vib, best, setBest, goCatalog, swipe, show, hide};
+  return {load, save, settings, ctx, tone, sfx, vib, best, setBest, goCatalog, swipe, show, hide, say, help, HELP};
 })();

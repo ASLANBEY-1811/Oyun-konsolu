@@ -33,3 +33,9 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(
 .seg button{flex:1;border:none;border-radius:11px;padding:11px 6px;font-size:15px;font-weight:800;background:transparent;color:var(--muted);cursor:pointer;font-family:inherit}
 .seg button.on{background:#4a57b0;color:#fff;box-shadow:0 3px 0 #262e66}
 .hint{color:var(--muted);font-size:14px;text-align:center;margin-top:10px}
+
+.okHelpBtn{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.16);color:#fff;font-weight:900;font-size:17px;z-index:40;cursor:pointer;font-family:inherit;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.okhelp ol{text-align:left;margin:12px 0 4px;padding-left:22px;font-size:15px;line-height:1.45;font-weight:600}
+.okhelp ol li{margin-bottom:8px}
+#okHelpOv{z-index:90}
+.okInfo{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.22);font-size:12px;margin-left:6px;vertical-align:middle;font-weight:900}

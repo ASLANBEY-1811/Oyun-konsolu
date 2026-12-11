@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Harf Bahçesi</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:linear-gradient(170deg,#e8fff0,#fff4d6 60%,#ffe3f1);color:#3a4a2a}
+.topbar h1{color:#2f8a4a}
+.iconbtn{background:#5ccf7c}
+.scr{display:none;width:100%;max-width:520px;flex:1;min-height:0;flex-direction:column}
+.scr.on{display:flex}
+.garden{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;overflow:auto;padding:4px 2px 20px}
+.lt{aspect-ratio:1;border:none;border-radius:18px;background:#fff;box-shadow:0 4px 0 #c8e8c8;font:900 26px system-ui;color:#2f8a4a;cursor:pointer;position:relative;font-family:inherit}
+.lt small{position:absolute;right:5px;bottom:2px;font-size:16px}
+.lt.done{background:linear-gradient(160deg,#c8ffd6,#8ff0a8)}
+.info{text-align:center;font-weight:800;margin:4px 0 10px;color:#5a7a4a}
+#trace{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center}
+#tc{background:#fff;border-radius:24px;box-shadow:0 6px 0 #c8e8c8;touch-action:none}
+.say{display:flex;gap:8px;align-items:center;justify-content:center;margin:6px 0}
+.say b{font-size:22px}
+.sbtn{border:none;border-radius:14px;padding:10px 14px;font-weight:900;font-family:inherit;background:#fff;color:#2f8a4a;box-shadow:0 3px 0 #c8e8c8;cursor:pointer;font-size:15px}
+.bar{height:14px;width:80%;background:#e4f4e4;border-radius:7px;overflow:hidden;margin:8px auto}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5ccf7c,#ffd93b);transition:width .2s}
+.qz{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.qz button{border:none;border-radius:20px;background:#fff;box-shadow:0 5px 0 #c8e8c8;padding:12px 4px;cursor:pointer;font-family:inherit}
+.qz button span{display:block;font-size:46px}
+.qz button b{font-size:15px;color:#3a4a2a}
+.qz button.ok{background:#b8ffc8}.qz button.no{background:#ffc8c8;animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.qt{text-align:center;font-weight:900;font-size:20px;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1 id="title">🌼 Harf Bahçesi</h1><div style="width:46px"></div>
+  </div>
+  <div class="scr on" id="sHome"><div class="info" id="info"></div><div class="garden" id="garden"></div></div>
+  <div class="scr" id="sTrace">
+    <div class="say"><b id="tL"></b><button class="sbtn" id="listen">🔊 Dinle</button><button class="sbtn" id="clear">🧽 Sil</button><button class="sbtn" id="caseB">a / A</button></div>
+    <div id="trace"><canvas id="tc"></canvas><div class="bar"><i id="pb"></i></div><div class="info" id="tInfo">Kesikli çizginin üstünden parmağınla geç</div></div>
+  </div>
+  <div class="scr" id="sQuiz"><div class="qt" id="qt"></div><div class="qz" id="qz"></div><div class="info" id="qInfo" style="margin-top:14px"></div></div>
+</div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "alfabe";
+const L = [["A","Arı","🐝"],["B","Balık","🐟"],["C","Civciv","🐥"],["Ç","Çiçek","🌸"],["D","Dondurma","🍦"],["E","Elma","🍎"],["F","Fil","🐘"],["G","Güneş","☀️"],["Ğ","Dağ","🏔️"],["H","Havuç","🥕"],["I","Işık","💡"],["İ","İnek","🐄"],["J","Jöle","🍮"],["K","Kedi","🐱"],["L","Limon","🍋"],["M","Muz","🍌"],["N","Nota","🎵"],["O","Otobüs","🚌"],["Ö","Ördek","🦆"],["P","Penguen","🐧"],["R","Roket","🚀"],["S","Saat","⏰"],["Ş","Şemsiye","☂️"],["T","Tavşan","🐰"],["U","Uçak","✈️"],["Ü","Üzüm","🍇"],["V","Vapur","⛴️"],["Y","Yıldız","⭐"],["Z","Zürafa","🦒"]];
+const FL = ["🌷","🌻","🌼","🌸","🌺","🪻"];
+let done = OK.load(ID+"_done", {}), cur = 0, lower = false;
+const lc = c => c.toLocaleLowerCase("tr");
+function home(){ show("sHome"); $("title").textContent = "🌼 Harf Bahçesi"; const n = Object.keys(done).length;
+  $("info").textContent = n ? `${n}/29 harf öğrendin. Bahçende ${n} çiçek açtı!` : "Bir harfe dokun, yazmayı ve okumayı öğren!";
+  $("garden").innerHTML = L.map(([c],i)=>`<button class="lt${done[c]?" done":""}" data-i="${i}">${c}${done[c]?`<small>${FL[i%FL.length]}</small>`:""}</button>`).join(""); }
+function show(id){ document.querySelectorAll(".scr").forEach(s=>s.classList.toggle("on", s.id===id)); }
+$("garden").onclick = e=>{ const b = e.target.closest(".lt"); if(!b) return; OK.ctx(); startTrace(+b.dataset.i); };
+// ---------- Harf yazma ----------
+const tc = $("tc"); let g, S, mask, painted, outP = 0, total, hit, strokes = 0, outside = 0, lastP = null, passed = false;
+function letterTxt(){ const c = L[cur][0]; return lower ? lc(c) : c; }
+function speak(){ const [c, w] = L[cur]; OK.say(c==="Ğ" ? `Yumuşak g. Ğ harfi ile başlayan kelime yoktur. Dağ kelimesinin sonunda vardır.` : `${c}. ${c} harfi. ${w} kelimesi ${c} ile başlar.`); }
+function startTrace(i){
+  cur = i; passed = false; show("sTrace"); $("title").textContent = `${L[i][0]} harfi`; $("tL").textContent = `${L[i][0]} ${lc(L[i][0])}`;
+  const box = $("trace"), m = Math.min(box.clientWidth, box.clientHeight - 60), d = devicePixelRatio||1; S = m;
+  tc.style.width = tc.style.height = m+"px"; tc.width = tc.height = m*d; g = tc.getContext("2d"); g.setTransform(d,0,0,d,0,0);
+  // maske: harf piksellerini bul (düşük çözünürlük)
+  const N = 100, mc = document.createElement("canvas"); mc.width = mc.height = N; const mg = mc.getContext("2d");
+  mg.fillStyle = "#000"; mg.font = `900 ${N*0.82}px system-ui, sans-serif`; mg.textAlign = "center"; mg.textBaseline = "middle"; mg.fillText(letterTxt(), N/2, N*0.54);
+  const px = mg.getImageData(0,0,N,N).data; mask = new Uint8Array(N*N); total = 0; for(let k=0;k<N*N;k++){ if(px[k*4+3]>128){ mask[k] = 1; total++; } }
+  painted = new Uint8Array(N*N); outP = 0; hit = 0; strokes = 0; outside = 0; drawBase(); $("pb").style.width = "0"; $("tInfo").textContent = "Kesikli çizginin üstünden parmağınla geç";
+  speak();
+}
+function drawBase(){
+  g.clearRect(0,0,S,S); g.font = `900 ${S*0.82}px system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = "#eef8ee"; g.fillText(letterTxt(), S/2, S*0.54);
+  g.setLineDash([S*0.03, S*0.025]); g.lineWidth = 3; g.strokeStyle = "#8fcf9f"; g.strokeText(letterTxt(), S/2, S*0.54); g.setLineDash([]);
+  g.font = `${S*0.12}px system-ui`; g.fillText(L[cur][2], S*0.88, S*0.1);
+}
+function paintAt(x, y){
+  const N = 100, r = 6, cx = Math.round(x/S*N), cy = Math.round(y/S*N); let inL = false;
+  for(let dy=-r; dy<=r; dy++) for(let dx=-r; dx<=r; dx++){ if(dx*dx+dy*dy>r*r) continue; const X = cx+dx, Y = cy+dy; if(X<0||Y<0||X>=N||Y>=N) continue; const k = Y*N+X; if(!painted[k]){ painted[k] = 1; if(mask[k]) hit++; else outP++; } if(mask[k]) inL = true; }
+  if(!inL) outside++;
+  const p = Math.min(1, hit/(total*0.72)); $("pb").style.width = (p*100)+"%";
+  if(outP > total*1.6 && !passed){ passed = true; OK.sfx.bad(); $("tInfo").textContent = "Çizginin dışına çok çıktın. Bir daha deneyelim!"; OK.say("Çizginin dışına çok çıktın. Bir daha deneyelim."); setTimeout(()=>startTrace(cur), 1800); return; }
+  if(p>=1 && !passed){ passed = true; finishTrace(); }
+}
+function finishTrace(){
+  OK.sfx.win(); $("tInfo").textContent = "Harika yazdın! 🌟"; OK.say("Harika yazdın!");
+  for(let k=0;k<14;k++) setTimeout(()=>{ g.font = `${S*0.08}px system-ui`; g.fillText(["✨","⭐","🌸"][k%3], Math.random()*S, Math.random()*S); }, k*60);
+  setTimeout(quiz, 1400);
+}
+tc.addEventListener("pointerdown", e=>{ if(passed) return; tc.setPointerCapture(e.pointerId); const r = tc.getBoundingClientRect(); lastP = [e.clientX-r.left, e.clientY-r.top]; strokes++; });
+tc.addEventListener("pointermove", e=>{ if(!lastP || passed) return; const r = tc.getBoundingClientRect(), p = [e.clientX-r.left, e.clientY-r.top];
+  g.strokeStyle = "#ff5fa2"; g.lineWidth = S*0.07; g.lineCap = "round"; g.beginPath(); g.moveTo(...lastP); g.lineTo(...p); g.stroke();
+  const steps = Math.ceil(Math.hypot(p[0]-lastP[0], p[1]-lastP[1])/4); for(let s=1;s<=steps;s++) paintAt(lastP[0]+(p[0]-lastP[0])*s/steps, lastP[1]+(p[1]-lastP[1])*s/steps);
+  lastP = p; if(Math.random()<0.15) OK.tone(500+hit%400, 0.03, "sine", 0.04); });
+["pointerup","pointercancel"].forEach(ev=>tc.addEventListener(ev, ()=>lastP = null));
+$("listen").onclick = speak;
+$("clear").onclick = ()=>startTrace(cur);
+$("caseB").onclick = ()=>{ lower = !lower; startTrace(cur); };
+// ---------- Resim bulma ----------
+function quiz(){
+  show("sQuiz"); const [c, w, e] = L[cur];
+  const others = L.filter((x,i)=>i!==cur && x[0]!=="Ğ").sort(()=>Math.random()-.5).slice(0,2);
+  const opts = [[w,e,true], ...others.map(x=>[x[1],x[2],false])].sort(()=>Math.random()-.5);
+  $("qt").textContent = c==="Ğ" ? "Hangisinin içinde Ğ harfi var?" : `Hangisi ${c} harfi ile başlıyor?`;
+  $("qInfo").textContent = ""; OK.say($("qt").textContent);
+  $("qz").innerHTML = opts.map(([word, em, ok])=>`<button data-ok="${ok?1:0}" data-w="${word}"><span>${em}</span><b>${word}</b></button>`).join("");
+}
+$("qz").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; OK.say(b.dataset.w);
+  if(b.dataset.ok==="1"){ b.classList.add("ok"); OK.sfx.good(); const c = L[cur][0]; done[c] = 1; OK.save(ID+"_done", done); OK.setBest(ID, Object.keys(done).length);
+    $("qInfo").textContent = `Aferin! Bahçende yeni bir ${FL[cur%FL.length]} açtı.`; setTimeout(()=>OK.say("Aferin!"), 700);
+    setTimeout(()=>{ cur+1 < L.length ? startTrace(cur+1) : home(); }, 2200); }
+  else { b.classList.add("no"); OK.sfx.bad(); setTimeout(()=>b.classList.remove("no"), 400); } };
+function back(){ if($("sHome").classList.contains("on")) OK.goCatalog(); else home(); }
+$("backBtn").onclick = back; window.onBack = ()=>{ back(); return true; };
+home();
+window.__al = ()=>({total, hit, S, passed});
+}
+</script>
+</body>
+</html>

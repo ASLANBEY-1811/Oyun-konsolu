@@ -43,6 +43,7 @@
     <div class="secttl">♾️ SONSUZ ŞARKI — makam seç, bitmeyen ezgi çal</div>
     <div class="chips" id="makams"></div>
     <div class="secttl">ŞARKILAR</div>
+    <div class="chips" id="kats"></div>
     <div id="songs"></div>
     <div class="hint" style="margin:10px 0 24px">Kayan siyah karolara sırayla dokun, melodi senin dokunuşunla çalsın. Beyaz alana basma, karoyu kaçırma!</div>
   </div>
@@ -62,42 +63,41 @@
 </div></div>
 <script src="ortak.js"></script>
 <script src="ses.js"></script>
+<script src="sarkilar.js"></script>
 <script>
 {
 const S = window.SES, $ = id => document.getElementById(id), ID = "nota";
 // Telifsiz (kamu malı) klasik ve geleneksel ezgiler. Biçim: "NOTA:vuruş"
-const SONGS = [
- {id:"twinkle", ad:"Küçük Yıldız", alt:"Geleneksel Fransız ezgisi", zor:1, bpm:100, n:"C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2 G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2"},
- {id:"tembel", ad:"Tembel Çocuk", alt:"Geleneksel (Frère Jacques)", zor:1, bpm:110, n:"C4:1 D4:1 E4:1 C4:1 C4:1 D4:1 E4:1 C4:1 E4:1 F4:1 G4:2 E4:1 F4:1 G4:2 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:1 C4:1 G4:0.5 A4:0.5 G4:0.5 F4:0.5 E4:1 C4:1 C4:1 G3:1 C4:2 C4:1 G3:1 C4:2"},
- {id:"kuzu", ad:"Küçük Kuzu", alt:"Geleneksel çocuk ezgisi", zor:1, bpm:110, n:"E4:1 D4:1 C4:1 D4:1 E4:1 E4:1 E4:2 D4:1 D4:1 D4:2 E4:1 G4:1 G4:2 E4:1 D4:1 C4:1 D4:1 E4:1 E4:1 E4:1 E4:1 D4:1 D4:1 E4:1 D4:1 C4:4"},
- {id:"ciftlik", ad:"Çiftlik Şarkısı", alt:"Geleneksel (Old MacDonald)", zor:1, bpm:120, n:"G4:1 G4:1 G4:1 D4:1 E4:1 E4:1 D4:2 B4:1 B4:1 A4:1 A4:1 G4:3 D4:1 G4:1 G4:1 G4:1 D4:1 E4:1 E4:1 D4:2 B4:1 B4:1 A4:1 A4:1 G4:4"},
- {id:"dogum", ad:"İyi ki Doğdun", alt:"Geleneksel doğum günü ezgisi", zor:1, bpm:100, n:"G4:0.75 G4:0.25 A4:1 G4:1 C5:1 B4:2 G4:0.75 G4:0.25 A4:1 G4:1 D5:1 C5:2 G4:0.75 G4:0.25 G5:1 E5:1 C5:1 B4:1 A4:2 F5:0.75 F5:0.25 E5:1 C5:1 D5:1 C5:3"},
- {id:"kizak", ad:"Kızak Zilleri", alt:"J. Pierpont, 1857", zor:2, bpm:130, n:"E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4 F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 E4:1 D4:1 D4:1 E4:1 D4:2 G4:2 E4:1 E4:1 E4:2 E4:1 E4:1 E4:2 E4:1 G4:1 C4:1.5 D4:0.5 E4:4 F4:1 F4:1 F4:1.5 F4:0.5 F4:1 E4:1 E4:1 E4:0.5 E4:0.5 G4:1 G4:1 F4:1 D4:1 C4:4"},
- {id:"nese", ad:"Neşeye Övgü", alt:"L. van Beethoven, 9. Senfoni", zor:2, bpm:120, n:"E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 E4:1.5 D4:0.5 D4:2 E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 D4:1.5 C4:0.5 C4:2 D4:1 D4:1 E4:1 C4:1 D4:1 E4:0.5 F4:0.5 E4:1 C4:1 D4:1 E4:0.5 F4:0.5 E4:1 D4:1 C4:1 D4:1 G3:2 E4:1 E4:1 F4:1 G4:1 G4:1 F4:1 E4:1 D4:1 C4:1 C4:1 D4:1 E4:1 D4:1.5 C4:0.5 C4:2"},
- {id:"minuet", ad:"Minuet (Sol majör)", alt:"Notenbüchlein, J. S. Bach'a atfedilir", zor:2, bpm:130, n:"D5:1 G4:0.5 A4:0.5 B4:0.5 C5:0.5 D5:1 G4:1 G4:1 E5:1 C5:0.5 D5:0.5 E5:0.5 F#5:0.5 G5:1 G4:1 G4:1 C5:1 D5:0.5 C5:0.5 B4:0.5 A4:0.5 B4:1 C5:0.5 B4:0.5 A4:0.5 G4:0.5 A4:1 B4:0.5 A4:0.5 G4:0.5 F#4:0.5 G4:3"},
- {id:"kanon", ad:"Kanon", alt:"J. Pachelbel", zor:2, bpm:90, n:"F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2 D5:2 C#5:2 B4:2 A4:2 G4:2 F#4:2 G4:2 E4:2 D4:1 F#4:1 A4:1 G4:1 F#4:1 D4:1 F#4:1 E4:1 D4:1 B3:1 D4:1 A4:1 G4:1 B4:1 A4:1 G4:1"},
- {id:"elise", ad:"Für Elise", alt:"L. van Beethoven", zor:3, bpm:140, n:"E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 A4:1.5 C4:0.5 E4:0.5 A4:0.5 B4:1.5 E4:0.5 G#4:0.5 B4:0.5 C5:1.5 E4:0.5 E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 A4:1.5 C4:0.5 E4:0.5 A4:0.5 B4:1.5 E4:0.5 C5:0.5 B4:0.5 A4:2"},
- {id:"turkmars", ad:"Türk Marşı (açılış)", alt:"W. A. Mozart, Rondo alla Turca", zor:3, bpm:150, n:"B4:0.25 A4:0.25 G#4:0.25 A4:0.25 C5:1 D5:0.25 C5:0.25 B4:0.25 C5:0.25 E5:1 F5:0.25 E5:0.25 D#5:0.25 E5:0.25 B5:0.25 A5:0.25 G#5:0.25 A5:0.25 B5:0.25 A5:0.25 G#5:0.25 A5:0.25 C6:2 B4:0.25 A4:0.25 G#4:0.25 A4:0.25 C5:1 D5:0.25 C5:0.25 B4:0.25 C5:0.25 E5:1 F5:0.25 E5:0.25 D#5:0.25 E5:0.25 B5:0.25 A5:0.25 G#5:0.25 A5:0.25 B5:0.25 A5:0.25 G#5:0.25 A5:0.25 C6:2"},
-];
+const SONGS = window.SARKILAR;
 const MAKAM = {"Rast":{tonic:"G4", s:[0,2,4,5,7,9,11]}, "Hicaz":{tonic:"A4", s:[0,1,4,5,7,8,10]}, "Nihavend":{tonic:"G4", s:[0,2,3,5,7,8,11]}, "Kürdi":{tonic:"A4", s:[0,1,3,5,7,8,10]}, "Uşşak":{tonic:"A4", s:[0,2,3,5,7,8,10]}, "Majör":{tonic:"C5", s:[0,2,4,5,7,9,11]}, "Minör":{tonic:"A4", s:[0,2,3,5,7,8,10]}, "Pentatonik":{tonic:"C5", s:[0,2,4,7,9]}};
-const INSTS = ["piyano","baglama","gitar","ud","ney","keman"];
-let inst = OK.load(ID+"_inst","piyano");
+MAKAM["Arabesk Hicaz"] = {tonic:"A4", s:[0,1,4,5,7,8,10], ar:true};
+MAKAM["Arabesk Kürdi"] = {tonic:"A4", s:[0,1,3,5,7,8,10], ar:true};
+MAKAM["Arabesk Nihavend"] = {tonic:"G4", s:[0,2,3,5,7,8,11], ar:true};
+const INSTS = ["oto","piyano","elektro","baglama","org","kanun","gitar","ud","ney","keman"];
+let kat = OK.load(ID+"_kat","hepsi");
+const instOf = c => inst!=="oto" ? inst : (c && c.song && c.song.cal) || (c && c.endless && MAKAM[c.endless].ar ? "elektro" : "piyano");
+let inst = OK.load(ID+"_inst","oto");
 const parse = str => str.trim().split(/\s+/).map(t=>{ const [n,b] = t.split(":"); return {f:S.freq(n), b:+b}; });
 function prog(){ return OK.load(ID+"_prog", {}); }
 function buildList(){
-  $("insts").innerHTML = INSTS.map(k=>`<button class="chip${k===inst?" on":""}" data-i="${k}">${S.INST[k].ad}</button>`).join("");
+  $("insts").innerHTML = INSTS.map(k=>`<button class="chip${k===inst?" on":""}" data-i="${k}">${k==="oto"?"🎯 Şarkıya göre":S.INST[k].ad}</button>`).join("");
+  $("kats").innerHTML = window.SARKI_KAT.map(([k,a])=>`<button class="chip${k===kat?" on":""}" data-k="${k}">${a}</button>`).join("");
   $("makams").innerHTML = Object.keys(MAKAM).map(k=>`<button class="chip" data-m="${k}">♾️ ${k}</button>`).join("");
   const P = prog();
-  $("songs").innerHTML = SONGS.map((s,i)=>{ const p = P[s.id]||{}; return `<div class="song" data-s="${i}"><div class="ic" style="background:hsl(${260+i*17},60%,45%)">🎵</div><div class="mi"><b>${s.ad}</b><small>${s.alt} · ${"●".repeat(s.zor)}${"○".repeat(3-s.zor)}</small></div><div class="st">${p.stars?"★".repeat(Math.min(3,p.stars))+(p.stars>3?" 👑"+(p.stars-3):""):"☆☆☆"}<br><small>${p.best?p.best+" karo":""}</small></div></div>`; }).join("");
+  $("songs").innerHTML = SONGS.map((s,i)=>{ if(kat!=="hepsi" && s.kat!==kat) return ""; const p = P[s.id]||{}; return `<div class="song" data-s="${i}"><div class="ic" style="background:hsl(${260+i*17},60%,45%)">🎵</div><div class="mi"><b>${s.ad}</b><small>${s.alt} · ${"●".repeat(s.zor)}${"○".repeat(3-s.zor)}</small></div><div class="st">${p.stars?"★".repeat(Math.min(3,p.stars))+(p.stars>3?" 👑"+(p.stars-3):""):"☆☆☆"}<br><small>${p.best?p.best+" karo":""}</small></div></div>`; }).join("");
 }
-$("insts").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(!b) return; inst = b.dataset.i; OK.save(ID+"_inst", inst); buildList(); S.play(inst, S.freq("C5"), 0.5); });
+$("insts").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(!b) return; inst = b.dataset.i; OK.save(ID+"_inst", inst); buildList(); S.play(instOf(null), S.freq("C5"), 0.5); });
+$("kats").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(!b) return; kat = b.dataset.k; OK.save(ID+"_kat", kat); buildList(); });
 $("makams").addEventListener("click", e=>{ const b = e.target.closest(".chip"); if(b) start({endless:b.dataset.m}); });
 $("songs").addEventListener("click", e=>{ const b = e.target.closest(".song"); if(b) start({song:SONGS[+b.dataset.s]}); });
 // ---------- Sonsuz ezgi üretici ----------
 function genPhrase(mk, motif){
   const M = MAKAM[mk], base = S.midi(M.tonic), sc = M.s, L = sc.length;
   const deg2f = d => { const o = Math.floor(d/L), k = ((d%L)+L)%L; return S.freq(base + 12*o + sc[k]); };
-  const RH = [[1,1,1,1],[0.5,0.5,1,1,1],[1,0.5,0.5,2],[2,1,1],[1,1,2],[0.5,0.5,0.5,0.5,1,1]];
+  const RH = M.ar ? [[1.5,0.5,1,1],[0.5,0.5,0.5,0.5,2],[1,1,1.5,0.5],[2,0.5,0.5,1],[0.5,0.5,1,2],[1,0.5,0.5,0.5,0.5,1]] : [[1,1,1,1],[0.5,0.5,1,1,1],[1,0.5,0.5,2],[2,1,1],[1,1,2],[0.5,0.5,0.5,0.5,1,1]];
+  if(M.ar && Math.random()<0.45){ // arabesk karar: yukarıdan basamak basamak durağa iniş
+    const top = 3 + ((Math.random()*3)|0), out = []; for(let k=top;k>=0;k--) out.push({f:deg2f(k), b: k===0 ? 2 : (k===top ? 1.5 : 0.5)});
+    return {notes:out, end:0}; }
   let d = motif ? motif.end : Math.floor(Math.random()*3), out = [];
   for(let bar=0; bar<2; bar++){
     const r = RH[(Math.random()*RH.length)|0];
@@ -132,7 +132,7 @@ function tap(x, y){
   if(lane===t.lane && y >= ty - t.h - 30 && y <= ty + 40){
     if(running==="wait") running = true;
     t.hit = true; nextIdx++; score++; $("gScore").textContent = score;
-    S.play(inst, t.f, Math.max(0.25, t.b*beatSec*1.1), 0, 0.95);
+    S.play(instOf(cfg), t.f, Math.max(0.25, t.b*beatSec*1.1), 0, 0.95);
     for(let i=0;i<6;i++){ const a = Math.random()*6.28; parts.push({x:(t.lane+.5)*laneW, y:Math.min(H-20,ty-t.h/2), vx:Math.cos(a)*3, vy:Math.sin(a)*3-2, l:1}); }
     if(cfg.song){ if(nextIdx>=cfg.total*(songLoops+1)){ songLoops++; speed *= 1.18; pushNotes(parse(cfg.song.n)); stars(); } }
     else { if(tiles.length - nextIdx < 20) addEndless(); speed = Math.min(rowH*6, speed*1.004); }

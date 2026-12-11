@@ -47,6 +47,10 @@ html,body{touch-action:pan-y}
 .peg::before{content:"";position:absolute;bottom:10px;top:20px;width:8px;left:50%;transform:translateX(-50%);background:#8a6a40;border-radius:4px}
 .peg.sel{background:rgba(255,211,77,.15)}
 .disk{height:22px;border-radius:11px;margin-top:3px;position:relative;z-index:1;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+#bankGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bk2{border:none;border-radius:14px;padding:12px 4px;background:linear-gradient(150deg,#b8325a,#6a1a3a);color:#fff;font-family:inherit;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.bk2 b{display:block;font-size:20px;font-weight:900}.bk2 small{font-size:11px;font-weight:800;opacity:.85}
+.bk2.lock{background:rgba(255,255,255,.08);cursor:default}
 </style>
 </head>
 <body>
@@ -57,8 +61,9 @@ html,body{touch-action:pan-y}
     <div style="width:46px"></div>
   </div>
 
+  <div class="scr" id="sBank"><p class="small" id="bankInfo" style="margin:4px 0 12px"></p><div id="bankGrid"></div></div>
   <div class="scr on" id="sHome">
-    <div class="hero" id="iqBtn"><h3>🧠 IQ Testi</h3><p>30 zor soru · 25 dakika · matris, dizi, sembol, mantık. Sonunda tahmini puanını gör.</p><p id="iqBest" style="margin-top:6px;color:#ffd34d"></p></div>
+    <div class="hero" id="iqBtn"><h3>🧠 IQ Testi</h3><p>30 çok zor soru · 25 dakika · matris, dizi, sembol, mantık ve uzman problemleri. Sonunda tahmini puanını gör.</p><p id="iqBest" style="margin-top:6px;color:#ffd34d"></p></div>
     <div class="modes" id="modes"></div>
     <div class="hint" style="margin:14px 0 24px">Tüm bölümler sonsuz üretilir; seviye ilerledikçe zorluk artar.</div>
   </div>
@@ -104,7 +109,10 @@ const $ = id => document.getElementById(id), ID = "iq";
 const R = n => (Math.random()*n)|0, rr = (a,b) => a + R(b-a+1), one = a => a[R(a.length)];
 const shuf = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=R(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 function nums(ans, spread){ const s = new Set([ans]), o = []; let k = 0; while(o.length<3 && k++<300){ const v = ans + (rr(1,Math.max(1,spread)))*(Math.random()<.5?-1:1); if(!s.has(v)){ s.add(v); o.push(v); } } return o; }
-const Q = (q, ans, wrong, exp, extra) => Object.assign({q, ans:String(ans), opts:shuf([String(ans), ...wrong.map(String)]), exp}, extra||{});
+const Q = (q, ans, wrong, exp, extra) => { const A = String(ans); let w = [...new Set(wrong.map(String))].filter(x=>x!==A);
+  const m = A.match(/^(\D*)(-?\d+(?:\.\d+)?)(\D*)$/);
+  if(w.length<3 && m){ const v0 = +m[2]; for(let k=1; w.length<3 && k<60; k++){ for(const v of [v0+k, v0-k]){ const sv = m[1]+v+m[3]; if(w.length<3 && v>=0 && sv!==A && !w.includes(sv)) w.push(sv); } } }
+  return Object.assign({q, ans:A, opts:shuf([A, ...w.slice(0,Math.max(3, Math.min(5, w.length)))]), exp}, extra||{}); };
 let P = Object.assign({lv:{}}, OK.load("iq_prog", {}));
 const lvOf = m => P.lv[m] || 1;
 function bump(m, ok){ const l = lvOf(m); P.lv[m] = ok ? Math.min(30, l+1) : Math.max(1, l-1); OK.save("iq_prog", P); }
@@ -205,9 +213,80 @@ function genLogic(lv){
   let odd; do { odd = rr(2, top); } while(f(odd) || ins.includes(odd));
   return Q(`Hangi sayı diğerlerinden <b>farklıdır</b>?`, odd, ins.slice(0,3), `${ins.slice(0,3).join(", ")} sayılarının hepsi ${nm} sayıdır; ${odd} değildir.`);
 }
-const GENS = {matris:genMatrix, dizi:genSeq, sembol:genSym, mantik:genLogic};
+// ---------- Uzman soruları (çok zor) ----------
+const ABC = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ";
+const AD = ["Ali","Berk","Cem","Deniz","Ece","Ferda","Gül","Hakan"];
+function genUzman(lv){
+  const t = R(10);
+  if(t===0){ // harf dizisi
+    const st = R(6), a = rr(1,3), d = rr(1,2), alt = Math.random()<.5; let p = st, seq = [], step = a;
+    for(let i=0;i<6;i++){ seq.push(p); p += alt ? (i%2 ? -d : step + d) : step; if(!alt) step += d; }
+    if(seq.some(x=>x<0||x>=ABC.length)) return genUzman(lv);
+    const ans = ABC[seq[5]], ws = new Set(); for(const o of [-2,-1,1,2,3]){ const k = seq[5]+o; if(k>=0 && k<ABC.length && k!==seq[5]) ws.add(ABC[k]); }
+    return Q(`Türk alfabesine göre dizide soru işareti yerine hangi harf gelir?<br><b>${seq.slice(0,5).map(i=>ABC[i]).join(" , ")} , ?</b>`, ans, shuf([...ws]).slice(0,3), `Harflerin alfabedeki sıraları: ${seq.map(x=>x+1).join(", ")}. Kural: ${alt?"bir ileri bir geri giden karışık adım":"adımlar her seferinde "+d+" artıyor"}.`); }
+  if(t===1){ // yaş
+    const b = rr(4, 14), k = rr(3, 6), x = rr(3, 12), T = (k+1)*b + 2*x;
+    return Q(`Bir annenin yaşı kızının yaşının <b>${k} katıdır</b>. <b>${x} yıl sonra</b> yaşlarının toplamı <b>${T}</b> olacaktır. Kızın bugünkü yaşı kaçtır?`, b, nums(b, 4).filter(v=>v>0), `Kız b yaşında olsun: ${k}b + b + 2·${x} = ${T} → ${k+1}b = ${T-2*x} → b = ${b}.`); }
+  if(t===2){ // işçi
+    const r = rr(1,4), tt = r*rr(1,5), a = tt*(1+r), b = tt*(r+1)/r;
+    if(Math.random()<.5) return Q(`Bir usta bir işi tek başına <b>${a} günde</b>, çırağı aynı işi <b>${b} günde</b> bitiriyor. İkisi birlikte çalışırsa iş kaç günde biter?`, tt, nums(tt, 3).filter(v=>v>0), `1/${a} + 1/${b} = 1/${tt}. Birlikte ${tt} günde biterler.`);
+    return Q(`İki musluk birlikte bir havuzu <b>${tt} saatte</b> dolduruyor. Birinci musluk tek başına <b>${a} saatte</b> dolduruyorsa ikinci musluk tek başına kaç saatte doldurur?`, b, nums(b, 4).filter(v=>v>0), `1/${tt} − 1/${a} = 1/${b}.`); }
+  if(t===3){ // taban
+    const n = rr(20, 60 + lv*12), base = one([2,2,3,5,8]), str = n.toString(base);
+    if(Math.random()<.5) return Q(`<b>(${str})<sub>${base}</sub></b> sayısının onluk tabandaki karşılığı nedir?`, n, nums(n, base===2?6:9).filter(v=>v>0), `${str.split("").map((d,i)=>`${d}·${base}^${str.length-1-i}`).join(" + ")} = ${n}.`);
+    const w = new Set(); nums(n, 5).forEach(v=>{ if(v>0) w.add(v.toString(base)); }); w.delete(str);
+    return Q(`Onluk tabandaki <b>${n}</b> sayısı <b>${base} tabanında</b> nasıl yazılır?`, str, [...w].slice(0,3), `${n} sayısı ${base}'e art arda bölünür, kalanlar sondan başa okunur: ${str}.`); }
+  if(t===4){ // basamak
+    let a, b; do { a = rr(1,8); b = rr(a+1,9); } while(a===b);
+    const diff = 9*(b-a), sum = a+b, ans = 10*a+b;
+    return Q(`İki basamaklı bir sayının rakamlarının toplamı <b>${sum}</b> olarak veriliyor. Rakamlarının yeri değiştirilirse sayı <b>${diff} artar</b>. Bu sayı kaçtır?`, ans, shuf([10*b+a, ans+9, ans-9, ans+1, 10*a+b+10].filter(v=>v!==ans && v>9 && v<100)).slice(0,3), `(10b+a) − (10a+b) = 9(b−a) = ${diff} → b−a = ${b-a}; a+b = ${sum} → a = ${a}, b = ${b}.`); }
+  if(t===5){ // doğru-yalancı
+    const people = shuf(AD).slice(0,4), K = one([1,1,3]);
+    for(let tries=0; tries<200; tries++){
+      const st = people.map((p,i)=>{ const r = R(4), o = (i+1+R(3))%4; return r===0?{k:"is",x:o}:r===1?{k:"not",x:o}:r===2?{k:"self"}:{k:"lie",x:o}; });
+      if(st.some((x,i)=>x.k==="lie" && st[x.x].k==="lie")) continue;
+      const sols = [];
+      for(let c=0;c<4;c++){ const tv = []; st.forEach((x,i)=>{ if(x.k==="is") tv[i] = c===x.x; else if(x.k==="not") tv[i] = c!==x.x; else if(x.k==="self") tv[i] = c!==i; });
+        st.forEach((x,i)=>{ if(x.k==="lie") tv[i] = !tv[x.x]; }); if(tv.filter(Boolean).length===K) sols.push(c); }
+      if(sols.length!==1) continue;
+      const say = (x,i)=> x.k==="is" ? `“Kıran ${people[x.x]}.”` : x.k==="not" ? `“${people[x.x]} kırmadı.”` : x.k==="self" ? `“Ben kırmadım.”` : `“${people[x.x]} yalan söylüyor.”`;
+      return Q(`Vazoyu dört kişiden biri kırdı.<br>${people.map((p,i)=>`<b>${p}:</b> ${say(st[i],i)}`).join("<br>")}<br>Bu dört kişiden <b>yalnızca ${K===1?"biri doğru":"biri yalan"}</b> söylediğine göre vazoyu kim kırdı?`, people[sols[0]], people.filter((_,i)=>i!==sols[0]), `Her kişiyi tek tek suçlu varsayıp ifadeleri kontrol edince yalnızca ${people[sols[0]]} suçlu olduğunda ${K===1?"tam bir ifade doğru":"tam bir ifade yanlış"} çıkıyor.`); }
+    return genUzman(lv); }
+  if(t===6){ // saat açısı
+    const h = rr(1,12), m = one([5,10,20,25,35,40,50,55,15,45]), raw = Math.abs(30*(h%12) - 5.5*m), ang = Math.min(raw, 360-raw), f = v=>`${v}°`;
+    const w = new Set([ang+5, ang-5, Math.abs(30*(h%12)-6*m)%360, ang+10, ang+2.5].filter(v=>v>=0 && v<=180 && v!==ang));
+    return Q(`Saat tam <b>${h}:${String(m).padStart(2,"0")}</b> iken akrep ile yelkovan arasındaki <b>küçük açı</b> kaç derecedir?`, f(ang), [...w].slice(0,3).map(f), `Yelkovan ${6*m}°, akrep ${30*(h%12)} + ${m}·0,5 = ${30*(h%12)+m/2}°. Fark ${raw}° → küçük açı ${ang}°.`); }
+  if(t===7){ // gizli fonksiyon
+    const fs = [[n=>n*n*n+1,"n³ + 1"],[n=>n*n*n-n,"n³ − n"],[n=>n*n+2*n,"n² + 2n"],[n=>2**n+n,"2ⁿ + n"],[n=>n*(n+1)*(n+2),"n(n+1)(n+2)"],[n=>n*n*n-n*n,"n³ − n²"],[n=>3**n-n,"3ⁿ − n"]];
+    const [f, ds] = one(fs), xs = shuf([2,3,4,5,6]).slice(0,3), ans = f(xs[2]);
+    return Q(`Gizli bir kurala göre: <b>${xs[0]} → ${f(xs[0])}</b>, <b>${xs[1]} → ${f(xs[1])}</b> ise <b>${xs[2]} → ?</b>`, ans, nums(ans, Math.max(3, (ans/8)|0)), `Kural: ${ds}.`); }
+  if(t===8){ // yüzde zinciri
+    for(let k=0;k<100;k++){ const p = one([10,20,25,30,40,50,60]), q = one([10,20,25,30,40,50]), v = (100+p)*(100-q)/100;
+      if(Number.isInteger(v) && v!==100) return Q(`Bir ürünün fiyatına önce <b>%${p} zam</b>, ardından yeni fiyat üzerinden <b>%${q} indirim</b> yapıldı. Son fiyat, ilk fiyatın yüzde kaçıdır?`, `%${v}`, [`%${100+p-q}`, `%${v+5}`, `%${v-5}`].filter(x=>x!==`%${v}`), `1,${String(p).padStart(2,"0")} × ${(100-q)/100} = ${v/100} → %${v}. (Yüzdeler doğrudan toplanmaz.)`); }
+    return genUzman(lv); }
+  // t===9 kombinasyon / el sıkışma
+  const n = rr(5, 12 + (lv>>2)), kind = R(3);
+  if(kind===0){ const ans = n*(n-1)/2; return Q(`Bir toplantıda <b>${n} kişi</b> herkesle birer kez tokalaşıyor. Toplam kaç tokalaşma olur?`, ans, [n*(n-1), ans+n, ans-n+1].filter(v=>v!==ans), `C(${n},2) = ${n}·${n-1}/2 = ${ans}.`); }
+  if(kind===1){ const ans = n*(n-3)/2; return Q(`<b>${n} kenarlı</b> bir çokgenin kaç köşegeni vardır?`, ans, [n*(n-1)/2, ans+n, n*(n-3)].filter(v=>v!==ans), `n(n−3)/2 = ${n}·${n-3}/2 = ${ans}.`); }
+  const k = rr(2,3), ans = n*(n-1)*(k===3 ? n-2 : 1);
+  return Q(`<b>${n} sporcu</b> arasından ${k===3?"altın, gümüş ve bronz":"birinci ve ikinci"} madalyalar kaç farklı şekilde dağıtılabilir?`, ans, nums(ans, Math.max(5, (ans/6)|0)).filter(v=>v>0), `Sıra önemli: ${k===3?`${n}·${n-1}·${n-2}`:`${n}·${n-1}`} = ${ans}.`);
+}
+// ---------- 1200 soruluk uzman bankası (24 bölüm × 50) ----------
+const BANK_N = 1200, BOL = 50;
+function seeded(seed){ let a = seed>>>0; return ()=>{ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a>>>15, 1 | a); t = t + Math.imul(t ^ t>>>7, 61 | t) ^ t; return ((t ^ t>>>14)>>>0)/4294967296; }; }
+let BANK = null;
+function bankQ(n){ if(!BANK){ BANK = []; const seen = new Set(); for(let i=0;i<BANK_N;i++){ let q, a = 0; do { q = rawQ(i, a++); } while(seen.has(sig(q)) && a<40); seen.add(sig(q)); BANK.push(q); } } return BANK[n]; }
+const sig = q => q.type==="matrix" ? JSON.stringify(q.grid) : q.q + "|" + q.ans;
+function rawQ(n, att){
+  const orig = Math.random; Math.random = seeded(n*2654435761 + att*97531 + 1234567);
+  try{ const lv = 10 + Math.floor(n/60), kinds = ["uzman","matris","dizi","uzman","sembol","mantik","uzman","dizi"], k = kinds[n % kinds.length];
+    const q = GENS[k](Math.min(30, lv)); q.no = n+1; q.kind = k; return q; }
+  finally { Math.random = orig; }
+}
+const GENS = {matris:genMatrix, dizi:genSeq, sembol:genSym, mantik:genLogic, uzman:genUzman};
 const MODES = [
   ["matris","🔷","Matris Bulmacası","Eksik şekli bul","#6a3fd6"],["dizi","🔢","Zor Sayı Dizileri","Gizli kuralı çöz","#d14d9b"],
+  ["banka","🏛️","Uzman Soru Bankası","1200 çok zor soru · 24 bölüm","#b8325a"],["uzman","🎓","Uzman Problemleri","Yalancı, yaş, açı, taban","#5a3fb8"],
   ["sembol","🍎","Sembol Denklemleri","Şekillerin değerini bul","#e0574f"],["mantik","🧩","Mantık Soruları","Sıralama, takvim, saat","#2fb38a"],
   ["hafiza","🧠","Hafıza Dizisi","Rakamları aklında tut","#3f7fe0"],["isik","💡","Işıkları Söndür","Klasik mantık bulmacası","#c99a2e"],
   ["hanoi","🗼","Hanoi Kuleleri","Diskleri en az hamlede taşı","#8a5a2b"],
@@ -217,15 +296,15 @@ function show(id){ document.querySelectorAll(".scr").forEach(x=>x.classList.togg
 function home(){
   screen = "home"; $("title").textContent = "Zeka Arenası"; show("sHome"); clearInterval(timerId);
   const b = OK.load("iq_best", 0); $("iqBest").textContent = b ? `En yüksek tahmini puanın: ${b}` : "";
-  $("modes").innerHTML = MODES.map(([k,ic,ad,ds,c],i)=>`<div class="m" data-k="${k}" style="background:linear-gradient(150deg,${c},${c}99);animation-delay:${i*40}ms"><div class="ic">${ic}</div><b>${ad}</b><small>${ds} · Sv ${k==="hafiza"?OK.load("iq_mem",3):k==="isik"?(P.lo||1):k==="hanoi"?(P.hanoi||3):lvOf(k)}</small></div>`).join("");
+  $("modes").innerHTML = MODES.map(([k,ic,ad,ds,c],i)=>`<div class="m" data-k="${k}" style="background:linear-gradient(150deg,${c},${c}99);animation-delay:${i*40}ms"><div class="ic">${ic}</div><b>${ad}</b><small>${ds} · Sv ${k==="hafiza"?OK.load("iq_mem",3):k==="isik"?(P.lo||1):k==="hanoi"?(P.hanoi||3):k==="banka"?`${bankDone()}/1200`:lvOf(k)}</small></div>`).join("");
 }
 $("modes").addEventListener("click", e=>{ const m = e.target.closest(".m"); if(!m) return; OK.ctx(); OK.sfx.click(); const k = m.dataset.k;
-  if(k==="hafiza") return memory(); if(k==="isik") return lights(); if(k==="hanoi") return hanoi(); practice(k); });
+  if(k==="hafiza") return memory(); if(k==="isik") return lights(); if(k==="hanoi") return hanoi(); if(k==="banka") return bankHome(); practice(k); });
 // ---------- Soru oturumu ----------
 let timerId = null;
 function practice(k){ sess = {mode:k, test:false, i:0, ok:0, n:10}; screen = "q"; $("title").textContent = MODES.find(m=>m[0]===k)[2]; show("sQ"); $("qTimer").textContent = ""; nextQ(); }
 function iqTest(){
-  const plan = shuf([...Array(10).fill("matris"), ...Array(8).fill("dizi"), ...Array(6).fill("sembol"), ...Array(6).fill("mantik")]);
+  const plan = shuf([...Array(8).fill("matris"), ...Array(7).fill("dizi"), ...Array(4).fill("sembol"), ...Array(5).fill("mantik"), ...Array(6).fill("uzman")]);
   sess = {test:true, plan, i:0, ok:0, n:30, end:Date.now()+25*60000}; screen = "q"; $("title").textContent = "IQ Testi"; show("sQ");
   clearInterval(timerId); timerId = setInterval(()=>{ const s = Math.max(0, ((sess.end-Date.now())/1000)|0); $("qTimer").textContent = `⏱ ${(s/60)|0}:${String(s%60).padStart(2,"0")}`; if(s<=0) finish(); }, 500);
   nextQ();
@@ -233,9 +312,10 @@ function iqTest(){
 $("iqBtn").onclick = ()=>{ OK.ctx(); OK.sfx.click(); iqTest(); };
 function nextQ(){
   const s = sess; if(s.i>=s.n) return finish();
-  const mode = s.test ? s.plan[s.i] : s.mode, lv = s.test ? 6 + Math.floor(s.i/3) : lvOf(mode);
-  const q = GENS[mode](lv); s.cur = {q, mode, done:false};
-  $("qInfo").textContent = s.test ? `Soru ${s.i+1}/30` : `Seviye ${lv} · ${s.i+1}/10 · ✅ ${s.ok}`;
+  const mode = s.test ? s.plan[s.i] : s.mode, lv = s.test ? 9 + Math.floor(s.i/2) : lvOf(mode);
+  const q = s.bank!=null ? bankQ(s.bank*BOL + s.i) : GENS[mode](lv); s.cur = {q, mode, done:false, t0:Date.now()};
+  $("qInfo").textContent = s.bank!=null ? `Bölüm ${s.bank+1} · Soru #${q.no} · ✅ ${s.ok}/${s.i}` : s.test ? `Soru ${s.i+1}/30` : `Seviye ${lv} · ${s.i+1}/10 · ✅ ${s.ok}`;
+  if(s.bank!=null){ clearInterval(timerId); const end = Date.now()+90000; timerId = setInterval(()=>{ const r = Math.max(0, ((end-Date.now())/1000)|0); $("qTimer").textContent = `⏱ ${r} sn`; if(r<=0 && !s.cur.done){ clearInterval(timerId); const w = [...$("opts").children].find(x=>{ const v = s.cur.q.type==="matrix" ? key(s.cur.q.opts[+x.dataset.i]) : s.cur.q.opts[+x.dataset.i]; return v!==s.cur.q.ans; }); if(w) w.click(); } }, 300); }
   $("fb").style.display = "none"; $("nextBtn").style.display = "none";
   if(q.type==="matrix"){
     $("qText").innerHTML = "Soru işaretinin yerine hangi şekil gelmelidir?";
@@ -250,7 +330,8 @@ $("opts").addEventListener("click", e=>{
   const b = e.target.closest(".opt"); if(!b || sess.cur.done) return; sess.cur.done = true;
   const q = sess.cur.q, i = +b.dataset.i, val = q.type==="matrix" ? key(q.opts[i]) : q.opts[i], ok = val===q.ans;
   if(ok){ sess.ok++; OK.sfx.good(); OK.vib(10); } else { OK.sfx.bad(); OK.vib([30,30,30]); }
-  if(!sess.test){ bump(sess.mode, ok);
+  if(sess.bank!=null){ clearInterval(timerId); const B = bankLoad(); if(ok){ B.ok[q.no-1] = 1; } B.seen[q.no-1] = 1; bankSave(B); }
+  if(!sess.test){ if(sess.bank==null) bump(sess.mode, ok);
     [...$("opts").children].forEach((x,j)=>{ const v = q.type==="matrix" ? key(q.opts[j]) : q.opts[j]; if(v===q.ans) x.classList.add("ok"); }); if(!ok) b.classList.add("no");
     $("fb").innerHTML = `<b>${ok?"✅ Doğru!":"❌ Yanlış."}</b> ${q.exp}`; $("fb").style.display = "block"; $("nextBtn").style.display = "flex";
     setTimeout(()=>$("nextBtn").scrollIntoView({behavior:"smooth", block:"nearest"}), 50);
@@ -263,11 +344,22 @@ function finish(){
     const pct = s.ok/30, iq = Math.round(70 + pct*75), best = OK.load("iq_best",0); if(iq>best) OK.save("iq_best", iq); OK.setBest(ID, Math.max(iq, best));
     $("rT").textContent = "IQ Testi Tamamlandı"; $("rBig").textContent = iq;
     $("rSub").innerHTML = `30 sorudan ${s.ok} doğru.<br><small>Bu puan eğlence amaçlı bir tahmindir; standart ve geçerliliği kanıtlanmış bir IQ testi değildir.</small>`;
+  } else if(s.bank!=null){ const pct = Math.round(100*s.ok/s.n), B = bankLoad(); B.best[s.bank] = Math.max(B.best[s.bank]||0, pct); bankSave(B); OK.setBest(ID, Math.max(OK.best(ID), bankDone()));
+    $("rT").textContent = pct>=80 ? "Bölüm tamam! 🏛️" : "Bölüm bitti"; $("rBig").textContent = `${s.ok}/${s.n}`; $("rSub").textContent = pct>=60 ? `%${pct} başarı · Sonraki bölüm açıldı` : `%${pct} başarı · Sonraki bölüm için en az %60 gerekir`;
   } else { $("rT").textContent = s.ok>=8 ? "Muhteşem! 🧠" : s.ok>=5 ? "İyi gidiyorsun" : "Zorlu bir turdu"; $("rBig").textContent = `${s.ok}/10`; $("rSub").textContent = `Yeni seviye: ${lvOf(s.mode)}`; }
   $("rNext").textContent = s.test ? "↻ Testi Tekrarla" : "Devam ▶"; OK.sfx.win(); OK.show("res");
 }
-$("rNext").onclick = ()=>{ OK.hide("res"); sess.test ? iqTest() : practice(sess.mode); };
-$("rHome").onclick = ()=>{ OK.hide("res"); home(); };
+const rNextDefault = ()=>{ OK.hide("res"); if(sess.bank!=null){ const B = bankLoad(); return bankStart((B.best[sess.bank]||0)>=60 && sess.bank<23 ? sess.bank+1 : sess.bank); } sess.test ? iqTest() : practice(sess.mode); };
+function bankLoad(){ return Object.assign({ok:[], seen:[], best:[]}, OK.load("iq_bank", {})); }
+function bankSave(B){ OK.save("iq_bank", B); }
+function bankDone(){ return bankLoad().ok.filter(Boolean).length; }
+function bankHome(){ screen = "bank"; $("title").textContent = "Uzman Soru Bankası"; show("sBank"); const B = bankLoad();
+  $("bankInfo").innerHTML = `<b>${bankDone()}</b> / 1200 soru doğru çözüldü · Her soru için 90 saniye · Bir bölümü açmak için öncekinde en az %60 gerekir.`;
+  $("bankGrid").innerHTML = [...Array(24)].map((_,i)=>{ const open = i===0 || (B.best[i-1]||0)>=60, b = B.best[i]; return `<button class="bk2${open?"":" lock"}" data-b="${i}"><b>${open?i+1:"🔒"}</b><small>${b!=null?`%${b}`:`${i*50+1}–${i*50+50}`}</small></button>`; }).join(""); }
+$("rNext").onclick = rNextDefault;
+function bankStart(b){ sess = {bank:b, mode:"banka", test:false, i:0, ok:0, n:BOL}; screen = "q"; $("title").textContent = `Uzman · Bölüm ${b+1}`; show("sQ"); nextQ(); }
+$("rHome").onclick = ()=>{ OK.hide("res"); sess && sess.bank!=null ? bankHome() : home(); };
+$("bankGrid").addEventListener("click", e=>{ const b = e.target.closest(".bk2"); if(!b || b.classList.contains("lock")) return; OK.ctx(); OK.sfx.click(); bankStart(+b.dataset.b); });
 // ---------- Hafıza dizisi ----------
 let mem = null;
 function memory(){ screen = "mem"; $("title").textContent = "Hafıza Dizisi"; show("sMem"); mem = {len:OK.load("iq_mem",3), input:"", busy:true};
@@ -308,8 +400,8 @@ $("hanoi").addEventListener("click", e=>{ const p = e.target.closest(".peg"); if
     $("rT").textContent = "Kule taşındı! 🗼"; $("rBig").textContent = `${hn.moves} hamle`; $("rSub").textContent = hn.moves===best ? "Mükemmel! En az hamlede çözdün." : `En az hamle: ${best}`; $("rNext").textContent = "Sonraki ▶"; $("rNext").onclick = ()=>{ OK.hide("res"); hanoi(); }; OK.sfx.win(); OK.show("res"); } });
 $("hReset").onclick = ()=>hanoi();
 // ---------- Geri ----------
-function back(){ if(screen==="home") OK.goCatalog(); else { OK.hide("res"); $("rNext").onclick = ()=>{ OK.hide("res"); sess.test ? iqTest() : practice(sess.mode); }; home(); } }
-$("backBtn").onclick = back; window.onBack = ()=>{ back(); return true; };
+function back(){ clearInterval(timerId); if(screen==="home") OK.goCatalog(); else { OK.hide("res"); $("rNext").onclick = rNextDefault; if(screen==="q" && sess && sess.bank!=null) bankHome(); else home(); } }
+window.__iq = {bankQ, genUzman, key}; $("backBtn").onclick = back; window.onBack = ()=>{ back(); return true; };
 home();
 }
 </script>

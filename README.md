@@ -1,6 +1,14 @@
 # Oyun Kutusu 🎮
 
-Tek uygulamada 32 Türkçe oyun, çalgı ve ders pratiği.
+Tek uygulamada 36 Türkçe oyun, çalgı ve ders pratiği.
+
+**v2.2 yenilikleri:**
+- **Minikler** bölümü (sesli anlatımlı, öğretici çocuk oyunları): Boyama Atölyesi (8 resim, sayılarla boyama, serbest çizim), Pasta Atölyesi (sayma, renk, hafıza), Harf Bahçesi (29 harfi iz sürerek yazma ve resimle eşleştirme), Sayı Parkı (4-5, 6-7, 8+ yaş: sayma, toplama, çıkarma, çarpma, şekiller, örüntü, saat, kesir).
+- **Zeka Arenası:** 1.200 soruluk Uzman Soru Bankası (24 bölüm × 50 soru, soru başına 90 sn, bölüm kilidi), yeni uzman problemleri (yalancı-doğrucu, yaş, işçi-havuz, sayı tabanı, saat açısı, gizli fonksiyon, yüzde zinciri, kombinasyon), daha zor IQ testi.
+- **Müzik:** yeni sesler (elektro bağlama, arabesk org, kanun); Nota Yağmuru'nda kategoriler, 7 arabesk tarzı özgün beste, İngilizce ve klasik telifsiz ezgiler (toplam 27 şarkı), sonsuz arabesk makamlar; piyanoya pedal, "Şarkı öğren" (yanan tuşu takip et) ve "Dinle"; bağlamada akustik/elektro geçişi.
+- Her oyunda ilk açılışta **"Nasıl oynanır?"** öğreticisi; başlıktaki **?** ile tekrar açılır.
+
+> Not: Telif hakları nedeniyle tanınmış sanatçıların şarkıları eklenmemiştir; arabesk bölümündeki ezgiler bu uygulama için yazılmış özgün bestelerdir.
 
 **v2.1 yenilikleri:** profil fotoğrafı (galeriden seçilir, kırpılıp cihazda saklanır), isim ve unvan; saate göre selamlama; her gün değişen **Günün Oyunu** vitrini; oynadıklarına göre **Senin İçin Önerilenler**; **En Çok Oynadıkların**; yeni kategoriler **Kart ve Masa** ve **Arcade**; 6 yeni oyun; 39 başarım.
 

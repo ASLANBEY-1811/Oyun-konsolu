@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Boyama Atölyesi</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#ffd6ec;--bg2:#c9b6ff;--panel:#ff7eb6;--panel2:#ff9bc8}
+body{background:linear-gradient(160deg,#ffe3f1,#e3d8ff);color:#4a2a5a}
+.topbar h1{color:#7a2a7a}
+.iconbtn{background:#ff7eb6}
+#home{width:100%;max-width:520px;flex:1;overflow:auto;padding-bottom:20px}
+.mods{display:flex;gap:6px;margin:4px 0 10px}
+.mods button{flex:1;border:none;border-radius:14px;padding:10px 4px;font-weight:900;font-family:inherit;font-size:14px;background:#fff;color:#7a2a7a;box-shadow:0 3px 0 #e2b6d6;cursor:pointer}
+.mods button.on{background:#ff7eb6;color:#fff;box-shadow:0 3px 0 #c9528a}
+.pics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pic{background:#fff;border-radius:20px;padding:8px;box-shadow:0 5px 0 #e2b6d6;cursor:pointer;text-align:center;font-weight:900;color:#7a2a7a;position:relative}
+.pic svg{width:100%;aspect-ratio:1;display:block}
+.pic .ok{position:absolute;top:8px;right:10px;font-size:20px}
+#paint{display:none;width:100%;max-width:520px;flex:1;flex-direction:column;min-height:0}
+#paint.on{display:flex}
+#stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+#stage svg,#stage canvas{background:#fff;border-radius:22px;box-shadow:0 6px 0 #e2b6d6;max-width:100%;max-height:100%;touch-action:none}
+#cvs{display:none}
+.pal{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:10px 0 6px}
+.pal button{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.15);cursor:pointer;position:relative;font-weight:900;color:#fff;font-size:14px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.pal button.on{transform:scale(1.18);border-color:#4a2a5a}
+.tools{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.tools button{border:none;border-radius:12px;padding:8px 11px;font-weight:900;font-family:inherit;background:#fff;color:#7a2a7a;box-shadow:0 3px 0 #e2b6d6;cursor:pointer;font-size:14px}
+.tools button.on{background:#ff7eb6;color:#fff}
+#cname{text-align:center;font-weight:900;font-size:18px;color:#7a2a7a;min-height:24px}
+.reg{cursor:pointer;transition:fill .25s}
+.num{font:900 13px system-ui;fill:#7a6a8a;pointer-events:none;text-anchor:middle;dominant-baseline:middle}
+.spark{position:absolute;pointer-events:none;font-size:22px;animation:sp .8s forwards}
+@keyframes sp{to{transform:translateY(-40px) scale(1.4);opacity:0}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1 id="title">🎨 Boyama Atölyesi</h1><div style="width:46px"></div>
+  </div>
+  <div id="home">
+    <div class="mods" id="mods"><button data-m="serbest" class="on">🖌️ Boya</button><button data-m="sayi">🔢 Sayılarla Boya</button><button data-m="ciz">✏️ Serbest Çiz</button></div>
+    <div class="pics" id="pics"></div>
+  </div>
+  <div id="paint">
+    <div id="cname"></div>
+    <div id="stage"><svg id="svg" viewBox="0 0 300 300"></svg><canvas id="cvs"></canvas></div>
+    <div class="pal" id="pal"></div>
+    <div class="tools" id="tools"></div>
+  </div>
+</div>
+<div class="overlay" id="done"><div class="card" style="background:linear-gradient(180deg,#ff9bc8,#c97ae0)"><h2>Harika! 🌟</h2><div class="sub" style="color:#fff" id="doneT"></div><button class="btn" id="doneNext">Başka resim boya</button><button class="btn sec" id="doneStay">Boyamaya devam</button></div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "boyama";
+const COLORS = [["Kırmızı","#ff4b5c"],["Turuncu","#ff9a3d"],["Sarı","#ffd93b"],["Yeşil","#4cd97b"],["Açık mavi","#6fd3ff"],["Mavi","#3d6fff"],["Mor","#a35cff"],["Pembe","#ff7eb6"],["Kahverengi","#9a6232"],["Siyah","#2a2a2a"],["Gri","#a0a0b0"],["Beyaz","#ffffff"],["Lila","#d6b8ff"],["Ten rengi","#ffd0a8"]];
+// Şekiller: c=daire, e=elips, r=dikdörtgen, p=yol. k = sayılarla boyada doğru renk (COLORS sırası)
+const PICS = [
+ {id:"kelebek", ad:"Kelebek", s:[["e",{cx:95,cy:105,rx:60,ry:48},7],["e",{cx:205,cy:105,rx:60,ry:48},7],["e",{cx:105,cy:200,rx:45,ry:40},6],["e",{cx:195,cy:200,rx:45,ry:40},6],["c",{cx:90,cy:100,r:18},2],["c",{cx:210,cy:100,r:18},2],["c",{cx:108,cy:205,r:13},4],["c",{cx:192,cy:205,r:13},4],["e",{cx:150,cy:155,rx:14,ry:75},9],["c",{cx:150,cy:72,r:18},9],["p",{d:"M142 58 Q125 25 110 30",fill:"none"},-1],["p",{d:"M158 58 Q175 25 190 30",fill:"none"},-1]]},
+ {id:"cicek", ad:"Çiçek", s:[["c",{cx:255,cy:45,r:28},2],["r",{x:143,y:150,width:14,height:110},3],["e",{cx:120,cy:205,rx:28,ry:12,transform:"rotate(-30 120 205)"},3],["e",{cx:180,cy:225,rx:28,ry:12,transform:"rotate(30 180 225)"},3],...[0,60,120,180,240,300].map(a=>["e",{cx:150,cy:85,rx:22,ry:40,transform:`rotate(${a} 150 120)`},a%120?7:12]),["c",{cx:150,cy:120,r:24},2],["p",{d:"M100 255 L200 255 L188 295 L112 295 Z"},8]]},
+ {id:"ev", ad:"Ev", s:[["r",{x:0,y:250,width:300,height:50},3],["c",{cx:250,cy:50,r:30},2],["r",{x:185,y:70,width:22,height:50},0],["p",{d:"M50 140 L150 60 L250 140 Z"},0],["r",{x:65,y:140,width:170,height:115},2],["r",{x:130,y:185,width:40,height:70},8],["r",{x:82,y:160,width:35,height:30},4],["r",{x:183,y:160,width:35,height:30},4],["e",{cx:70,cy:50,rx:40,ry:18},11]]},
+ {id:"kedi", ad:"Kedi", s:[["e",{cx:150,cy:220,rx:75,ry:60},1],["e",{cx:240,cy:240,rx:40,ry:12,transform:"rotate(-50 240 240)"},1],["p",{d:"M90 95 L100 35 L135 75 Z"},1],["p",{d:"M210 95 L200 35 L165 75 Z"},1],["c",{cx:150,cy:115,r:58},1],["e",{cx:127,cy:105,rx:10,ry:14},3],["e",{cx:173,cy:105,rx:10,ry:14},3],["p",{d:"M142 128 L158 128 L150 138 Z"},7],["p",{d:"M150 138 Q140 150 128 145 M150 138 Q160 150 172 145",fill:"none"},-1]]},
+ {id:"balik", ad:"Balık", s:[["r",{x:0,y:0,width:300,height:300},4],["r",{x:0,y:262,width:300,height:38},2],["p",{d:"M40 262 Q30 220 45 190 Q55 225 50 262 Z"},3],["p",{d:"M70 140 L20 95 L25 185 Z"},1],["e",{cx:140,cy:140,rx:85,ry:55},1],["p",{d:"M120 88 Q150 50 180 92 Z"},0],["c",{cx:190,cy:125,r:12},11],["c",{cx:250,cy:70,r:10},11],["c",{cx:265,cy:40,r:7},11],["p",{d:"M110 100 Q125 140 110 180",fill:"none"},-1]]},
+ {id:"gokkusagi", ad:"Gökkuşağı", s:[...[0,1,2,3,4,5].map(i=>{ const R = 130-i*16, r = R-16; return ["p",{d:`M${150-R} 220 A${R} ${R} 0 0 1 ${150+R} 220 L${150+r} 220 A${r} ${r} 0 0 0 ${150-r} 220 Z`},[0,1,2,3,5,6][i]]; }),["e",{cx:45,cy:225,rx:42,ry:24},11],["e",{cx:255,cy:225,rx:42,ry:24},11],["r",{x:0,y:255,width:300,height:45},3]]},
+ {id:"kale", ad:"Kale", s:[["r",{x:0,y:262,width:300,height:38},3],["r",{x:30,y:100,width:60,height:165},12],["r",{x:210,y:100,width:60,height:165},12],["r",{x:85,y:140,width:130,height:125},7],["p",{d:"M25 100 L60 50 L95 100 Z"},7],["p",{d:"M205 100 L240 50 L275 100 Z"},7],["p",{d:"M60 50 L60 20 L82 28 L60 36",fill:"none"},-1],["p",{d:"M240 50 L240 20 L262 28 L240 36"},0],["p",{d:"M125 265 L125 215 Q150 185 175 215 L175 265 Z"},8],["c",{cx:60,cy:140,r:12},2],["c",{cx:240,cy:140,r:12},2],["c",{cx:150,cy:165,r:14},4]]},
+ {id:"dondurma", ad:"Dondurma", s:[["p",{d:"M100 170 L200 170 L150 290 Z"},8],["c",{cx:150,cy:150,r:45},7],["c",{cx:115,cy:110,r:38},2],["c",{cx:185,cy:110,r:38},3],["c",{cx:150,cy:68,r:36},12],["c",{cx:150,cy:28,r:14},0],["p",{d:"M150 15 Q160 2 172 6",fill:"none"},-1]]},
+];
+let mode = "serbest", pic = null, col = 7, fills = OK.load(ID+"_fills", {}), done = OK.load(ID+"_done", []);
+function svgOf(p, small, f){
+  f = f || {};
+  return p.s.map(([t,a,k],i)=>{ const tag = {c:"circle",e:"ellipse",r:"rect",p:"path"}[t]; const fill = a.fill==="none" ? "none" : (f[i] || "#fff");
+    const attrs = Object.entries(a).filter(([x])=>x!=="fill").map(([x,v])=>`${x}="${v}"`).join(" ");
+    return `<${tag} ${attrs} data-i="${i}" class="${a.fill==="none"?"":"reg"}" fill="${fill}" stroke="#4a2a5a" stroke-width="${small?4:3}" stroke-linejoin="round" stroke-linecap="round"/>`; }).join("");
+}
+function home(){
+  $("home").style.display = "block"; $("paint").classList.remove("on"); $("title").textContent = "🎨 Boyama Atölyesi";
+  $("pics").innerHTML = PICS.map(p=>`<div class="pic" data-id="${p.id}"><svg viewBox="0 0 300 300">${svgOf(p, true, fills[p.id])}</svg>${p.ad}${done.includes(p.id)?'<span class="ok">⭐</span>':""}</div>`).join("");
+  if(mode==="ciz") $("pics").innerHTML = `<div class="pic" data-id="__ciz" style="grid-column:span 2;padding:30px;font-size:22px">✏️ Boş sayfa aç<br><small style="font-weight:700;color:#a77aa7">Parmağınla istediğini çiz</small></div>`;
+}
+$("mods").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; mode = b.dataset.m; [...$("mods").children].forEach(x=>x.classList.toggle("on", x===b)); OK.sfx.click(); home(); };
+$("pics").onclick = e=>{ const c = e.target.closest(".pic"); if(!c) return; OK.ctx(); c.dataset.id==="__ciz" ? openDraw() : open(PICS.find(p=>p.id===c.dataset.id)); };
+function palette(){ $("pal").innerHTML = COLORS.map(([n,h],i)=>`<button data-c="${i}" class="${i===col?"on":""}" style="background:${h}" aria-label="${n}">${mode==="sayi" && pic && usedNums().includes(i) ? usedNums().indexOf(i)+1 : ""}</button>`).join(""); $("cname").textContent = COLORS[col][0]; }
+const usedNums = () => [...new Set(pic.s.map(x=>x[2]).filter(k=>k>=0))];
+$("pal").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; col = +b.dataset.c; palette(); OK.tone(500+col*40, 0.08, "sine", 0.1); OK.say(COLORS[col][0]); if(drawing) ctx2.strokeStyle = COLORS[col][1]; };
+function open(p){
+  pic = p; drawing = false; $("home").style.display = "none"; $("paint").classList.add("on"); $("title").textContent = p.ad; $("svg").style.display = "block"; $("cvs").style.display = "none";
+  if(mode==="sayi") fills[p.id+"#n"] = fills[p.id+"#n"] || {};
+  const f = mode==="sayi" ? fills[p.id+"#n"] : (fills[p.id] = fills[p.id] || {});
+  $("svg").innerHTML = svgOf(p, false, f) + (mode==="sayi" ? `<g id="nums"></g>` : "");
+  if(mode==="sayi"){ const U = usedNums(), g = $("nums"); let h = ""; [...$("svg").querySelectorAll(".reg")].forEach(el=>{ const i = +el.dataset.i, k = p.s[i][2]; if(k<0 || f[i]) return; const bb = el.getBBox(); h += `<text class="num" x="${bb.x+bb.width/2}" y="${bb.y+bb.height/2}" data-n="${i}">${U.indexOf(k)+1}</text>`; }); g.innerHTML = h; }
+  fit(); palette();
+  $("tools").innerHTML = `<button id="tClear">🧽 Temizle</button>` + (mode==="serbest" ? `<button id="tMagic">🪄 Rastgele boya</button>` : `<button id="tHint">💡 İpucu</button>`);
+  $("tClear").onclick = ()=>{ for(const k in f) delete f[k]; save(); open(p); };
+  if($("tMagic")) $("tMagic").onclick = ()=>{ [...$("svg").querySelectorAll(".reg")].forEach(el=>{ const c = COLORS[(Math.random()*COLORS.length)|0][1]; el.setAttribute("fill", c); f[el.dataset.i] = c; }); save(); check(); OK.sfx.good(); };
+  if($("tHint")) $("tHint").onclick = ()=>{ const el = [...$("svg").querySelectorAll(".reg")].find(x=>!f[x.dataset.i] && p.s[x.dataset.i][2]>=0); if(!el) return; const k = p.s[el.dataset.i][2]; col = k; palette(); OK.say(`${usedNums().indexOf(k)+1} numara: ${COLORS[k][0]}`); el.animate([{opacity:1},{opacity:.3},{opacity:1}], {duration:500, iterations:2}); };
+  if(mode==="sayi") OK.say("Her numaranın bir rengi var. Renk düğmesindeki numaraya bak ve aynı numaralı yerleri boya.");
+}
+function fit(){ const st = $("stage"), m = Math.min(st.clientWidth, st.clientHeight) - 4; $("svg").style.width = $("svg").style.height = m + "px"; }
+function save(){ OK.save(ID+"_fills", fills); }
+function spark(x, y){ const s = document.createElement("div"); s.className = "spark"; s.textContent = ["✨","⭐","💖","🌸"][(Math.random()*4)|0]; s.style.left = x+"px"; s.style.top = y+"px"; $("stage").appendChild(s); setTimeout(()=>s.remove(), 800); }
+$("svg").addEventListener("pointerdown", e=>{
+  const el = e.target.closest(".reg"); if(!el || !pic) return; const i = +el.dataset.i, r = $("stage").getBoundingClientRect();
+  if(mode==="sayi"){ const k = pic.s[i][2], f = fills[pic.id+"#n"];
+    if(k!==col){ OK.sfx.bad(); OK.vib(30); OK.say(`Bu bölüm ${usedNums().indexOf(k)+1} numara. ${COLORS[k][0]} rengini seç.`); return; }
+    el.setAttribute("fill", COLORS[col][1]); f[i] = COLORS[col][1]; const t = $("svg").querySelector(`[data-n="${i}"]`); if(t) t.remove(); }
+  else { el.setAttribute("fill", COLORS[col][1]); fills[pic.id][i] = COLORS[col][1]; }
+  OK.tone(600+Math.random()*300, 0.1, "triangle", 0.1); spark(e.clientX - r.left, e.clientY - r.top); save(); check();
+});
+function check(){
+  const f = mode==="sayi" ? fills[pic.id+"#n"] : fills[pic.id], regs = pic.s.map((x,i)=>i).filter(i=>pic.s[i][1].fill!=="none");
+  if(regs.every(i=>f[i]) && !pic._celebrated){ pic._celebrated = true; if(!done.includes(pic.id)){ done.push(pic.id); OK.save(ID+"_done", done); OK.setBest(ID, done.length); }
+    setTimeout(()=>{ OK.sfx.win(); $("doneT").textContent = `${pic.ad} resmini tamamladın! Toplam ${done.length} resim.`; OK.say("Harika! Resmi tamamladın."); OK.show("done"); }, 400); }
+}
+$("doneNext").onclick = ()=>{ OK.hide("done"); pic && (pic._celebrated = false); home(); };
+$("doneStay").onclick = ()=>OK.hide("done");
+// ---------- Serbest çizim ----------
+let drawing = false, ctx2, size = 10, last = null, erase = false;
+function openDraw(){
+  pic = null; drawing = true; $("home").style.display = "none"; $("paint").classList.add("on"); $("title").textContent = "Serbest Çiz";
+  const cv = $("cvs"); $("svg").style.display = "none"; cv.style.display = "block";
+  const st = $("stage"), m = Math.min(st.clientWidth, st.clientHeight) - 4, d = devicePixelRatio||1; cv.style.width = cv.style.height = m+"px"; cv.width = cv.height = m*d;
+  ctx2 = cv.getContext("2d"); ctx2.scale(d,d); ctx2.fillStyle = "#fff"; ctx2.fillRect(0,0,m,m); ctx2.lineCap = ctx2.lineJoin = "round";
+  try{ const img = OK.load(ID+"_draw", null); if(img){ const im = new Image(); im.onload = ()=>ctx2.drawImage(im, 0, 0, m, m); im.src = img; } }catch(e){}
+  palette();
+  $("tools").innerHTML = [4,10,20].map(s=>`<button data-s="${s}" class="${s===size?"on":""}">${s===4?"İnce":s===10?"Orta":"Kalın"}</button>`).join("") + `<button id="tEr">🧽 Silgi</button><button id="tNew">📄 Yeni</button>`;
+  $("tools").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; if(b.dataset.s){ size = +b.dataset.s; erase = false; } if(b.id==="tEr") erase = !erase; if(b.id==="tNew"){ ctx2.fillStyle = "#fff"; ctx2.fillRect(0,0,m,m); OK.save(ID+"_draw", null); }
+    [...$("tools").children].forEach(x=>x.classList.toggle("on", (x.dataset.s && +x.dataset.s===size && !erase) || (x.id==="tEr" && erase))); };
+}
+const cv = $("cvs");
+cv.addEventListener("pointerdown", e=>{ const r = cv.getBoundingClientRect(); last = [e.clientX-r.left, e.clientY-r.top]; cv.setPointerCapture(e.pointerId); dot(last); });
+cv.addEventListener("pointermove", e=>{ if(!last) return; const r = cv.getBoundingClientRect(), p = [e.clientX-r.left, e.clientY-r.top]; ctx2.strokeStyle = erase ? "#fff" : COLORS[col][1]; ctx2.lineWidth = erase ? 26 : size; ctx2.beginPath(); ctx2.moveTo(...last); ctx2.lineTo(...p); ctx2.stroke(); last = p; });
+const end = ()=>{ if(!last) return; last = null; try{ OK.save(ID+"_draw", cv.toDataURL("image/jpeg", 0.6)); }catch(e){} };
+cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+function dot(p){ ctx2.fillStyle = erase ? "#fff" : COLORS[col][1]; ctx2.beginPath(); ctx2.arc(p[0], p[1], (erase?26:size)/2, 0, 7); ctx2.fill(); }
+function back(){ if($("done").classList.contains("show")){ OK.hide("done"); return; } if($("paint").classList.contains("on")){ if(pic) pic._celebrated = false; home(); } else OK.goCatalog(); }
+$("backBtn").onclick = back; window.onBack = ()=>{ back(); return true; };
+addEventListener("resize", ()=>{ if(pic) fit(); });
+home();
+}
+</script>
+</body>
+</html>
