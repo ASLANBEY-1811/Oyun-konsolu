@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Balon Patlat</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:#1a1440}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;padding:0 12px;pointer-events:none;z-index:5;gap:8px}
+.hud .iconbtn{pointer-events:auto}
+.hb{background:rgba(255,255,255,.1);border-radius:12px;padding:4px 10px;font-weight:900;font-size:15px;text-align:center}
+.hb span{display:block;font-size:10px;color:#b9b0ff;letter-spacing:1px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="hb"><span>BÖLÜM</span><b id="lvl">1</b></div><div class="hb"><span>SKOR</span><b id="score">0</b></div><div class="hb"><span>EN İYİ</span><b id="best">0</b></div>
+</div>
+<div class="overlay" id="over"><div class="card">
+  <h2 id="oT"></h2><div class="big" id="oS"></div><div class="sub" id="oSub"></div>
+  <button class="btn" id="oAgain"></button><button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "balon", cv = $("cv"), g = cv.getContext("2d");
+const COL = ["#ff4b5c","#3d8bff","#3fd16b","#ffd23b","#b65cff","#ff8c1a"];
+const NC = 10;
+let W, H, R, ox, oy, grid, rows, colors, cur, nxt, shot, aim = null, level = OK.load(ID+"_lv", 1), score = 0, best = OK.best(ID), misses, parts = [], falling = [], over = false, shooter, danger, last = 0;
+function resize(){ const d = devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0);
+  const bw = Math.min(W-16, 520); R = bw/(NC*2+1); ox = (W-bw)/2 + R; oy = Math.max(70, H*0.1) + R; shooter = {x:W/2, y:H - Math.max(90, H*0.12)}; danger = shooter.y - R*3.2; }
+const cols = r => r%2 ? NC-1 : NC;
+const pos = (r, c) => ({x: ox + c*2*R + (r%2 ? R : 0), y: oy + r*R*1.74});
+function cellAt(x, y){ const r = Math.max(0, Math.round((y-oy)/(R*1.74))); const c = Math.round((x - ox - (r%2?R:0))/(2*R)); return [r, Math.max(0, Math.min(cols(r)-1, c))]; }
+function nbrs(r, c){ const o = r%2 ? [[-1,0],[-1,1],[0,-1],[0,1],[1,0],[1,1]] : [[-1,-1],[-1,0],[0,-1],[0,1],[1,-1],[1,0]]; return o.map(([dr,dc])=>[r+dr, c+dc]).filter(([a,b])=>a>=0 && b>=0 && b<cols(a)); }
+const get = (r,c) => grid[r] ? grid[r][c] : null;
+function startLevel(){
+  colors = Math.min(6, 3 + Math.floor((level+1)/2)); rows = Math.min(11, 5 + Math.floor(level/2)); grid = []; misses = 0; over = false; falling = [];
+  for(let r=0;r<rows;r++){ grid[r] = []; for(let c=0;c<cols(r);c++){ // küçük renk kümeleri oluştur
+    let col = (Math.random()<0.55 && c>0) ? grid[r][c-1] : (Math.random()<0.4 && r>0 && grid[r-1][c]!=null) ? grid[r-1][c] : (Math.random()*colors)|0; grid[r][c] = col; } }
+  cur = pick(); nxt = pick(); shot = null; $("lvl").textContent = level; $("score").textContent = score; $("best").textContent = best;
+}
+function present(){ const s = new Set(); grid.forEach(row=>row && row.forEach(v=>{ if(v!=null) s.add(v); })); return [...s]; }
+function pick(){ const p = present(); return p.length ? p[(Math.random()*p.length)|0] : (Math.random()*colors)|0; }
+function fire(){
+  if(!aim || shot || over) return; const a = Math.atan2(aim.y - shooter.y, aim.x - shooter.x); if(a > -0.12 || a < -Math.PI+0.12) return;
+  shot = {x:shooter.x, y:shooter.y, vx:Math.cos(a)*R*0.75, vy:Math.sin(a)*R*0.75, c:cur}; cur = nxt; nxt = pick(); OK.tone(500,0.06,"triangle",0.1,0,800);
+}
+function settle(r, c, col){
+  while(grid.length <= r) grid.push(Array(cols(grid.length)).fill(null));
+  grid[r][c] = col;
+  // aynı renkli bağlantılı grup
+  const same = [[r,c]], seen = new Set([r+","+c]);
+  for(let i=0;i<same.length;i++) for(const [a,b] of nbrs(...same[i])){ const k = a+","+b; if(!seen.has(k) && get(a,b)===col){ seen.add(k); same.push([a,b]); } }
+  if(same.length >= 3){
+    same.forEach(([a,b])=>{ const p = pos(a,b); burst(p.x, p.y, COL[grid[a][b]]); grid[a][b] = null; });
+    // tavana bağlı olmayanları düşür
+    const anchored = new Set(), q = []; (grid[0]||[]).forEach((v,c2)=>{ if(v!=null){ anchored.add("0,"+c2); q.push([0,c2]); } });
+    for(let i=0;i<q.length;i++) for(const [a,b] of nbrs(...q[i])){ const k = a+","+b; if(!anchored.has(k) && get(a,b)!=null){ anchored.add(k); q.push([a,b]); } }
+    let dropped = 0; grid.forEach((row,a)=>row && row.forEach((v,b)=>{ if(v!=null && !anchored.has(a+","+b)){ const p = pos(a,b); falling.push({x:p.x, y:p.y, vy:-2, vx:(Math.random()-.5)*3, c:v}); grid[a][b] = null; dropped++; } }));
+    const pts = same.length*10 + dropped*25; score += pts; misses = 0;
+    OK.tone(660+same.length*30,0.1,"triangle",0.14); if(dropped) OK.tone(990,0.15,"triangle",0.12,0.08); OK.vib(dropped?[15,20,15]:12);
+  } else { misses++; OK.tone(300,0.05,"triangle",0.08);
+    if(misses >= Math.max(4, 8 - Math.floor(level/2))){ misses = 0; addRow(); } }
+  $("score").textContent = score; if(score>best){ best = score; OK.setBest(ID, best); $("best").textContent = best; }
+  while(grid.length && grid[grid.length-1].every(v=>v==null)) grid.pop();
+  if(!present().length){ over = true; OK.sfx.win(); level++; OK.save(ID+"_lv", level); setTimeout(()=>end(true), 700); return; }
+  if(cur!=null && !present().includes(cur)) cur = pick(); if(!present().includes(nxt)) nxt = pick();
+  if(grid.some((row,a)=>row && row.some(v=>v!=null) && pos(a,0).y + R > danger)){ over = true; OK.sfx.over(); setTimeout(()=>end(false), 600); }
+}
+function addRow(){ // tavandan yeni satır it (sütun kaymasını korumak için iki satır birden ekle)
+  const p = present(); const mk = n => [...Array(n)].map(()=>p[(Math.random()*p.length)|0]);
+  grid.unshift(mk(cols(1)).slice(0, NC-1)); grid.unshift(mk(NC));
+  OK.tone(150,0.3,"sawtooth",0.08,0,90);
+}
+function burst(x, y, c){ for(let i=0;i<8;i++){ const a = Math.random()*6.28; parts.push({x, y, vx:Math.cos(a)*3, vy:Math.sin(a)*3, l:1, c}); } }
+function end(win){ $("oT").textContent = win ? `🎉 Bölüm ${level-1} temizlendi!` : "Balonlar aşağı ulaştı!"; $("oS").textContent = score; $("oSub").textContent = `En iyi: ${best}`;
+  $("oAgain").textContent = win ? `Bölüm ${level} ▶` : "↻ Tekrar Dene"; $("oAgain").onclick = ()=>{ OK.hide("over"); if(!win) score = 0; startLevel(); }; OK.show("over"); }
+function update(dt){
+  const k = dt/16.67;
+  for(const p of parts){ p.x+=p.vx*k; p.y+=p.vy*k; p.l-=0.04*k; } parts = parts.filter(p=>p.l>0);
+  for(const f of falling){ f.vy += 0.5*k; f.x += f.vx*k; f.y += f.vy*k; } falling = falling.filter(f=>f.y<H+40);
+  if(!shot) return;
+  for(let s=0;s<4;s++){
+    shot.x += shot.vx*k/4; shot.y += shot.vy*k/4;
+    const L = ox - R, Rr = ox + (NC-1)*2*R + R; if(shot.x < L + R){ shot.x = L + R; shot.vx *= -1; } if(shot.x > Rr - R){ shot.x = Rr - R; shot.vx *= -1; }
+    let hit = shot.y <= oy;
+    if(!hit) for(let r=0;r<grid.length && !hit;r++) for(let c=0;c<(grid[r]||[]).length;c++){ if(grid[r][c]==null) continue; const p = pos(r,c); if(Math.hypot(p.x-shot.x, p.y-shot.y) < R*1.75){ hit = true; break; } }
+    if(hit){ let [r, c] = cellAt(shot.x, shot.y);
+      if(get(r,c)!=null){ // en yakın boş komşu
+        let bestC = null, bd = 1e9; const cand = [[r,c], ...nbrs(r,c), ...nbrs(r+1, Math.min(c, cols(r+1)-1))];
+        for(const [a,b] of cand){ if(a<0 || get(a,b)!=null) continue; const p = pos(a,b), d = Math.hypot(p.x-shot.x, p.y-shot.y); if(d<bd){ bd = d; bestC = [a,b]; } } if(bestC) [r,c] = bestC; }
+      const col = shot.c; shot = null; settle(r, c, col); return; }
+  }
+}
+function ball(x, y, c, r){ const gr = g.createRadialGradient(x-r*0.35, y-r*0.35, r*0.15, x, y, r); gr.addColorStop(0,"#fff"); gr.addColorStop(0.25, COL[c]); gr.addColorStop(1, shade(COL[c])); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r*0.95, 0, 7); g.fill(); }
+function shade(h){ const n = parseInt(h.slice(1),16); return `rgb(${(n>>16)*0.55|0},${((n>>8)&255)*0.55|0},${(n&255)*0.55|0})`; }
+function draw(){
+  const bg = g.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#2b1f6b"); bg.addColorStop(1,"#120c33"); g.fillStyle = bg; g.fillRect(0,0,W,H);
+  const L = ox - R, Rr = ox + (NC-1)*2*R + R; g.fillStyle = "rgba(255,255,255,.05)"; g.fillRect(L, oy-R, Rr-L, shooter.y-oy+R*2);
+  g.strokeStyle = "rgba(255,80,100,.5)"; g.setLineDash([8,8]); g.beginPath(); g.moveTo(L, danger); g.lineTo(Rr, danger); g.stroke(); g.setLineDash([]);
+  if(grid) grid.forEach((row,r)=>row && row.forEach((v,c)=>{ if(v!=null){ const p = pos(r,c); ball(p.x, p.y, v, R); } }));
+  for(const f of falling) ball(f.x, f.y, f.c, R);
+  for(const p of parts){ g.globalAlpha = Math.max(0,p.l); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, 4, 0, 7); g.fill(); } g.globalAlpha = 1;
+  // nişan çizgisi (bir sekmeyle)
+  if(aim && !shot && !over){ let a = Math.atan2(aim.y - shooter.y, aim.x - shooter.x); if(a < -0.12 && a > -Math.PI+0.12){ let x = shooter.x, y = shooter.y, vx = Math.cos(a), vy = Math.sin(a); g.fillStyle = "rgba(255,255,255,.7)";
+    for(let i=0;i<60;i++){ x += vx*R*0.6; y += vy*R*0.6; if(x < L+R){ x = L+R; vx*=-1; } if(x > Rr-R){ x = Rr-R; vx*=-1; } if(y < oy) break; if(i%2===0){ g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); } } } }
+  // atıcı
+  g.fillStyle = "#3a2f7a"; g.beginPath(); g.arc(shooter.x, shooter.y + R*0.6, R*2, Math.PI, 0); g.fill();
+  if(cur!=null && !over) ball(shooter.x, shooter.y, cur, R);
+  if(nxt!=null){ ball(shooter.x + R*3.4, shooter.y + R*0.6, nxt, R*0.7); g.fillStyle = "#b9b0ff"; g.font = `800 ${Math.max(10,R*0.5)}px system-ui`; g.textAlign = "center"; g.fillText("sıradaki · değiştir", shooter.x + R*3.4, shooter.y + R*2.1); }
+  if(shot) ball(shot.x, shot.y, shot.c, R);
+}
+function loop(t){ const dt = Math.min(40, t-last); last = t; if(grid){ update(dt); draw(); } requestAnimationFrame(loop); }
+cv.addEventListener("pointerdown", e=>{ OK.ctx(); if(Math.hypot(e.clientX-(shooter.x+R*3.4), e.clientY-(shooter.y+R*0.6)) < R*1.6){ [cur, nxt] = [nxt, cur]; OK.sfx.click(); return; } aim = {x:e.clientX, y:e.clientY}; });
+addEventListener("pointermove", e=>{ if(aim) aim = {x:e.clientX, y:e.clientY}; });
+addEventListener("pointerup", ()=>{ if(aim){ fire(); aim = null; } });
+addEventListener("resize", resize);
+resize(); startLevel(); requestAnimationFrame(t=>{ last = t; loop(t); });
+window.__bl = ()=>({shooter, cur, grid:grid.map(r=>r.slice()), R, ox, oy, over});
+}
+</script>
+</body>
+</html>

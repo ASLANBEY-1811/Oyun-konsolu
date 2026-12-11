@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tuğla Kır</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:#0e1530}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;padding:0 12px;pointer-events:none;z-index:5;gap:8px}
+.hud .iconbtn{pointer-events:auto}
+.hb{background:rgba(255,255,255,.1);border-radius:12px;padding:4px 10px;font-weight:900;font-size:15px;text-align:center}
+.hb span{display:block;font-size:10px;color:#9fb3ff;letter-spacing:1px}
+#tip{position:fixed;left:0;right:0;top:55%;text-align:center;font-weight:900;font-size:18px;color:#cfe0ff;pointer-events:none;z-index:5}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <button class="iconbtn" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="hb"><span>BÖLÜM</span><b id="lvl">1</b></div><div class="hb"><span>SKOR</span><b id="score">0</b></div><div class="hb"><span>CAN</span><b id="lives">❤❤❤</b></div>
+</div>
+<div id="tip">Raketi parmağınla kaydır · Başlamak için dokun</div>
+<div class="overlay" id="over"><div class="card">
+  <h2 id="oT"></h2><div class="big" id="oS"></div><div class="sub" id="oSub"></div>
+  <button class="btn" id="oAgain"></button><button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "tugla", cv = $("cv"), g = cv.getContext("2d");
+const BC = ["#ff4b5c","#ff9a3d","#ffd23b","#3fd16b","#3db8e8","#6a7bff","#b65cff"];
+let W, H, S, pad, balls, bricks, drops, parts, level = 1, score = 0, lives = 3, waiting = true, best = OK.best(ID), last = 0, fx = {wide:0, slow:0}, over = false;
+function resize(){ const d = devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0); S = Math.min(W/400, H/760); }
+function buildLevel(){
+  bricks = []; const cols = 8, rows = Math.min(10, 4 + Math.floor(level/2)), bw = (Math.min(W,520) - 20)/cols, bh = 22*S, x0 = (W - bw*cols)/2, y0 = Math.max(80, H*0.12);
+  const pattern = level % 5;
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+    let on = true; if(pattern===1) on = (r+c)%2===0; else if(pattern===2) on = Math.abs(c-3.5) <= r*0.6+0.6; else if(pattern===3) on = r%2===0 || c===0 || c===cols-1; else if(pattern===4) on = !(r>1 && r<rows-1 && c>1 && c<cols-2);
+    if(!on) continue; const hp = 1 + (r < Math.floor(level/3) ? 1 : 0) + (level>6 && r===0 ? 1 : 0); const steel = level>3 && Math.random()<0.04;
+    bricks.push({x:x0+c*bw+2, y:y0+r*(bh+4), w:bw-4, h:bh, hp: steel ? 99 : hp, max:hp, c:BC[r%BC.length], steel}); }
+}
+function resetBall(){ balls = [{x:pad.x, y:pad.y - 14*S, vx:0, vy:0, r:8*S, stuck:true}]; waiting = true; $("tip").style.display = "block"; }
+function startGame(fresh){ OK.hide("over"); over = false; if(fresh){ level = 1; score = 0; lives = 3; } pad = {x:W/2, y:H - Math.max(70, H*0.1), w:90*S, h:14*S}; drops = []; parts = []; fx = {wide:0, slow:0}; buildLevel(); resetBall(); hud(); }
+function hud(){ $("lvl").textContent = level; $("score").textContent = score; $("lives").textContent = "❤".repeat(Math.max(0,lives)); }
+function launch(){ if(!waiting) return; waiting = false; $("tip").style.display = "none"; const sp = (6 + level*0.35)*S; balls.forEach(b=>{ b.stuck = false; const a = -Math.PI/2 + (Math.random()-.5)*0.6; b.vx = Math.cos(a)*sp; b.vy = Math.sin(a)*sp; }); OK.ctx(); }
+function burst(x, y, c, n){ for(let i=0;i<n;i++){ const a = Math.random()*6.28; parts.push({x, y, vx:Math.cos(a)*3, vy:Math.sin(a)*3, l:1, c}); } }
+function update(dt){
+  const k = dt/16.67;
+  for(const p of parts){ p.x+=p.vx*k; p.y+=p.vy*k; p.vy+=0.15*k; p.l-=0.04*k; } parts = parts.filter(p=>p.l>0);
+  if(over || !bricks) return;
+  fx.wide = Math.max(0, fx.wide - dt); fx.slow = Math.max(0, fx.slow - dt);
+  pad.w = (fx.wide>0 ? 140 : 90)*S;
+  const spMul = fx.slow>0 ? 0.6 : 1;
+  for(const b of balls){
+    if(b.stuck){ b.x = pad.x; b.y = pad.y - b.r - 2; continue; }
+    const steps = 3;
+    for(let s=0;s<steps;s++){
+      b.x += b.vx*k*spMul/steps; b.y += b.vy*k*spMul/steps;
+      if(b.x < b.r){ b.x = b.r; b.vx = Math.abs(b.vx); } if(b.x > W-b.r){ b.x = W-b.r; b.vx = -Math.abs(b.vx); } if(b.y < 60*S){ b.y = 60*S; b.vy = Math.abs(b.vy); }
+      // raket
+      if(b.vy>0 && b.y + b.r >= pad.y - pad.h/2 && b.y < pad.y + pad.h && Math.abs(b.x - pad.x) < pad.w/2 + b.r){
+        const off = (b.x - pad.x)/(pad.w/2), sp = Math.hypot(b.vx, b.vy)*1.01, a = -Math.PI/2 + off*1.05; b.vx = Math.cos(a)*sp; b.vy = Math.sin(a)*sp; b.y = pad.y - pad.h/2 - b.r; OK.tone(440,0.04,"square",0.05); }
+      // tuğlalar
+      for(const br of bricks){ if(br.hp<=0) continue;
+        const nx = Math.max(br.x, Math.min(b.x, br.x+br.w)), ny = Math.max(br.y, Math.min(b.y, br.y+br.h));
+        if((b.x-nx)**2 + (b.y-ny)**2 < b.r*b.r){
+          const ox = Math.min(b.x + b.r - br.x, br.x + br.w - (b.x - b.r)), oy = Math.min(b.y + b.r - br.y, br.y + br.h - (b.y - b.r));
+          if(ox < oy) b.vx *= -1; else b.vy *= -1;
+          if(!br.steel){ br.hp--; if(br.hp<=0){ score += 10*level; burst(br.x+br.w/2, br.y+br.h/2, br.c, 10); OK.tone(600+Math.random()*300,0.06,"triangle",0.1); OK.vib(6);
+            if(Math.random()<0.13) drops.push({x:br.x+br.w/2, y:br.y, t:["genis","coklu","yavas","can"][(Math.random()*4)|0]}); } else OK.tone(300,0.05,"triangle",0.08); }
+          else OK.tone(900,0.04,"square",0.05);
+          hud(); break; } }
+    }
+  }
+  balls = balls.filter(b=>b.y < H + 30);
+  if(!balls.length){ lives--; hud(); OK.tone(140,0.4,"sawtooth",0.12,0,60); OK.vib([50,40,50]); if(lives<=0) return end(false); resetBall(); }
+  for(const d of drops){ d.y += 2.6*S*k; if(d.y > pad.y - pad.h && d.y < pad.y + pad.h && Math.abs(d.x - pad.x) < pad.w/2 + 10){ d.got = true; OK.sfx.good();
+    if(d.t==="genis") fx.wide = 12000; else if(d.t==="yavas") fx.slow = 10000; else if(d.t==="can"){ lives = Math.min(5, lives+1); hud(); } else { const src = balls[0]; if(src) for(let i=0;i<2;i++){ const a = Math.atan2(src.vy, src.vx) + (i?0.4:-0.4), sp = Math.hypot(src.vx, src.vy)||6*S; balls.push({x:src.x, y:src.y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, r:src.r}); } } } }
+  drops = drops.filter(d=>!d.got && d.y < H+20);
+  if(bricks.every(b=>b.hp<=0 || b.steel)){ level++; score += 100; OK.sfx.win(); if(score>best){ best = score; OK.setBest(ID, best); } buildLevel(); drops = []; resetBall(); hud(); }
+}
+function end(){ over = true; if(score>best){ best = score; OK.setBest(ID, best); } $("oT").textContent = "Oyun Bitti"; $("oS").textContent = score; $("oSub").textContent = `${level}. bölüme ulaştın · En iyi ${best}`; $("oAgain").textContent = "↻ Yeniden Başla"; $("oAgain").onclick = ()=>startGame(true); OK.sfx.over(); OK.show("over"); }
+function rr(x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+function draw(){
+  const bg = g.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#16204a"); bg.addColorStop(1,"#07091a"); g.fillStyle = bg; g.fillRect(0,0,W,H);
+  if(!bricks) return;
+  for(const br of bricks){ if(br.hp<=0) continue; const gr = g.createLinearGradient(0, br.y, 0, br.y+br.h); const c = br.steel ? "#8a93a6" : br.c; gr.addColorStop(0, "#fff"); gr.addColorStop(0.12, c); gr.addColorStop(1, c);
+    g.globalAlpha = br.steel ? 1 : 0.55 + 0.45*br.hp/br.max; g.fillStyle = gr; rr(br.x, br.y, br.w, br.h, 5); g.fill(); g.globalAlpha = 1;
+    if(br.hp>1 && !br.steel){ g.fillStyle = "rgba(0,0,0,.35)"; g.font = `900 ${12*S}px system-ui`; g.textAlign = "center"; g.fillText(br.hp, br.x+br.w/2, br.y+br.h*0.72); } }
+  const ICON = {genis:"↔", coklu:"⁂", yavas:"🐢", can:"❤"};
+  for(const d of drops){ g.fillStyle = "rgba(255,255,255,.2)"; g.beginPath(); g.arc(d.x, d.y, 14*S, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = `900 ${15*S}px system-ui`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ICON[d.t], d.x, d.y+1); g.textBaseline = "alphabetic"; }
+  const pg = g.createLinearGradient(0, pad.y-pad.h/2, 0, pad.y+pad.h/2); pg.addColorStop(0,"#bfe6ff"); pg.addColorStop(1,"#2a7fff"); g.fillStyle = pg; rr(pad.x-pad.w/2, pad.y-pad.h/2, pad.w, pad.h, pad.h/2); g.fill();
+  for(const b of balls){ g.fillStyle = "#fff"; g.shadowColor = "#7cf3ff"; g.shadowBlur = 12; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.fill(); g.shadowBlur = 0; }
+  for(const p of parts){ g.globalAlpha = Math.max(0,p.l); g.fillStyle = p.c; g.fillRect(p.x-3, p.y-3, 6, 6); } g.globalAlpha = 1;
+}
+function loop(t){ const dt = Math.min(40, t-last); last = t; update(dt); draw(); requestAnimationFrame(loop); }
+const movePad = x => { if(pad) pad.x = Math.max(pad.w/2, Math.min(W-pad.w/2, x)); };
+cv.addEventListener("pointerdown", e=>{ movePad(e.clientX); launch(); });
+addEventListener("pointermove", e=>{ if(e.buttons || e.pointerType!=="mouse" || true) movePad(e.clientX); });
+addEventListener("keydown", e=>{ if(e.key==="ArrowLeft") movePad(pad.x-30); if(e.key==="ArrowRight") movePad(pad.x+30); if(e.key===" ") launch(); });
+$("backBtn").onclick = ()=>OK.goCatalog();
+addEventListener("resize", ()=>{ resize(); });
+window.__tg = ()=>({b:balls&&balls[0]?{x:balls[0].x,y:balls[0].y}:null, lives, score, level, n:bricks.filter(b=>b.hp>0&&!b.steel).length});
+resize(); startGame(true); requestAnimationFrame(t=>{ last = t; loop(t); });
+}
+</script>
+</body>
+</html>

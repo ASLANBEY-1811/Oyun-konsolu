@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Meyve Kes</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:#3a2214}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;padding:0 12px;pointer-events:none;z-index:5;gap:8px}
+.hud .iconbtn{pointer-events:auto}
+#score{font-size:40px;font-weight:900;color:#ffd34d;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+#miss{font-size:24px;letter-spacing:2px}
+#combo{position:fixed;left:0;right:0;top:30%;text-align:center;font-weight:900;font-size:34px;color:#ffd34d;text-shadow:0 3px 0 rgba(0,0,0,.4);pointer-events:none;opacity:0;z-index:5}
+#combo.on{animation:pp .9s}
+@keyframes pp{0%{opacity:0;transform:scale(.5)}20%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:translateY(-30px)}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div id="score">0</div><div id="miss">✖✖✖</div>
+</div>
+<div id="combo"></div>
+<div class="overlay show" id="start"><div class="card">
+  <h2>🍉 Meyve Kes</h2>
+  <div class="sub">Parmağını kaydırarak havaya fırlayan meyveleri kes! Tek hamlede birden çok meyve = <b>kombo</b>. 💣 Bombalara dokunma, 3 meyve kaçırırsan oyun biter.</div>
+  <div class="sub" id="bestT"></div>
+  <button class="btn" id="goBtn">▶ BAŞLA</button>
+</div></div>
+<div class="overlay" id="over"><div class="card">
+  <h2 id="oT">Oyun Bitti</h2><div id="oRec" class="newrec" style="display:none">🎉 YENİ REKOR! 🎉</div><div class="big" id="oS">0</div><div class="sub" id="oSub"></div>
+  <button class="btn" id="oAgain">↻ Tekrar</button><button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "meyve", cv = $("cv"), g = cv.getContext("2d");
+const FR = [{n:"karpuz", c:"#2e9e3e", in:"#ff4b5c", r:1.25},{n:"portakal", c:"#ff9a1a", in:"#ffc46b", r:0.95},{n:"elma", c:"#e0262f", in:"#fff2cc", r:0.9},{n:"limon", c:"#ffe11a", in:"#fff8b3", r:0.85},{n:"üzüm", c:"#7b3fb5", in:"#c9a3ef", r:0.7},{n:"kivi", c:"#8a6a2a", in:"#7cc742", r:0.8},{n:"şeftali", c:"#ffab7a", in:"#ffd19e", r:0.9}];
+let items, halves = [], splats = [], parts = [], trail = [], W, H, S, score, miss, running = false, last = 0, spawnT, t0, best = OK.best(ID), startBest, sliceN = 0, sliceT = 0;
+function resize(){ const d = devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0); S = Math.min(W/400, H/760); }
+function start(){ OK.ctx(); OK.hide("start"); OK.hide("over"); items = []; halves = []; splats = []; parts = []; trail = []; score = 0; miss = 0; spawnT = 600; t0 = performance.now(); running = true; startBest = best; hud(); }
+function hud(){ $("score").textContent = score; $("miss").innerHTML = [0,1,2].map(i=>`<span style="color:${i<miss?"#ff4b5c":"rgba(255,255,255,.35)"}">✖</span>`).join(""); }
+function spawn(){
+  const el = (performance.now()-t0)/1000, n = 1 + (Math.random() < Math.min(0.7, el/60) ? 1 + ((Math.random()*Math.min(4, 1+el/30))|0) : 0);
+  for(let i=0;i<n;i++){ const bomb = Math.random() < Math.min(0.22, 0.06 + el/400); const x = W*(0.15 + Math.random()*0.7);
+    items.push({x, y:H+40, vx:(W/2 - x)*0.006 + (Math.random()-.5)*2*S, vy:-(H*0.024 + Math.random()*H*0.006), r:34*S*(bomb?0.85:FR[0].r), rot:0, vr:(Math.random()-.5)*0.15, bomb, f: bomb ? null : FR[(Math.random()*FR.length)|0]});
+    const it = items[items.length-1]; if(it.f) it.r = 34*S*it.f.r; }
+  OK.tone(180,0.1,"sine",0.12,0,260);
+}
+function segHit(ax, ay, bx, by, cx, cy, r){ const dx = bx-ax, dy = by-ay, l = dx*dx+dy*dy || 1; let t = ((cx-ax)*dx + (cy-ay)*dy)/l; t = Math.max(0, Math.min(1, t)); const px = ax+t*dx, py = ay+t*dy; return (px-cx)**2 + (py-cy)**2 < r*r; }
+function slice(ax, ay, bx, by){
+  for(const it of items){ if(it.cut || !segHit(ax, ay, bx, by, it.x, it.y, it.r)) continue;
+    it.cut = true;
+    if(it.bomb){ running = false; for(let i=0;i<60;i++){ const a = Math.random()*6.28, v = Math.random()*8; parts.push({x:it.x, y:it.y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, l:1.4, c:["#fff","#ffd34d","#ff8a3d","#333"][i%4]}); } OK.tone(70,0.8,"sawtooth",0.3,0,30); OK.vib([100,50,100]); setTimeout(end, 900); return; }
+    const ang = Math.atan2(by-ay, bx-ax); halves.push({x:it.x, y:it.y, vx:it.vx - Math.sin(ang)*2, vy:it.vy + Math.cos(ang)*2 - 1, rot:ang, vr:-0.08, f:it.f, r:it.r, side:0}, {x:it.x, y:it.y, vx:it.vx + Math.sin(ang)*2, vy:it.vy - Math.cos(ang)*2 - 1, rot:ang, vr:0.08, f:it.f, r:it.r, side:1});
+    splats.push({x:it.x, y:it.y, r:it.r*1.6, c:it.f.in, l:1});
+    for(let i=0;i<12;i++){ const a = Math.random()*6.28, v = Math.random()*5; parts.push({x:it.x, y:it.y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, l:1, c:it.f.in}); }
+    score++; sliceN++; sliceT = performance.now(); OK.tone(800+Math.random()*300,0.06,"triangle",0.1); OK.tone(240,0.08,"sawtooth",0.05); OK.vib(8); hud(); }
+}
+function comboCheck(){ if(sliceN>=3){ const bonus = sliceN; score += bonus; hud(); const c = $("combo"); c.textContent = `${sliceN}'li KOMBO! +${bonus}`; c.classList.remove("on"); void c.offsetWidth; c.classList.add("on"); OK.sfx.win(); } sliceN = 0; }
+function end(){ running = false; if(score>best){ best = score; OK.setBest(ID, best); } $("oS").textContent = score; $("oRec").style.display = score>startBest ? "block" : "none"; $("oSub").textContent = `En iyi: ${best}`; OK.sfx.over(); OK.show("over"); }
+function update(dt){
+  const k = dt/16.67, grav = 0.38*S;
+  for(const p of parts){ p.x+=p.vx*k; p.y+=p.vy*k; p.vy+=0.2*k; p.l-=0.025*k; } parts = parts.filter(p=>p.l>0);
+  for(const s of splats) s.l -= 0.004*k; splats = splats.filter(s=>s.l>0);
+  for(const h of halves){ h.vy += grav*k; h.x += h.vx*k; h.y += h.vy*k; h.rot += h.vr*k; } halves = halves.filter(h=>h.y<H+80);
+  const now = performance.now(); trail = trail.filter(p=>now-p.t<130);
+  if(sliceN && now - sliceT > 220) comboCheck();
+  if(!running) return;
+  spawnT -= dt; if(spawnT<=0){ spawn(); const el = (now-t0)/1000; spawnT = Math.max(550, 1500 - el*12) + Math.random()*500; }
+  for(const it of items){ it.vy += grav*k; it.x += it.vx*k; it.y += it.vy*k; it.rot += it.vr*k;
+    if(!it.cut && it.vy>0 && it.y > H + it.r + 10){ it.gone = true; if(!it.bomb){ miss++; hud(); OK.tone(160,0.2,"triangle",0.1); if(miss>=3){ running = false; setTimeout(end, 500); } } } }
+  items = items.filter(it=>!it.cut && !it.gone);
+}
+function fruit(x, y, r, f, rot, half){
+  g.save(); g.translate(x, y); g.rotate(rot);
+  if(half!=null){ g.beginPath(); g.arc(0, 0, r, half?0:Math.PI, half?Math.PI:Math.PI*2); g.closePath(); g.fillStyle = f.c; g.fill(); g.beginPath(); g.arc(0, 0, r*0.85, half?0:Math.PI, half?Math.PI:Math.PI*2); g.closePath(); g.fillStyle = f.in; g.fill(); }
+  else { const gr = g.createRadialGradient(-r*0.35, -r*0.35, r*0.1, 0, 0, r); gr.addColorStop(0, "#fff"); gr.addColorStop(0.2, f.c); gr.addColorStop(1, f.c); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+    if(f.n==="karpuz"){ g.strokeStyle = "#1b6b27"; g.lineWidth = 3; for(let i=-2;i<=2;i++){ g.beginPath(); g.ellipse(i*r*0.3, 0, r*0.12, r*0.95, 0, 0, 7); g.stroke(); } }
+    g.fillStyle = "#5a3a1a"; g.fillRect(-2, -r-6, 4, 8); g.fillStyle = "#3fd16b"; g.beginPath(); g.ellipse(6, -r-4, 7, 3, -0.4, 0, 7); g.fill(); }
+  g.restore();
+}
+function draw(){
+  const bg = g.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#5a341c"); bg.addColorStop(1,"#2a160b"); g.fillStyle = bg; g.fillRect(0,0,W,H);
+  g.strokeStyle = "rgba(0,0,0,.18)"; g.lineWidth = 2; for(let y=40;y<H;y+=46){ g.beginPath(); g.moveTo(0,y); g.lineTo(W,y); g.stroke(); }
+  for(const s of splats){ g.globalAlpha = s.l*0.5; g.fillStyle = s.c; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fill(); } g.globalAlpha = 1;
+  if(items) for(const it of items){ if(it.bomb){ g.fillStyle = "#222"; g.beginPath(); g.arc(it.x, it.y, it.r, 0, 7); g.fill(); g.fillStyle = "#555"; g.beginPath(); g.arc(it.x-it.r*0.3, it.y-it.r*0.3, it.r*0.25, 0, 7); g.fill();
+      g.strokeStyle = "#8a6a40"; g.lineWidth = 3; g.beginPath(); g.moveTo(it.x, it.y-it.r); g.quadraticCurveTo(it.x+8, it.y-it.r-12, it.x+14, it.y-it.r-8); g.stroke(); g.fillStyle = Math.random()<.5?"#ffd34d":"#ff5a1a"; g.beginPath(); g.arc(it.x+14, it.y-it.r-8, 4+Math.random()*3, 0, 7); g.fill(); }
+    else fruit(it.x, it.y, it.r, it.f, it.rot); }
+  if(halves) for(const h of halves) fruit(h.x, h.y, h.r, h.f, h.rot, h.side);
+  if(parts) for(const p of parts){ g.globalAlpha = Math.max(0, Math.min(1,p.l)); g.fillStyle = p.c; g.beginPath(); g.arc(p.x, p.y, 3.5, 0, 7); g.fill(); } g.globalAlpha = 1;
+  if(trail && trail.length>1){ g.lineCap = "round"; for(let i=1;i<trail.length;i++){ const a = trail[i-1], b = trail[i]; g.strokeStyle = `rgba(255,255,255,${i/trail.length})`; g.lineWidth = 2 + i/trail.length*7; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); } }
+}
+function loop(t){ const dt = Math.min(40, t-last); last = t; if(items) update(dt); draw(); requestAnimationFrame(loop); }
+let down = false;
+cv.addEventListener("pointerdown", e=>{ down = true; trail = [{x:e.clientX, y:e.clientY, t:performance.now()}]; });
+addEventListener("pointermove", e=>{ if(!down && e.pointerType!=="mouse") return; if(!down) return; const p = {x:e.clientX, y:e.clientY, t:performance.now()}; const l = trail[trail.length-1]; trail.push(p); if(l && running) slice(l.x, l.y, p.x, p.y); });
+addEventListener("pointerup", ()=>{ down = false; });
+$("goBtn").onclick = start; $("oAgain").onclick = start;
+$("bestT").textContent = best ? `En yüksek skor: ${best}` : "";
+addEventListener("resize", resize);
+resize(); requestAnimationFrame(t=>{ last = t; loop(t); });
+window.__mf = ()=>({items:(items||[]).map(i=>({x:i.x,y:i.y,bomb:i.bomb})), running, score});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Türk Daması</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#4a2a18;--bg2:#160b05;--panel:#6b3f24;--panel2:#7d4c2c}
+#app{justify-content:flex-start}
+.diffrow{width:100%;max-width:480px;flex:none}
+.status{width:100%;max-width:480px;display:flex;justify-content:space-between;align-items:center;font-weight:900;margin:6px 0;flex:none;font-size:15px}
+#board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:10px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 0 6px #3a2010;flex:none;touch-action:none}
+.sq{position:relative;display:grid;place-items:center;cursor:pointer}
+.sq.l{background:#e9c99a}.sq.d{background:#c99a62}
+.sq.last{box-shadow:inset 0 0 0 100px rgba(255,214,0,.3)}
+.sq.sel{box-shadow:inset 0 0 0 100px rgba(80,170,255,.45)}
+.sq.must .pc{box-shadow:0 0 0 3px #ff4d4d,0 4px 0 rgba(0,0,0,.35)}
+.pc{width:78%;height:78%;border-radius:50%;box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 -5px 0 rgba(0,0,0,.18),inset 0 4px 0 rgba(255,255,255,.35);display:grid;place-items:center;font-size:calc(var(--cs)*.42);transition:transform .15s}
+.pc.w{background:radial-gradient(circle at 40% 35%,#fffaf0,#e8dcc4)}
+.pc.b{background:radial-gradient(circle at 40% 35%,#5a5a5a,#1e1e1e)}
+.pc.k::after{content:"♛";color:#d4a017;text-shadow:0 1px 0 rgba(0,0,0,.4)}
+.dot{position:absolute;width:28%;height:28%;border-radius:50%;background:rgba(30,30,30,.4)}
+.dot.cap{background:rgba(220,40,40,.6)}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:480px;margin-top:10px;flex:none}
+.tools button{border:none;border-radius:14px;padding:11px 4px;background:var(--panel2);color:#fff;font-weight:900;font-size:13px;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.rules{width:100%;max-width:480px;font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5;flex:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>Türk Daması</h1>
+    <button class="iconbtn" id="newBtn" aria-label="Yeni oyun">↻</button>
+  </div>
+  <div class="diffrow"><div class="seg" id="diff"><button data-d="1">Kolay</button><button data-d="2">Orta</button><button data-d="3">Zor</button><button data-d="0">2 Kişi</button></div></div>
+  <div class="status"><span id="cntB">⚫ 16</span><span id="turn"></span></div>
+  <div id="board"></div>
+  <div class="status"><span id="cntW">⚪ 16</span><span id="think" style="color:#ffd34d"></span></div>
+  <div class="tools"><button id="undoBtn">↶ Geri al</button><button id="hintBtn">💡 İpucu</button><button id="rulesBtn">📖 Kurallar</button></div>
+  <div class="rules" id="rules" style="display:none">Taşlar ileri ya da yana birer kare gider; geri ve çapraz gidilmez. Taş alma zorunludur ve <b>en çok taş alan</b> yol seçilmelidir. Karşı sona ulaşan taş <b>dama</b> olur: dama düz çizgide istediği kadar gider, uzaktaki taşı da alabilir. Rakibin taşı ya da hamlesi kalmazsa kazanırsın.</div>
+</div>
+<div class="overlay" id="over"><div class="card">
+  <h2 id="oT"></h2><div class="sub" id="oS"></div>
+  <button class="btn" id="oAgain">↻ Yeni Oyun</button><button class="btn sec" id="oClose">Tahtaya Bak</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "dama";
+// 1 beyaz taş, 2 beyaz dama, -1 siyah taş, -2 siyah dama. Beyaz yukarı (satır azalarak) gider.
+function start(){ const b = Array(64).fill(0); for(let i=8;i<24;i++) b[i] = -1; for(let i=40;i<56;i++) b[i] = 1; return b; }
+const side = p => p>0 ? 1 : p<0 ? -1 : 0, rc = i => [i>>3, i&7], idx = (r,c) => r*8+c, on = (r,c) => r>=0&&r<8&&c>=0&&c<8;
+function captures(b, from, s){
+  const res = [], king = Math.abs(b[from])===2, fwd = s===1 ? -1 : 1;
+  const dfs = (bb, pos, path, caps, lastDir) => {
+    let ext = false; const [r,c] = rc(pos);
+    const dirs = king ? [[1,0],[-1,0],[0,1],[0,-1]] : [[fwd,0],[0,1],[0,-1]];
+    for(const [dr,dc] of dirs){
+      if(lastDir && dr===-lastDir[0] && dc===-lastDir[1]) continue;
+      if(!king){ const ar = r+dr, ac = c+dc, lr = r+2*dr, lc = c+2*dc; if(!on(lr,lc)) continue; const a = idx(ar,ac), l = idx(lr,lc);
+        if(side(bb[a])===-s && bb[l]===0){ const nb = bb.slice(); nb[l] = nb[pos]; nb[pos] = 0; nb[a] = 0; ext = true; dfs(nb, l, [...path, l], [...caps, a], [dr,dc]); } }
+      else { let rr = r+dr, cc = c+dc; while(on(rr,cc) && bb[idx(rr,cc)]===0){ rr+=dr; cc+=dc; }
+        if(!on(rr,cc) || side(bb[idx(rr,cc)])!==-s) continue; const a = idx(rr,cc); let lr = rr+dr, lc = cc+dc;
+        while(on(lr,lc) && bb[idx(lr,lc)]===0){ const l = idx(lr,lc), nb = bb.slice(); nb[l] = nb[pos]; nb[pos] = 0; nb[a] = 0; ext = true; dfs(nb, l, [...path, l], [...caps, a], [dr,dc]); lr+=dr; lc+=dc; } }
+    }
+    if(!ext && caps.length) res.push({path, caps});
+  };
+  dfs(b, from, [from], [], null); return res;
+}
+function moves(b, s){
+  let caps = []; for(let i=0;i<64;i++) if(side(b[i])===s) caps.push(...captures(b, i, s));
+  if(caps.length){ const mx = Math.max(...caps.map(m=>m.caps.length)); return caps.filter(m=>m.caps.length===mx); }
+  const res = [], fwd = s===1 ? -1 : 1;
+  for(let i=0;i<64;i++){ if(side(b[i])!==s) continue; const [r,c] = rc(i), king = Math.abs(b[i])===2;
+    const dirs = king ? [[1,0],[-1,0],[0,1],[0,-1]] : [[fwd,0],[0,1],[0,-1]];
+    for(const [dr,dc] of dirs){ let rr = r+dr, cc = c+dc; while(on(rr,cc) && b[idx(rr,cc)]===0){ res.push({path:[i, idx(rr,cc)], caps:[]}); if(!king) break; rr+=dr; cc+=dc; } } }
+  return res;
+}
+function apply(b, m){ const nb = b.slice(), from = m.path[0], to = m.path[m.path.length-1], p = nb[from]; nb[from] = 0; m.caps.forEach(c=>nb[c]=0); nb[to] = p;
+  const r = to>>3; if(p===1 && r===0) nb[to] = 2; if(p===-1 && r===7) nb[to] = -2; return nb; }
+function evalB(b){ let v = 0; for(let i=0;i<64;i++){ const p = b[i]; if(!p) continue; const r = i>>3;
+  if(p===1) v += 100 + (7-r)*4; else if(p===2) v += 320; else if(p===-1) v -= 100 + r*4; else v -= 320; } return v; }
+function search(b, s, d, a, bt){
+  const ms = moves(b, s); if(!ms.length) return -100000 - d;
+  if(d===0) return s*evalB(b);
+  for(const m of ms){ const v = -search(apply(b,m), -s, d-1, -bt, -a); if(v>=bt) return bt; if(v>a) a = v; } return a;
+}
+function best(b, s, d, noise){ const ms = moves(b, s); let bm = null, bv = -Infinity; for(const m of ms.sort(()=>Math.random()-.5)){ const v = -search(apply(b,m), -s, d-1, -Infinity, Infinity) + Math.random()*noise; if(v>bv){ bv = v; bm = m; } } return bm; }
+// ---------- Arayüz ----------
+let B, turn, hist, sel = -1, opts = [], last = null, level = OK.load(ID+"_lv", 2), busy = false, over = false;
+function layout(){ const s = Math.floor(Math.min(innerWidth-28, 480, innerHeight-320)/8)*8; $("board").style.width = $("board").style.height = s+"px"; document.documentElement.style.setProperty("--cs", (s/8)+"px"); }
+function render(){
+  const ms = over ? [] : moves(B, turn), must = new Set(ms.length && ms[0].caps.length ? ms.map(m=>m.path[0]) : []);
+  const dest = new Map(opts.map(m=>[m.path[m.path.length-1], m]));
+  $("board").innerHTML = B.map((p,i)=>{ const [r,c] = rc(i), cls = ["sq",(r+c)%2?"d":"l"]; if(last && last.path.includes(i)) cls.push("last"); if(i===sel) cls.push("sel"); if(must.has(i) && (!level || turn===1)) cls.push("must");
+    return `<div class="${cls.join(" ")}" data-i="${i}">${p?`<div class="pc ${p>0?"w":"b"}${Math.abs(p)===2?" k":""}"></div>`:""}${dest.has(i)?`<span class="dot${dest.get(i).caps.length?" cap":""}"></span>`:""}</div>`; }).join("");
+  const cnt = s => B.filter(p=>side(p)===s).length; $("cntW").textContent = `⚪ ${cnt(1)}`; $("cntB").textContent = `⚫ ${cnt(-1)}`;
+  $("turn").textContent = over ? "" : (turn===1 ? "⚪ Beyaz oynuyor" : "⚫ Siyah oynuyor") + (ms.length && ms[0].caps.length ? ` · Taş alma zorunlu (${ms[0].caps.length})` : "");
+  document.querySelectorAll("#diff button").forEach(b=>b.classList.toggle("on", +b.dataset.d===level));
+}
+function newGame(){ B = start(); turn = 1; hist = []; sel = -1; opts = []; last = null; over = false; render(); }
+async function play(m){
+  hist.push({B, turn, last}); sel = -1; opts = [];
+  // adım adım animasyon
+  let b = B.slice(); const p = b[m.path[0]];
+  for(let k=1;k<m.path.length;k++){ b[m.path[k-1]] = 0; if(m.caps[k-1]!=null) b[m.caps[k-1]] = 0; b[m.path[k]] = p; B = b.slice(); last = {path:m.path.slice(0,k+1)}; render(); m.caps.length ? OK.tone(300+k*60,0.1,"triangle",0.14) : OK.tone(520,0.06,"triangle",0.1); if(k<m.path.length-1) await new Promise(r=>setTimeout(r, 220)); }
+  B = apply(hist[hist.length-1].B, m); last = m; turn = -turn; OK.vib(10); render(); checkEnd();
+}
+function checkEnd(){
+  if(moves(B, turn).length) return false; over = true; const winner = -turn;
+  $("oT").textContent = winner===1 ? "⚪ Beyaz kazandı!" : "⚫ Siyah kazandı!";
+  $("oS").textContent = level ? (winner===1 ? "Tebrikler, bilgisayarı yendin! 🎉" : "Bilgisayar kazandı. Tekrar dene!") : "Güzel oyundu!";
+  if(level && winner===1){ const w = OK.load(ID+"_wins",0)+1; OK.save(ID+"_wins", w); OK.setBest(ID, w); OK.sfx.win(); } else OK.sfx.over();
+  render(); setTimeout(()=>OK.show("over"), 500); return true;
+}
+function aiTurn(){ if(over || !level || turn!==-1) return; busy = true; $("think").textContent = "🤔 Düşünüyor…";
+  setTimeout(async ()=>{ const m = best(B, -1, [0,2,4,5][level], [0,60,12,0][level]); $("think").textContent = ""; if(m) await play(m); busy = false; }, 250); }
+$("board").addEventListener("click", async e=>{
+  const sq = e.target.closest(".sq"); if(!sq || busy || over) return; if(level && turn!==1) return; OK.ctx(); const i = +sq.dataset.i;
+  const m = opts.find(o=>o.path[o.path.length-1]===i);
+  if(m){ busy = true; await play(m); busy = false; aiTurn(); return; }
+  if(side(B[i])===turn){ const all = moves(B, turn); opts = all.filter(o=>o.path[0]===i); sel = opts.length ? i : -1; if(!opts.length && all.length){ OK.sfx.bad(); } else OK.tone(700,0.03,"triangle",0.06); }
+  else { sel = -1; opts = []; }
+  render();
+});
+$("undoBtn").onclick = ()=>{ if(busy || !hist.length) return; let h = hist.pop(); if(level && h.turn!==1 && hist.length) h = hist.pop(); B = h.B; turn = h.turn; last = h.last; over = false; sel = -1; opts = []; OK.sfx.click(); render(); };
+$("hintBtn").onclick = ()=>{ if(busy || over || (level && turn!==1)) return; const m = best(B, turn, 4, 0); if(m){ sel = m.path[0]; opts = [m]; render(); } };
+$("rulesBtn").onclick = ()=>{ const r = $("rules"); r.style.display = r.style.display==="none" ? "block" : "none"; };
+$("newBtn").onclick = ()=>{ OK.sfx.click(); newGame(); };
+document.querySelectorAll("#diff button").forEach(b=>b.onclick=()=>{ level = +b.dataset.d; OK.save(ID+"_lv", level); OK.sfx.click(); newGame(); });
+$("oAgain").onclick = ()=>{ OK.hide("over"); newGame(); }; $("oClose").onclick = ()=>OK.hide("over");
+addEventListener("resize", ()=>{ layout(); render(); });
+window.__dama = {moves:(b,s)=>moves(b,s), apply, start, B:()=>B};
+layout(); newGame();
+}
+</script>
+</body>
+</html>

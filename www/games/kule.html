@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Kule Kur</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:#1b2a4a}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;padding:0 12px;pointer-events:none;z-index:5}
+.hud .iconbtn{pointer-events:auto}
+#score{font-size:54px;font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.25)}
+#perfect{position:fixed;left:0;right:0;top:24%;text-align:center;font-weight:900;font-size:26px;color:#fff;pointer-events:none;opacity:0;z-index:5}
+#perfect.on{animation:pp .8s}
+@keyframes pp{0%{opacity:0;transform:scale(.6)}30%{opacity:1;transform:scale(1.1)}100%{opacity:0}}
+#tip{position:fixed;left:0;right:0;bottom:16%;text-align:center;font-weight:900;font-size:18px;pointer-events:none;z-index:5;opacity:.85}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud"><button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="score">0</div><div style="width:46px"></div></div>
+<div id="perfect"></div>
+<div id="tip">Bloğu bırakmak için dokun</div>
+<div class="overlay" id="over"><div class="card">
+  <h2>Kule Yıkıldı!</h2><div id="oRec" class="newrec" style="display:none">🎉 YENİ REKOR! 🎉</div><div class="big" id="oS">0</div><div class="sub" id="oSub"></div>
+  <button class="btn" id="oAgain">↻ Tekrar</button><button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "kule", cv = $("cv"), g = cv.getContext("2d");
+let W, H, S, stack, cur, debris, camY, score, combo, running, last = 0, hue0, best = OK.best(ID), startBest, BH;
+function resize(){ const d = devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0); S = Math.min(W/400, H/760); BH = 34*S; }
+function col(i, l){ return `hsl(${(hue0 + i*7)%360},65%,${l}%)`; }
+function start(){ OK.hide("over"); hue0 = Math.random()*360; const w0 = Math.min(W*0.6, 240*S); stack = [{x:W/2 - w0/2, w:w0, i:0}]; debris = []; camY = 0; score = 0; combo = 0; running = true; startBest = best; spawn(); $("score").textContent = 0; $("tip").style.display = "block"; }
+function spawn(){ const top = stack[stack.length-1], i = stack.length, sp = Math.min(9, 3.2 + i*0.12)*S, fromLeft = i%2===0;
+  cur = {x: fromLeft ? -top.w : W, w: top.w, i, vx: fromLeft ? sp : -sp}; }
+function drop(){
+  if(!running) return; OK.ctx(); $("tip").style.display = "none";
+  const top = stack[stack.length-1], L = Math.max(cur.x, top.x), R = Math.min(cur.x+cur.w, top.x+top.w), ov = R - L;
+  if(ov <= 0){ debris.push({x:cur.x, y:yOf(cur.i), w:cur.w, vy:0, i:cur.i, rot:0, vr:(Math.random()-.5)*0.05}); cur = null; running = false; OK.tone(120,0.5,"sawtooth",0.15,0,50); OK.vib([60,40,60]); setTimeout(end, 900); return; }
+  const diff = Math.abs(cur.x - top.x);
+  if(diff < 5*S){ cur.x = top.x; combo++; const p = $("perfect"); p.textContent = combo>=3 ? `MÜKEMMEL x${combo}! ✨` : "MÜKEMMEL! ✨"; p.classList.remove("on"); void p.offsetWidth; p.classList.add("on");
+    OK.tone(520 + combo*70, 0.15, "triangle", 0.14); OK.vib(15); if(combo>=3){ cur.w = Math.min(cur.w + 8*S, W*0.75); cur.x -= 4*S; } stack.push({x:cur.x, w:cur.w, i:cur.i}); score += 1 + (combo>=3 ? 1 : 0); }
+  else { combo = 0; const cutL = cur.x < top.x; const piece = cutL ? {x:cur.x, w:top.x - cur.x} : {x:R, w:cur.x+cur.w - R};
+    debris.push({x:piece.x, y:yOf(cur.i), w:piece.w, vy:0, i:cur.i, rot:0, vr:(cutL?-1:1)*0.04}); stack.push({x:L, w:ov, i:cur.i}); score++; OK.tone(300,0.08,"square",0.06); OK.vib(8); }
+  $("score").textContent = score; spawn();
+}
+const yOf = i => H*0.72 - i*BH;
+function end(){ if(score>best){ best = score; OK.setBest(ID, best); } $("oS").textContent = score; $("oRec").style.display = score>startBest ? "block" : "none"; $("oSub").textContent = `En yüksek kule: ${best}`; OK.sfx.over(); OK.show("over"); }
+function block(x, y, w, i, alpha){ g.globalAlpha = alpha==null ? 1 : alpha; const d = BH*0.35;
+  g.fillStyle = col(i, 62); g.fillRect(x, y-BH, w, BH);
+  g.fillStyle = col(i, 75); g.beginPath(); g.moveTo(x, y-BH); g.lineTo(x+d, y-BH-d); g.lineTo(x+w+d, y-BH-d); g.lineTo(x+w, y-BH); g.closePath(); g.fill();
+  g.fillStyle = col(i, 45); g.beginPath(); g.moveTo(x+w, y-BH); g.lineTo(x+w+d, y-BH-d); g.lineTo(x+w+d, y-d); g.lineTo(x+w, y); g.closePath(); g.fill(); g.globalAlpha = 1; }
+function loop(t){
+  const dt = Math.min(40, t-last); last = t; const k = dt/16.67;
+  if(cur && running){ cur.x += cur.vx*k; if((cur.x < -cur.w*0.6 && cur.vx<0) || (cur.x + cur.w > W + cur.w*0.6 && cur.vx>0)) cur.vx *= -1; }
+  const target = Math.max(0, (stack ? stack.length : 0) - 8)*BH; camY += (target - camY)*0.08*k;
+  for(const d of (debris||[])){ d.vy += 0.6*S*k; d.y += d.vy*k; d.rot += d.vr*k; }
+  if(debris) debris = debris.filter(d=>d.y - camY < H + 200);
+  const bg = g.createLinearGradient(0,0,0,H); const h = stack ? (hue0 + stack.length*7)%360 : 220; bg.addColorStop(0, `hsl(${h},45%,22%)`); bg.addColorStop(1, `hsl(${(h+40)%360},50%,12%)`); g.fillStyle = bg; g.fillRect(0,0,W,H);
+  if(stack){ g.save(); g.translate(0, camY);
+    g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(stack[0].x - 20, yOf(0), stack[0].w + 40, H);
+    stack.forEach(b=>block(b.x, yOf(b.i), b.w, b.i));
+    if(cur) block(cur.x, yOf(cur.i), cur.w, cur.i);
+    for(const d of debris){ g.save(); g.translate(d.x + d.w/2, d.y - BH/2); g.rotate(d.rot); block(-d.w/2, BH/2, d.w, d.i, 0.9); g.restore(); }
+    g.restore(); }
+  requestAnimationFrame(loop);
+}
+cv.addEventListener("pointerdown", drop); addEventListener("keydown", e=>{ if(e.key===" "){ e.preventDefault(); drop(); } });
+$("oAgain").onclick = start;
+addEventListener("resize", resize);
+resize(); start(); requestAnimationFrame(t=>{ last = t; loop(t); });
+window.__kl = ()=>({cur:cur?{x:cur.x,w:cur.w}:null, top:stack[stack.length-1], running, score});
+}
+</script>
+</body>
+</html>

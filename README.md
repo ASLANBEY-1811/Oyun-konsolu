@@ -1,9 +1,19 @@
 # Oyun Kutusu 🎮
 
-Tek uygulamada 26 Türkçe oyun, çalgı ve ders pratiği. Ana ekranda arama, kategori filtresi, favoriler, son oynananlar, seviye/XP profili, 33 başarım ve her gün yenilenen günlük görevler vardır.
+Tek uygulamada 32 Türkçe oyun, çalgı ve ders pratiği.
+
+**v2.1 yenilikleri:** profil fotoğrafı (galeriden seçilir, kırpılıp cihazda saklanır), isim ve unvan; saate göre selamlama; her gün değişen **Günün Oyunu** vitrini; oynadıklarına göre **Senin İçin Önerilenler**; **En Çok Oynadıkların**; yeni kategoriler **Kart ve Masa** ve **Arcade**; 6 yeni oyun; 39 başarım.
+
+Ana ekranda ayrıca arama, kategori filtreleri, favoriler, son oynananlar, seviye/XP, günlük görevler ve gün serisi vardır.
 
 | Oyun | Nasıl oynanır |
 |---|---|
+| 🃏 Solitaire | Klasik Klondike: dokunarak otomatik yerleştirme veya sürükleme, 1/3 kart çekme, geri al, ipucu, otomatik bitirme, puan |
+| ⚫ Türk Daması | Tam kurallar: düz hareket, mecburi ve en çok taş alma, uzun hareketli dama, 4 zorlukta yapay zekâ, ipucu, geri al |
+| 🎈 Balon Patlat | Bubble shooter: duvardan sekerek nişan, 3+ aynı renk patlar, kopan balonlar düşer, sıradaki balonla değiştirme, sonsuz bölüm |
+| 🧱 Tuğla Kır | Breakout: raketle topu sektir, çok vuruşluk ve çelik tuğlalar, güçlendirmeler (geniş raket, çoklu top, yavaşlatma, can), farklı bölüm desenleri |
+| 🍉 Meyve Kes | Kaydırarak meyveleri kes, tek hamlede kombo, bombalardan kaçın, 3 kaçırma hakkı |
+| 🏢 Kule Kur | Zamanlamayla blokları üst üste diz, taşan kısım kesilir, art arda mükemmel bırakışta blok büyür |
 | ♟️ Satranç | Tüm kurallar (rok, geçerken alma, terfi, şah-mat, pat); alfa-beta yapay zekâ (Kolay/Orta/Zor) + 2 kişilik, geri al, ipucu, tahta çevirme. Hamle üreteci perft testleriyle doğrulandı |
 | ⚽ Penaltı | Kaydırarak şut, kaleciyken bölge seçerek kurtarış, 5'er atış + seri penaltı, 3 zorluk, forma rengi |
 | 🏀 Basketbol | Kaydırarak atış, fizikli çember, swish bonusu, seri çarpanı, hareketli pota, süre |

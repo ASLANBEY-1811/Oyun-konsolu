@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Oyun Kutusu">
 <title>Oyun Kutusu</title>
-<meta name="claude:search" content="Oyun Kutusu, tek uygulamada birden çok mini oyun içeren bir oyun kataloğu. Ders Pratik (Türkçe, matematik, fen, sosyal, tarih, müzik, görsel sanatlar), Çarkıfelek, Bilgi yarışması (İslam, okul dersleri, zeka soruları), Şeker Patlat, Blok Düşür (Tetris), Renk Sıralama, Kelimelik (Wordle), Kaydırmalı Bulmaca, Sudoku, Mayın Tarlası, Trafik Yarışı, Hızlı Matematik, Blok Patlat, 2048, Yılan, Hafıza Kartları, Uçan Kuş ve XOX arasından seçip oynarsın. Her oyunun rekoru kartında görünür. Renkli kartlı, Türkçe arcade oyun koleksiyonu.">
+<meta name="claude:search" content="Oyun Kutusu, tek uygulamada birden çok mini oyun içeren bir oyun kataloğu. Ders Pratik (Türkçe, matematik, fen, sosyal, tarih, müzik, görsel sanatlar), Çarkıfelek, Bilgi yarışması (İslam, okul dersleri, zeka soruları), Şeker Patlat, Blok Düşür (Tetris), Renk Sıralama, Kelimelik (Wordle), Kaydırmalı Bulmaca, Sudoku, Mayın Tarlası, Trafik Yarışı, Hızlı Matematik, Blok Patlat, 2048, Yılan, Hafıza Kartları, Uçan Kuş, XOX, Satranç, Türk Daması, Solitaire, Balon Patlat, Tuğla Kır, Meyve Kes, Kule Kur, Penaltı, Basketbol, Uzay Savunması, Macera Koşusu, Zeka Arenası, Nota Yağmuru ve Çalgı Stüdyosu arasından seçip oynarsın. Profil fotoğrafı, isim ve unvan eklenebilir; ana sayfa günün oyunu ve kişisel önerilerle her gün değişir. Her oyunun rekoru kartında görünür. Renkli kartlı, Türkçe arcade oyun koleksiyonu.">
 <style>
 /* VOICE: oyuncakçı vitrini, neşeli ve düzenli
    IDEA: her oyun bir renkli kutu kapağı
@@ -25,7 +25,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff
 header{display:flex;align-items:center;gap:12px;margin:6px 0 18px}
 .logo{width:52px;height:52px;display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:none}
 .logo i{border-radius:7px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.35)}
-header h1{margin:0;font-size:30px;font-weight:900;line-height:1.05;background:linear-gradient(180deg,#fff,#ffd34d);-webkit-background-clip:text;background-clip:text;color:transparent}
+header h1{margin:0;font-size:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:56vw;font-weight:900;line-height:1.05;background:linear-gradient(180deg,#fff,#ffd34d);-webkit-background-clip:text;background-clip:text;color:transparent}
 header p{margin:2px 0 0;color:var(--muted);font-weight:600;font-size:14px}
 header .sp{flex:1}
 .iconbtn{width:46px;height:46px;border-radius:14px;border:none;background:var(--panel);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.3);flex:none}
@@ -69,6 +69,40 @@ header .sp{flex:1}
 .ach.ok{opacity:1;background:rgba(76,217,100,.18)}
 .ach .ai{font-size:26px}.ach div{flex:1;min-width:0}.ach b{display:block;font-size:15px}.ach small{font-size:12px;color:var(--muted)}
 .ach>span:last-child{font-weight:900;font-size:13px}
+.av{width:52px;height:52px;border-radius:50%;flex:none;border:3px solid #ffd34d;background:#3a4590 center/cover no-repeat;display:grid;place-items:center;font-size:28px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.3);position:relative;padding:0;color:#fff}
+.av .lvb{position:absolute;right:-6px;bottom:-6px;background:#ff8a3d;border-radius:10px;font-size:11px;font-weight:900;padding:2px 6px;border:2px solid #141a3a}
+.hi{font-size:13px;color:var(--muted);font-weight:800}
+.hi b{color:#fff}
+.carousel{position:relative;margin-bottom:6px}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;scrollbar-width:none;padding-bottom:10px}
+.slides::-webkit-scrollbar,.chips::-webkit-scrollbar,.recent::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;border-radius:24px;padding:16px;display:flex;gap:14px;align-items:center;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 7px 0 rgba(0,0,0,.28)}
+.slide::before{content:"";position:absolute;inset:0;background:radial-gradient(80% 60% at 30% 0%,rgba(255,255,255,.25),transparent 60%);pointer-events:none}
+.slide .art{width:40%;flex:none;aspect-ratio:1}
+.slide .tag{display:inline-block;background:rgba(0,0,0,.3);border-radius:10px;padding:3px 9px;font-size:11px;font-weight:900;letter-spacing:.6px;margin-bottom:6px}
+.slide h3{margin:0 0 4px;font-size:23px;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.slide p{margin:0;font-size:13px;font-weight:600;color:rgba(255,255,255,.88);line-height:1.35}
+.dots{display:flex;justify-content:center;gap:6px}
+.dots i{width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.25);transition:all .3s}
+.dots i.on{width:20px;background:#ffd34d}
+.sech{display:flex;align-items:baseline;justify-content:space-between}
+.sech small{color:var(--muted);font-weight:800;font-size:12px}
+.rc .pc{display:block;font-size:10px;color:rgba(255,255,255,.8);font-weight:800}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 0}
+.stats div{background:rgba(0,0,0,.22);border-radius:14px;padding:10px 4px;text-align:center}
+.stats b{display:block;font-size:20px;font-weight:900}.stats small{font-size:11px;color:var(--muted);font-weight:800}
+.pfh{display:flex;flex-direction:column;align-items:center;gap:8px}
+.pfh .av{width:96px;height:96px;font-size:52px;cursor:default}
+.pbt{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pbt button,.emo button,.ttl button{border:none;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-weight:800;font-family:inherit;cursor:pointer;padding:8px 12px;font-size:13px}
+.emo{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.emo button{font-size:22px;padding:6px 8px}
+.ttl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.ttl button.on,.emo button.on{background:#ffd34d;color:#3a2000}
+.inp{width:100%;border:none;border-radius:12px;padding:12px;font-size:17px;font-weight:800;background:rgba(0,0,0,.25);color:#fff;font-family:inherit;text-align:center;outline:none;user-select:text;-webkit-user-select:text}
+.lbl{font-size:12px;color:var(--muted);font-weight:900;margin:12px 0 4px;letter-spacing:.5px;text-align:center}
+.bests{max-height:180px;overflow:auto;text-align:left}
+.bests div{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.07);font-size:14px;font-weight:700}
 .foot{text-align:center;color:rgba(255,255,255,.35);font-size:12px;margin-top:22px}
 .overlay{position:fixed;inset:0;background:rgba(5,8,25,.8);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .overlay.show{display:flex}
@@ -86,8 +120,8 @@ header .sp{flex:1}
 <body>
 <div class="wrap">
   <header>
-    <div class="logo"><i style="background:#ff5d5d"></i><i style="background:#ffd93b"></i><i style="background:#3ccfe0"></i><i style="background:#5bd85b"></i></div>
-    <div><h1>Oyun Kutusu</h1><p id="count">6 oyun · Birini seç, hemen oyna</p></div>
+    <button class="av" id="avBtn" aria-label="Profil"></button>
+    <div><div class="hi" id="hi"></div><h1 id="pname">Oyun Kutusu</h1><p id="count"></p></div>
     <div class="sp"></div>
     <button class="iconbtn" id="setBtn" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   </header>
@@ -95,9 +129,20 @@ header .sp{flex:1}
   <input id="search" type="search" placeholder="🔍 Oyun ara…" autocomplete="off" aria-label="Oyun ara">
   <div id="chips" class="chips"></div>
   <div id="grid"></div>
-  <div class="foot">Oyun Kutusu v2.0</div>
+  <div class="foot">Oyun Kutusu v2.1</div>
 </div>
 
+<div class="overlay" id="profOv"><div class="card" style="max-height:88vh;overflow:auto">
+  <div class="pfh"><div class="av" id="pfAv"></div><div class="small" id="pfLv" style="margin:0"></div></div>
+  <div class="pbt" style="margin-top:10px"><button id="photoBtn">📷 Fotoğraf seç</button><button id="photoDel">🙂 Simge kullan</button></div>
+  <input type="file" id="photoIn" accept="image/*" hidden>
+  <div class="emo" id="emo"></div>
+  <div class="lbl">İSMİN</div><input class="inp" id="nameIn" maxlength="18" placeholder="Adını yaz">
+  <div class="lbl">UNVANIN</div><div class="ttl" id="ttl"></div>
+  <div class="stats" id="pfStats"></div>
+  <div class="lbl">REKORLARIM</div><div class="bests" id="pfBests"></div>
+  <button class="btn" id="profSave">Kaydet</button>
+</div></div>
 <div class="overlay" id="achOv"><div class="card" style="max-height:82vh;overflow:auto"><h2>🏆 Başarımlar</h2><div id="achList"></div><button class="btn closeOv">Kapat</button></div></div>
 <div class="overlay" id="misOv"><div class="card"><h2>🎯 Günlük Görevler</h2><div class="small" style="margin-bottom:10px">Görevler her gün yenilenir.</div><div id="misList"></div><button class="btn closeOv">Kapat</button></div></div>
 <div class="overlay" id="settings"><div class="card">
@@ -117,6 +162,12 @@ const B = (c1,c2)=>`linear-gradient(160deg,${c1},${c2})`;
 // Küçük çizimler
 const blk = (x,y,s,c)=>`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s*.2}" fill="${c}"/><rect x="${x+s*.12}" y="${y+s*.1}" width="${s*.76}" height="${s*.22}" rx="${s*.1}" fill="#fff" opacity=".35"/>`;
 const ART = {
+  solitaire: `<svg viewBox="0 0 100 100"><rect x="8" y="22" width="40" height="56" rx="6" fill="#fff" transform="rotate(-12 28 50)"/><text x="22" y="46" font-size="18" font-weight="900" fill="#d32f2f" transform="rotate(-12 28 50)" font-family="system-ui">A♥</text><rect x="44" y="18" width="40" height="56" rx="6" fill="#fff" transform="rotate(10 64 46)"/><text x="54" y="42" font-size="18" font-weight="900" fill="#111" transform="rotate(10 64 46)" font-family="system-ui">K♠</text><rect x="30" y="36" width="40" height="56" rx="6" fill="#1e5fbf" stroke="#fff" stroke-width="3"/><path d="M36 42h28v44H36z" fill="none" stroke="#9cc3ff" stroke-width="2" stroke-dasharray="4 3"/></svg>`,
+  dama: `<svg viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="6" fill="#e8c48a"/>${[...Array(16)].map((_,i)=>(i+(i>>2))%2?`<rect x="${6+(i%4)*22}" y="${6+(i>>2)*22}" width="22" height="22" fill="#b07a3e"/>`:"").join("")}${[[17,17,"#fff"],[39,17,"#fff"],[61,39,"#fff"],[39,61,"#222"],[61,83,"#222"],[83,61,"#222"]].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="9" fill="${c}" stroke="${c=="#fff"?"#bbb":"#000"}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${c=="#fff"?"#ccc":"#444"}" stroke-width="1.5"/>`).join("")}</svg>`,
+  balon: `<svg viewBox="0 0 100 100">${[[18,16,"#ff4b5c"],[38,16,"#ffd23b"],[58,16,"#3db8e8"],[78,16,"#3fd16b"],[28,33,"#3db8e8"],[48,33,"#ff4b5c"],[68,33,"#ffd23b"],[38,50,"#b65cff"],[58,50,"#ff4b5c"]].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="9.5" fill="${c}"/><circle cx="${x-3}" cy="${y-3}" r="3" fill="#fff" opacity=".5"/>`).join("")}<path d="M50 90 L60 62" stroke="#fff" stroke-width="2" stroke-dasharray="3 3"/><circle cx="50" cy="86" r="9.5" fill="#ff4b5c"/><path d="M34 96 a16 12 0 0 1 32 0" fill="rgba(255,255,255,.25)"/></svg>`,
+  tugla: `<svg viewBox="0 0 100 100">${[...Array(15)].map((_,i)=>`<rect x="${6+(i%5)*18}" y="${10+((i/5)|0)*11}" width="16" height="9" rx="2" fill="${["#ff4b5c","#ff9a3d","#ffd23b"][(i/5)|0]}"/>`).join("")}<circle cx="58" cy="62" r="5" fill="#fff"/><path d="M40 84 L58 62" stroke="#7cf3ff" stroke-width="2" stroke-dasharray="3 3" opacity=".7"/><rect x="26" y="84" width="34" height="7" rx="3.5" fill="#5aa9ff"/></svg>`,
+  meyve: `<svg viewBox="0 0 100 100"><circle cx="34" cy="40" r="20" fill="#2e9e3e"/><path d="M14 40 a20 20 0 0 0 40 0z" fill="#ff4b5c"/><path d="M14 40 h40" stroke="#c8f5c8" stroke-width="3"/>${[24,32,40,46].map(x=>`<circle cx="${x}" cy="47" r="1.6" fill="#222"/>`).join("")}<circle cx="70" cy="66" r="14" fill="#ff9a1a"/><circle cx="66" cy="62" r="4" fill="#fff" opacity=".4"/><path d="M8 84 L92 18" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85"/></svg>`,
+  kule: `<svg viewBox="0 0 100 100">${[0,1,2,3,4,5].map(i=>{const w=60-i*4+(i%2?2:0),x=20+i*2+(i==5?6:0),y=84-i*12;return `<rect x="${x}" y="${y}" width="${w}" height="11" fill="hsl(${190+i*22},65%,60%)"/><path d="M${x} ${y} l5 -4 h${w} l-5 4z" fill="hsl(${190+i*22},65%,75%)"/>`}).join("")}</svg>`,
   satranc: `<svg viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="6" fill="#b58863"/>${[...Array(16)].map((_,i)=>(i+(i>>2))%2?`<rect x="${6+(i%4)*22}" y="${6+(i>>2)*22}" width="22" height="22" fill="#f0d9b5"/>`:"").join("")}<text x="38" y="66" font-size="44" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="1.5" font-family="serif">♔</text><text x="70" y="78" font-size="36" text-anchor="middle" fill="#111" font-family="serif">♞</text></svg>`,
   penalti: `<svg viewBox="0 0 100 100"><rect x="0" y="0" width="100" height="100" fill="#2e8b3e"/><rect x="12" y="14" width="76" height="34" fill="rgba(255,255,255,.15)" stroke="#fff" stroke-width="3"/>${[1,2,3,4,5,6].map(i=>`<line x1="${12+i*11}" y1="14" x2="${12+i*11}" y2="48" stroke="rgba(255,255,255,.4)"/>`).join("")}<circle cx="70" cy="26" r="7" fill="#fff" stroke="#222"/><rect x="44" y="30" width="10" height="16" rx="3" fill="#222"/><circle cx="49" cy="27" r="4" fill="#ffd9b3"/><circle cx="50" cy="80" r="9" fill="#fff" stroke="#222" stroke-width="2"/><circle cx="50" cy="80" r="3" fill="#222"/></svg>`,
   basket: `<svg viewBox="0 0 100 100"><rect x="26" y="8" width="48" height="34" fill="#fff" stroke="#e0484f" stroke-width="3"/><ellipse cx="50" cy="44" rx="16" ry="4" fill="none" stroke="#ff6a00" stroke-width="4"/>${[0,1,2,3,4].map(i=>`<line x1="${36+i*7}" y1="45" x2="${40+i*5}" y2="62" stroke="#fff" stroke-width="1.5"/>`).join("")}<circle cx="38" cy="78" r="14" fill="#e8701a"/><path d="M24 78h28M38 64v28" stroke="#3a1a05" stroke-width="2"/></svg>`,
@@ -145,36 +196,42 @@ const ART = {
   xox: `<svg viewBox="0 0 100 100"><path d="M36 8V92M64 8V92M8 36H92M8 64H92" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/><path d="M14 14L30 30M30 14L14 30" stroke="#ff6b8b" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="50" r="9" stroke="#7cf3ff" stroke-width="7" fill="none"/><path d="M70 70L86 86M86 70L70 86" stroke="#ff6b8b" stroke-width="7" stroke-linecap="round"/><circle cx="78" cy="22" r="9" stroke="#7cf3ff" stroke-width="7" fill="none"/><path d="M14 86L86 14" stroke="#ffd34d" stroke-width="4" stroke-linecap="round" opacity=".0"/></svg>`,
 };
 const GAMES = [
-  {sec:"Öne Çıkan", wide:true, id:"ders", url:"games/ders.html", name:"Ders Pratik", desc:"8 ders, 85 alıştırma: Türkçe, Matematik, Fen, Sosyal, Tarih, Müzik, Görsel Sanatlar, Zeka ve Mantık. Sonsuz soru, gelişim raporu, günlük hedef.", bg:B("#2a9d8f","#1d4f5c"), best:()=>load(P+"ders_best",0), fmt:v=>`✅ ${v} doğru`, badge:"YENİ"},
-  {sec:"Öne Çıkan", wide:true, id:"iq", url:"games/iq.html", name:"Zeka Arenası", desc:"Yüksek zorluk: 30 soruluk IQ testi, Raven tarzı matris bulmacaları, zor diziler, sembol denklemleri, hafıza, Işıkları Söndür, Hanoi.", bg:B("#6a3fd6","#1d2b6b"), best:()=>load(P+"iq_best",0), fmt:v=>`🧠 ${v} puan`, badge:"YENİ"},
-  {sec:"Öne Çıkan", wide:true, id:"cark", url:"games/carkifelek.html", name:"Çarkıfelek", desc:"Çarkı çevir, harfleri bul, ifadeyi çöz! 12 kategoride 450'den fazla Türkçe ifade.", bg:B("#7b3fd6","#3b1f6b"), best:()=>load(P+"cark_best",0), fmt:v=>`💰 ${v}`, badge:"YENİ"},
+  {sec:"Öne Çıkan", wide:true, id:"ders", url:"games/ders.html", name:"Ders Pratik", desc:"8 ders, 85 alıştırma: Türkçe, Matematik, Fen, Sosyal, Tarih, Müzik, Görsel Sanatlar, Zeka ve Mantık. Sonsuz soru, gelişim raporu, günlük hedef.", bg:B("#2a9d8f","#1d4f5c"), best:()=>load(P+"ders_best",0), fmt:v=>`✅ ${v} doğru`},
+  {sec:"Öne Çıkan", wide:true, id:"iq", url:"games/iq.html", name:"Zeka Arenası", desc:"Yüksek zorluk: 30 soruluk IQ testi, Raven tarzı matris bulmacaları, zor diziler, sembol denklemleri, hafıza, Işıkları Söndür, Hanoi.", bg:B("#6a3fd6","#1d2b6b"), best:()=>load(P+"iq_best",0), fmt:v=>`🧠 ${v} puan`},
+  {sec:"Öne Çıkan", wide:true, id:"cark", url:"games/carkifelek.html", name:"Çarkıfelek", desc:"Çarkı çevir, harfleri bul, ifadeyi çöz! 12 kategoride 450'den fazla Türkçe ifade.", bg:B("#7b3fd6","#3b1f6b"), best:()=>load(P+"cark_best",0), fmt:v=>`💰 ${v}`},
   {sec:"Öne Çıkan", wide:true, id:"bilgi", url:"games/bilgi.html", name:"Bilgi Yarışması", desc:"1.378 soru: İslam, 9. sınıf ve üstü dersler, zeka, başkentler. Jokerli, süreli, açıklamalı.", bg:B("#3a7bd5","#1d3a8a"), best:()=>load(P+"bilgi_best",0), fmt:v=>`✅ ${v} doğru`},
-  {sec:"Müzik", wide:true, id:"nota", url:"games/notayagmuru.html", name:"Nota Yağmuru", desc:"Kayan notalara dokun, müziği sen çal! Klasik ve geleneksel ezgiler + makamlarda sonsuz şarkı.", bg:B("#a03fd6","#3a1a6e"), best:()=>load(P+"nota_best",0), fmt:v=>`🎵 ${v} karo`, badge:"YENİ"},
-  {sec:"Müzik", wide:true, id:"calgi", url:"games/calgi.html", name:"Çalgı Stüdyosu", desc:"Piyano, bağlama, gitar, keman, ney, darbuka ve davul. Çal, usul çal, kaydet ve dinle.", bg:B("#c47a2c","#5a3820"), best:()=>0, fmt:v=>"", badge:"YENİ"},
-  {sec:"En Çok Oynananlar", id:"seker", url:"games/seker.html", name:"Şeker Patlat", desc:"Üçle, patlat! Sonsuz bölüm.", bg:B("#ff6fa8","#b0307a"), best:()=>load(P+"seker_best",0), fmt:v=>`🍬 ${v}. bölüm`, badge:"YENİ"},
-  {sec:"En Çok Oynananlar", id:"tetris", url:"games/tetris.html", name:"Blok Düşür", desc:"Satırları tamamla, hızlan.", bg:B("#2c3e7a","#16213e"), best:()=>load(P+"tetris_best",0), fmt:v=>`👑 ${v}`, badge:"YENİ"},
-  {sec:"En Çok Oynananlar", id:"renk", url:"games/renk.html", name:"Renk Sıralama", desc:"Renkleri tüplere ayır. Sonsuz bölüm.", bg:B("#1b6b9a","#0c3550"), best:()=>load(P+"renk_best",0), fmt:v=>`🧪 ${v}. bölüm`, badge:"YENİ"},
+  {sec:"Müzik", wide:true, id:"nota", url:"games/notayagmuru.html", name:"Nota Yağmuru", desc:"Kayan notalara dokun, müziği sen çal! Klasik ve geleneksel ezgiler + makamlarda sonsuz şarkı.", bg:B("#a03fd6","#3a1a6e"), best:()=>load(P+"nota_best",0), fmt:v=>`🎵 ${v} karo`},
+  {sec:"Müzik", wide:true, id:"calgi", url:"games/calgi.html", name:"Çalgı Stüdyosu", desc:"Piyano, bağlama, gitar, keman, ney, darbuka ve davul. Çal, usul çal, kaydet ve dinle.", bg:B("#c47a2c","#5a3820"), best:()=>0, fmt:v=>""},
+  {sec:"En Çok Oynananlar", id:"balon", url:"games/balon.html", name:"Balon Patlat", desc:"Nişan al, 3 aynı rengi patlat!", bg:B("#4a3fd6","#1f1a6b"), best:()=>load(P+"balon_best",0), fmt:v=>`👑 ${v}`, badge:"YENİ"},
+  {sec:"En Çok Oynananlar", id:"meyve", url:"games/meyve.html", name:"Meyve Kes", desc:"Kaydır, kes, kombo yap. Bombaya dikkat!", bg:B("#c0392b","#5a1a10"), best:()=>load(P+"meyve_best",0), fmt:v=>`🍉 ${v}`, badge:"YENİ"},
+  {sec:"En Çok Oynananlar", id:"seker", url:"games/seker.html", name:"Şeker Patlat", desc:"Üçle, patlat! Sonsuz bölüm.", bg:B("#ff6fa8","#b0307a"), best:()=>load(P+"seker_best",0), fmt:v=>`🍬 ${v}. bölüm`},
+  {sec:"En Çok Oynananlar", id:"tetris", url:"games/tetris.html", name:"Blok Düşür", desc:"Satırları tamamla, hızlan.", bg:B("#2c3e7a","#16213e"), best:()=>load(P+"tetris_best",0), fmt:v=>`👑 ${v}`},
+  {sec:"En Çok Oynananlar", id:"renk", url:"games/renk.html", name:"Renk Sıralama", desc:"Renkleri tüplere ayır. Sonsuz bölüm.", bg:B("#1b6b9a","#0c3550"), best:()=>load(P+"renk_best",0), fmt:v=>`🧪 ${v}. bölüm`},
   {sec:"En Çok Oynananlar", id:"blok", url:"games/blok.html", name:"Blok Patlat", desc:"Yerleştir, satırları patlat.", bg:B("#7b5cff","#4a2fd0"), best:()=>load("blokpatlat_best",0), fmt:v=>`👑 ${v}`},
-  {sec:"Zeka ve Kelime", id:"satranc", url:"games/satranc.html", name:"Satranç", desc:"Yapay zekâya karşı, 3 zorluk + 2 kişilik.", bg:B("#8a6a4a","#3a2a1a"), best:()=>load(P+"satranc_best",0), fmt:v=>`🏆 ${v} galibiyet`, badge:"YENİ"},
-  {sec:"Zeka ve Kelime", id:"kelimelik", url:"games/kelimelik.html", name:"Kelimelik", desc:"6 denemede 5 harfli kelimeyi bul.", bg:B("#3fa34d","#1e5f2a"), best:()=>load(P+"kelimelik_best",0), fmt:v=>`🏆 ${v} kelime`, badge:"YENİ"},
+  {sec:"Kart ve Masa", wide:true, id:"solitaire", url:"games/solitaire.html", name:"Solitaire", desc:"Klasik Klondike sabır oyunu. 1 veya 3 kart çekme, geri al, ipucu ve otomatik bitirme.", bg:B("#1f7a45","#0b3d22"), best:()=>load(P+"solitaire_best",0), fmt:v=>`🏆 ${v} galibiyet`, badge:"YENİ"},
+  {sec:"Kart ve Masa", id:"dama", url:"games/dama.html", name:"Türk Daması", desc:"Mecburi alma, dama taşı. 4 zorluk.", bg:B("#b07a3e","#4a2c12"), best:()=>load(P+"dama_best",0), fmt:v=>`🏆 ${v} galibiyet`, badge:"YENİ"},
+  {sec:"Kart ve Masa", id:"satranc", url:"games/satranc.html", name:"Satranç", desc:"Yapay zekâya karşı, 3 zorluk + 2 kişilik.", bg:B("#8a6a4a","#3a2a1a"), best:()=>load(P+"satranc_best",0), fmt:v=>`🏆 ${v} galibiyet`},
+  {sec:"Kart ve Masa", id:"xox", url:"games/xox.html", name:"XOX", desc:"Bilgisayara ya da arkadaşına karşı.", bg:B("#5466d6","#2f3ea3"), best:()=>load(P+"xox_best",0), fmt:v=>`🏆 ${v} galibiyet`},
+  {sec:"Zeka ve Kelime", id:"kelimelik", url:"games/kelimelik.html", name:"Kelimelik", desc:"6 denemede 5 harfli kelimeyi bul.", bg:B("#3fa34d","#1e5f2a"), best:()=>load(P+"kelimelik_best",0), fmt:v=>`🏆 ${v} kelime`},
   {sec:"Zeka ve Kelime", id:"sudoku", url:"games/sudoku.html", name:"Sudoku", desc:"Sonsuz bulmaca, 4 zorluk.", bg:B("#4a6fa5","#243b55"), best:()=>load(P+"sudoku_best",0), fmt:v=>`🏆 ${v} çözüldü`},
-  {sec:"Zeka ve Kelime", id:"kaydir", url:"games/kaydir.html", name:"Kaydırmalı Bulmaca", desc:"Taşları kaydırıp sırala.", bg:B("#a0603a","#4a2c1d"), best:()=>load(P+"kaydir_best",0), fmt:v=>`🏆 ${v} çözüldü`, badge:"YENİ"},
+  {sec:"Zeka ve Kelime", id:"kaydir", url:"games/kaydir.html", name:"Kaydırmalı Bulmaca", desc:"Taşları kaydırıp sırala.", bg:B("#a0603a","#4a2c1d"), best:()=>load(P+"kaydir_best",0), fmt:v=>`🏆 ${v} çözüldü`},
   {sec:"Zeka ve Kelime", id:"2048", url:"games/2048.html", name:"2048", desc:"Kaydır, birleştir.", bg:B("#f2a33a","#d9761c"), best:()=>load(P+"2048_best",0), fmt:v=>`👑 ${v}`},
   {sec:"Zeka ve Kelime", id:"mayin", url:"games/mayin.html", name:"Mayın Tarlası", desc:"Mantıkla mayınları bul.", bg:B("#6d7b8f","#3b4252"), best:()=>load(P+"mayin_best",0), fmt:v=>`🏆 ${v} galibiyet`},
   {sec:"Zeka ve Kelime", id:"hafiza", url:"games/hafiza.html", name:"Hafıza Kartları", desc:"Eşleri en az hamlede bul.", bg:B("#ff6f9f","#c93d75"), best:()=>load(P+"hafiza_best",0), fmt:v=>`🏆 ${v} hamle`},
-  {sec:"Zeka ve Kelime", id:"xox", url:"games/xox.html", name:"XOX", desc:"Bilgisayara ya da arkadaşına karşı.", bg:B("#5466d6","#2f3ea3"), best:()=>load(P+"xox_best",0), fmt:v=>`🏆 ${v} galibiyet`},
   {sec:"Zeka ve Kelime", id:"hizlimat", url:"games/hizlimat.html", name:"Hızlı Matematik", desc:"60 saniyede zihinden işlem.", bg:B("#8a4fc0","#5b2a86"), best:()=>load(P+"hizlimat_best",0), fmt:v=>`👑 ${v}`},
-  {sec:"Spor", id:"penalti", url:"games/penalti.html", name:"Penaltı", desc:"Şut çek, kaleci ol, maçı kazan.", bg:B("#2e8b3e","#14532d"), best:()=>load(P+"penalti_best",0), fmt:v=>`🏆 ${v} galibiyet`, badge:"YENİ"},
-  {sec:"Spor", id:"basket", url:"games/basket.html", name:"Basketbol", desc:"Kaydır, at, swish yap!", bg:B("#e8701a","#8a3a0a"), best:()=>load(P+"basket_best",0), fmt:v=>`👑 ${v}`, badge:"YENİ"},
-  {sec:"Macera ve Aksiyon", wide:true, id:"macera", url:"games/macera.html", name:"Macera Koşusu", desc:"Zıpla, altın topla, canavarları ez! Her bölüm yeniden üretilir, sonsuz macera.", bg:B("#3aa0e8","#1b5e8a"), best:()=>load(P+"macera_best",0), fmt:v=>`🏁 ${v}. bölüm`, badge:"YENİ"},
-  {sec:"Macera ve Aksiyon", wide:true, id:"uzay", url:"games/uzay.html", name:"Uzay Savunması", desc:"Dalga dalga düşmanlar, güçlendirmeler ve dev ana gemiler. Galaksiyi kurtar!", bg:B("#2a1a6e","#06051a"), best:()=>load(P+"uzay_best",0), fmt:v=>`👑 ${v}`, badge:"YENİ"},
+  {sec:"Spor", id:"penalti", url:"games/penalti.html", name:"Penaltı", desc:"Şut çek, kaleci ol, maçı kazan.", bg:B("#2e8b3e","#14532d"), best:()=>load(P+"penalti_best",0), fmt:v=>`🏆 ${v} galibiyet`},
+  {sec:"Spor", id:"basket", url:"games/basket.html", name:"Basketbol", desc:"Kaydır, at, swish yap!", bg:B("#e8701a","#8a3a0a"), best:()=>load(P+"basket_best",0), fmt:v=>`👑 ${v}`},
+  {sec:"Macera ve Aksiyon", wide:true, id:"macera", url:"games/macera.html", name:"Macera Koşusu", desc:"Zıpla, altın topla, canavarları ez! Her bölüm yeniden üretilir, sonsuz macera.", bg:B("#3aa0e8","#1b5e8a"), best:()=>load(P+"macera_best",0), fmt:v=>`🏁 ${v}. bölüm`},
+  {sec:"Macera ve Aksiyon", wide:true, id:"uzay", url:"games/uzay.html", name:"Uzay Savunması", desc:"Dalga dalga düşmanlar, güçlendirmeler ve dev ana gemiler. Galaksiyi kurtar!", bg:B("#2a1a6e","#06051a"), best:()=>load(P+"uzay_best",0), fmt:v=>`👑 ${v}`},
   {sec:"Macera ve Aksiyon", wide:true, id:"araba", url:"games/araba.html", name:"Trafik Yarışı", desc:"Trafikte makas at, altın topla, yeni arabalar al. Hızlandıkça zorlaşır!", bg:B("#e0484f","#8e1f2a"), best:()=>load(P+"araba_best",0), fmt:v=>`🏁 ${v} m`},
-  {sec:"Macera ve Aksiyon", id:"ucankus", url:"games/ucankus.html", name:"Uçan Kuş", desc:"Dokun, uç, borulara çarpma!", bg:B("#3db8e8","#1b84c0"), best:()=>load(P+"ucankus_best",0), fmt:v=>`👑 ${v}`},
-  {sec:"Macera ve Aksiyon", id:"yilan", url:"games/yilan.html", name:"Yılan", desc:"Elmaları ye, uza, çarpma.", bg:B("#35b56a","#1f7a45"), best:()=>load(P+"yilan_best",0), fmt:v=>`👑 ${v}`},
+  {sec:"Arcade", id:"tugla", url:"games/tugla.html", name:"Tuğla Kır", desc:"Topu sektir, tuğlaları kır, güç topla.", bg:B("#2a4bd6","#101a50"), best:()=>load(P+"tugla_best",0), fmt:v=>`👑 ${v}`, badge:"YENİ"},
+  {sec:"Arcade", id:"kule", url:"games/kule.html", name:"Kule Kur", desc:"Zamanla dokun, en yüksek kuleyi diz.", bg:B("#e8578a","#6b1f45"), best:()=>load(P+"kule_best",0), fmt:v=>`🏢 ${v} kat`, badge:"YENİ"},
+  {sec:"Arcade", id:"ucankus", url:"games/ucankus.html", name:"Uçan Kuş", desc:"Dokun, uç, borulara çarpma!", bg:B("#3db8e8","#1b84c0"), best:()=>load(P+"ucankus_best",0), fmt:v=>`👑 ${v}`},
+  {sec:"Arcade", id:"yilan", url:"games/yilan.html", name:"Yılan", desc:"Elmaları ye, uza, çarpma.", bg:B("#35b56a","#1f7a45"), best:()=>load(P+"yilan_best",0), fmt:v=>`👑 ${v}`},
 ];
 // ---------- Akıllı katalog: etiketler, arama, filtre, favori, profil, başarım, görev ----------
-const TAG = {ders:"egitim", iq:"zeka", cark:"zeka", bilgi:"egitim", nota:"muzik", calgi:"muzik", seker:"bulmaca", tetris:"bulmaca", renk:"bulmaca", blok:"bulmaca", kelimelik:"zeka", sudoku:"zeka", kaydir:"bulmaca", "2048":"bulmaca", mayin:"zeka", hafiza:"zeka", xox:"zeka", hizlimat:"egitim", araba:"aksiyon", ucankus:"aksiyon", yilan:"aksiyon", satranc:"zeka", penalti:"spor", basket:"spor", uzay:"aksiyon", macera:"macera"};
-const CHIPS = [["hepsi","Tümü"],["fav","⭐ Favoriler"],["zeka","🧠 Zeka"],["egitim","🎓 Eğitim"],["bulmaca","🧩 Bulmaca"],["muzik","🎵 Müzik"],["spor","⚽ Spor"],["aksiyon","🚀 Aksiyon"],["macera","🗺️ Macera"]];
+const TAG = {ders:"egitim", iq:"zeka", cark:"zeka", bilgi:"egitim", nota:"muzik", calgi:"muzik", seker:"bulmaca", tetris:"bulmaca", renk:"bulmaca", blok:"bulmaca", kelimelik:"zeka", sudoku:"zeka", kaydir:"bulmaca", "2048":"bulmaca", mayin:"zeka", hafiza:"zeka", xox:"zeka kart", hizlimat:"egitim", araba:"aksiyon", ucankus:"aksiyon arcade", yilan:"aksiyon arcade", satranc:"zeka kart", penalti:"spor", basket:"spor", uzay:"aksiyon", macera:"macera", solitaire:"kart", dama:"kart zeka", balon:"bulmaca arcade", tugla:"arcade aksiyon", meyve:"arcade aksiyon", kule:"arcade"};
+const CHIPS = [["hepsi","Tümü"],["fav","⭐ Favoriler"],["zeka","🧠 Zeka"],["egitim","🎓 Eğitim"],["bulmaca","🧩 Bulmaca"],["kart","🃏 Kart ve Masa"],["arcade","🕹️ Arcade"],["muzik","🎵 Müzik"],["spor","⚽ Spor"],["aksiyon","🚀 Aksiyon"],["macera","🗺️ Macera"]];
 const fileId = g => g.url.split("/").pop().replace(".html","");
 let filter = "hepsi", query = "", favs = load(P+"favs", []);
 const L = k => load(P+k, null);
@@ -211,6 +268,12 @@ function achievements(){
     ["🏀","Basketçi","Basketbolda 80 puan", b("basket")/80],
     ["🚀","Galaksi Koruyucu","Uzay Savunması'nda 10.000 puan", b("uzay")/10000],
     ["🗺️","Kâşif","Macera Koşusu'nda 10. bölüm", b("macera")/10],
+    ["🃏","Sabırlı","Solitaire'de 5 galibiyet", b("solitaire")/5],
+    ["⚫","Dama Ustası","Türk Daması'nda yapay zekâyı yen", b("dama")/1],
+    ["🎈","Balon Avcısı","Balon Patlat'ta 3.000 puan", b("balon")/3000],
+    ["🧱","Tuğla Kıran","Tuğla Kır'da 2.000 puan", b("tugla")/2000],
+    ["🍉","Ninja","Meyve Kes'te 100 puan", b("meyve")/100],
+    ["🏢","Mimar","Kule Kur'da 30 kat", b("kule")/30],
     ["🎹","Müzisyen","Çalgı Stüdyosu'nu aç", (plays.calgi?1:0)],
     ["🎮","Meraklı","10 farklı oyun oyna", played/10],
     ["🌟","Hepsini Dene","Tüm oyunları en az bir kez oyna", played/GAMES.length],
@@ -236,11 +299,13 @@ function missions(){
     ["🧩","Bir bulmaca çöz (Sudoku, Kaydırmalı ya da Renk Sıralama)", has(["sudoku","kaydir","renk"])?1:0],
     ["🎵","Nota Yağmuru'nda bir şarkı çal", has(["notayagmuru"])?1:0],
     ["⚽","Bir spor oyunu oyna", has(["penalti","basket"])?1:0],
-    ["🚀","Bir aksiyon oyunu oyna", has(["uzay","araba","ucankus","yilan"])?1:0],
+    ["🚀","Bir aksiyon oyunu oyna", has(["uzay","araba","ucankus","yilan","tugla","meyve"])?1:0],
     ["🗺️","Macera Koşusu'nda bir bölüm oyna", has(["macera"])?1:0],
     ["❓","Bilgi Yarışması'nda bir tur oyna", has(["bilgi"])?1:0],
     ["🎡","Çarkıfelek'i çevir", has(["carkifelek"])?1:0],
     ["🟩","Günün kelimesini dene (Kelimelik)", has(["kelimelik"])?1:0],
+    ["🃏","Bir kart ya da masa oyunu oyna (Solitaire, Dama)", has(["solitaire","dama"])?1:0],
+    ["🕹️","Bir arcade oyunu oyna (Balon, Tuğla, Meyve, Kule)", has(["balon","tugla","meyve","kule"])?1:0],
   ];
   const r = n => { let x = Math.sin(seed*(n+1))*10000; return x - Math.floor(x); };
   const idx = [...POOL.keys()].sort((a,b)=>r(a)-r(b)).slice(0,3);
@@ -258,29 +323,67 @@ function card(g, i, hero){
     <div class="art">${ART[g.id]}</div>
     <div><h3>${g.name}</h3><p>${g.desc}</p>${b?`<div class="chip">${g.fmt(b)}</div>`:""}${hero?`<div><span class="play">▶ Oyna</span></div>`:""}</div></div>`;
 }
+// ---------- Profil ----------
+const EMO = ["🦁","🐯","🦊","🐼","🐸","🦄","🐲","🚀","⚽","🎮","👑","🌟"];
+const TITLES = ["Oyun Sever","Zeka Avcısı","Bulmaca Ustası","Müzisyen","Sporcu","Kâşif","Şampiyon","Öğrenci"];
+let me = Object.assign({name:"", title:"", emoji:"🦁", photo:""}, load(P+"profile", {}));
+const rankName = lv => lv>=30?"Efsane":lv>=20?"Büyükusta":lv>=12?"Usta":lv>=7?"Deneyimli":lv>=3?"Oyuncu":"Çaylak";
+const avHTML = (p, big) => p.photo ? "" : (p.emoji||"🦁");
+function setAv(el, p, lv){ el.style.backgroundImage = p.photo ? `url(${p.photo})` : ""; el.innerHTML = avHTML(p) + (lv ? `<span class="lvb">${lv}</span>` : ""); }
+function greet(){ const h = new Date().getHours(); return h<5?"İyi geceler":h<12?"Günaydın":h<18?"İyi günler":h<22?"İyi akşamlar":"İyi geceler"; }
+// ---------- Dinamik vitrin ----------
+const daySeed = (()=>{ const d = new Date(); return d.getFullYear()*400 + d.getMonth()*31 + d.getDate(); })();
+const rnd = n => { const x = Math.sin(daySeed*9.13 + n*77.7)*10000; return x - Math.floor(x); };
+function picks(){
+  const plays = load(P+"plays", {}), tagScore = {};
+  GAMES.forEach(g=>{ const n = plays[fileId(g)]||0; (TAG[g.id]||"").split(" ").forEach(t=>tagScore[t] = (tagScore[t]||0) + n); });
+  const daily = GAMES[Math.floor(rnd(1)*GAMES.length)];
+  const fresh = GAMES.filter(g=>g.badge && g!==daily);
+  const newPick = fresh[Math.floor(rnd(2)*fresh.length)];
+  const unplayed = GAMES.filter(g=>!plays[fileId(g)] && g!==daily && g!==newPick);
+  const scoreOf = g => (TAG[g.id]||"").split(" ").reduce((a,t)=>a+(tagScore[t]||0),0) + rnd(GAMES.indexOf(g)+5);
+  const rec = (unplayed.length ? unplayed : GAMES.filter(g=>g!==daily && g!==newPick)).slice().sort((x,y)=>scoreOf(y)-scoreOf(x));
+  const slides = [[daily,"⭐ GÜNÜN OYUNU"],[newPick,"🆕 YENİ OYUN"],[rec[0],Object.values(plays).length?"🎯 SENİN İÇİN":"🎯 BUNU DENE"]].filter(x=>x[0]);
+  const top = Object.entries(plays).sort((x,y)=>y[1]-x[1]).map(([id,n])=>({g:GAMES.find(g=>fileId(g)===id), n})).filter(x=>x.g).slice(0,8);
+  return {slides, rec:rec.slice(1,7), top};
+}
+let slideTimer = 0;
 function render(){
   const pr = profile(), ms = missions(), mDone = ms.filter(m=>m.p>=1).length;
-  document.getElementById("count").textContent = `${GAMES.length} oyun · Seviye ${pr.lv} · 🔥 ${pr.streak} gün`;
-  document.getElementById("prof").innerHTML = `<div class="pl"><b>Sv ${pr.lv}</b><div class="xpb"><i style="width:${pr.pr*100}%"></i></div><small>${pr.xp} XP</small></div>
+  setAv(document.getElementById("avBtn"), me, pr.lv);
+  document.getElementById("hi").innerHTML = `${greet()} 👋`;
+  document.getElementById("pname").textContent = me.name || "Oyun Kutusu";
+  document.getElementById("count").textContent = `${me.title || rankName(pr.lv)} · ${GAMES.length} oyun`;
+  document.getElementById("prof").innerHTML = `<div class="pl"><b>Sv ${pr.lv}</b> <small>${rankName(pr.lv)} · 🔥 ${pr.streak} gün</small><div class="xpb"><i style="width:${pr.pr*100}%"></i></div><small>${pr.xp} XP</small></div>
     <button class="pbtn" id="achBtn">🏆 ${pr.done}/${pr.total}<small>Başarım</small></button><button class="pbtn" id="misBtn">🎯 ${mDone}/3<small>Görev</small></button>`;
   document.getElementById("chips").innerHTML = CHIPS.map(([k,a])=>`<button class="fchip${k===filter?" on":""}" data-f="${k}">${a}</button>`).join("");
-  const rec = load(P+"recent", []).map(id=>GAMES.find(g=>fileId(g)===id)).filter(Boolean).slice(0,6);
+  const rec = load(P+"recent", []).map(id=>GAMES.find(g=>fileId(g)===id)).filter(Boolean).slice(0,8);
   let html = "";
   const q = query.trim().toLocaleLowerCase("tr");
+  clearInterval(slideTimer);
   if(q || filter!=="hepsi"){
-    const list = GAMES.filter(g=> (filter==="hepsi" || (filter==="fav" ? favs.includes(g.id) : TAG[g.id]===filter)) && (!q || (g.name+" "+g.desc).toLocaleLowerCase("tr").includes(q)));
+    const list = GAMES.filter(g=> (filter==="hepsi" || (filter==="fav" ? favs.includes(g.id) : (TAG[g.id]||"").split(" ").includes(filter))) && (!q || (g.name+" "+g.desc).toLocaleLowerCase("tr").includes(q)));
     html = list.length ? `<div class="grid">${list.map((g,i)=>card(g,i,false)).join("")}</div>` : `<div class="empty">${filter==="fav" && !q ? "Henüz favorin yok. Kartlardaki ☆ simgesine dokunarak ekleyebilirsin." : "Aradığın oyun bulunamadı."}</div>`;
   } else {
-    if(rec.length) html += `<div class="sec">Son Oynananlar</div><div class="recent">${rec.map(g=>`<div class="rc" data-url="${g.url}" style="background:${g.bg}"><div class="art">${ART[g.id]}</div><b>${g.name}</b></div>`).join("")}</div>`;
+    const pk = picks();
+    html += `<div class="carousel"><div class="slides" id="slides">${pk.slides.map(([g,t])=>`<div class="slide" data-url="${g.url}" style="background:${g.bg}"><div class="art">${ART[g.id]}</div><div><span class="tag">${t}</span><h3>${g.name}</h3><p>${g.desc}</p><span class="play">▶ Oyna</span></div></div>`).join("")}</div><div class="dots" id="dots">${pk.slides.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div></div>`;
+    const strip = (title, sub, arr, extra) => arr.length ? `<div class="sec sech">${title}<small>${sub}</small></div><div class="recent">${arr.map(x=>{ const g = x.g||x; return `<div class="rc" data-url="${g.url}" style="background:${g.bg}"><div class="art">${ART[g.id]}</div><b>${g.name}</b>${extra?`<span class="pc">${extra(x)}</span>`:""}</div>`; }).join("")}</div>` : "";
+    html += strip("Son Oynananlar", "", rec);
+    html += strip("Senin İçin Önerilenler", "zevkine göre", pk.rec);
+    html += strip("En Çok Oynadıkların", "", pk.top.filter(x=>x.n>=2).slice(0,6), x=>`▶ ${x.n} kez`);
     let lastSec = "", n = 0;
-    for(const g of GAMES){ if(g.sec!==lastSec){ if(lastSec) html += "</div>"; html += `<div class="sec">${g.sec}</div><div class="grid">`; lastSec = g.sec; } html += card(g, n++, !!g.wide); }
+    for(const g of GAMES){ if(g.sec!==lastSec){ if(lastSec) html += "</div>"; const cnt = GAMES.filter(x=>x.sec===g.sec).length; html += `<div class="sec sech">${g.sec}<small>${cnt} oyun</small></div><div class="grid">`; lastSec = g.sec; } html += card(g, n++, !!g.wide); }
     html += "</div>";
   }
   document.getElementById("grid").innerHTML = html;
+  const sl = document.getElementById("slides");
+  if(sl){ let idx = 0; const dots = [...document.querySelectorAll("#dots i")];
+    sl.addEventListener("scroll", ()=>{ idx = Math.round(sl.scrollLeft / sl.clientWidth); dots.forEach((d,i)=>d.classList.toggle("on", i===idx)); }, {passive:true});
+    slideTimer = setInterval(()=>{ if(document.hidden || !sl.isConnected) return; idx = (idx+1) % dots.length; sl.scrollTo({left: idx*(sl.clientWidth+12), behavior:"smooth"}); }, 5000); }
 }
 document.getElementById("grid").addEventListener("click", e=>{
   const f = e.target.closest(".favb"); if(f){ e.stopPropagation(); const id = f.dataset.id; favs = favs.includes(id) ? favs.filter(x=>x!==id) : [...favs, id]; save(P+"favs", favs); render(); return; }
-  const c = e.target.closest(".g, .rc"); if(!c) return;
+  const c = e.target.closest(".g, .rc, .slide"); if(!c) return;
   c.style.transform = "scale(.95)"; setTimeout(()=>location.href = c.dataset.url, 120);
 });
 document.getElementById("chips").addEventListener("click", e=>{ const b = e.target.closest(".fchip"); if(b){ filter = b.dataset.f; render(); } });
@@ -289,6 +392,38 @@ document.getElementById("prof").addEventListener("click", e=>{
   if(e.target.closest("#achBtn")){ const A = achievements(); document.getElementById("achList").innerHTML = A.sort((a,b)=>b.p-a.p).map(a=>`<div class="ach${a.p>=1?" ok":""}"><span class="ai">${a.ic}</span><div><b>${a.ad}</b><small>${a.ac}</small><div class="xpb"><i style="width:${a.p*100}%"></i></div></div><span>${a.p>=1?"✅":Math.round(a.p*100)+"%"}</span></div>`).join(""); document.getElementById("achOv").classList.add("show"); }
   if(e.target.closest("#misBtn")){ const M = missions(); document.getElementById("misList").innerHTML = M.map(m=>`<div class="ach${m.p>=1?" ok":""}"><span class="ai">${m.ic}</span><div><b>${m.ad}</b><div class="xpb"><i style="width:${m.p*100}%"></i></div></div><span>${m.p>=1?"✅":Math.round(m.p*100)+"%"}</span></div>`).join(""); document.getElementById("misOv").classList.add("show"); }
 });
+// ---------- Profil penceresi ----------
+let draft;
+function openProfile(){
+  draft = Object.assign({}, me);
+  const pr = profile(), plays = load(P+"plays", {}), total = Object.values(plays).reduce((a,b)=>a+b,0);
+  const fav = Object.entries(plays).sort((a,b)=>b[1]-a[1])[0], favG = fav && GAMES.find(g=>fileId(g)===fav[0]);
+  document.getElementById("pfLv").innerHTML = `Seviye ${pr.lv} · ${rankName(pr.lv)} · ${pr.xp} XP`;
+  document.getElementById("pfStats").innerHTML = `<div><b>${total}</b><small>Oyun açılışı</small></div><div><b>${Object.keys(plays).length}/${GAMES.length}</b><small>Denenen oyun</small></div><div><b>${pr.done}</b><small>Başarım</small></div><div><b>🔥 ${pr.streak}</b><small>Gün serisi</small></div><div><b>${favs.length}</b><small>Favori</small></div><div><b style="font-size:15px">${favG?favG.name:"-"}</b><small>En sevdiğin</small></div>`;
+  const bests = GAMES.map(g=>({g, v:g.best()})).filter(x=>x.v);
+  document.getElementById("pfBests").innerHTML = bests.length ? bests.map(x=>`<div><span>${x.g.name}</span><span>${x.g.fmt(x.v)}</span></div>`).join("") : `<div class="small">Henüz rekor yok. Hadi bir oyun aç!</div>`;
+  document.getElementById("nameIn").value = draft.name;
+  drawDraft(); document.getElementById("profOv").classList.add("show");
+}
+function drawDraft(){
+  setAv(document.getElementById("pfAv"), draft);
+  document.getElementById("emo").innerHTML = EMO.map(e=>`<button class="${!draft.photo && draft.emoji===e?"on":""}" data-e="${e}">${e}</button>`).join("");
+  document.getElementById("ttl").innerHTML = ["", ...TITLES].map(t=>`<button class="${draft.title===t?"on":""}" data-t="${t}">${t||"Otomatik"}</button>`).join("");
+}
+document.getElementById("avBtn").onclick = openProfile;
+document.getElementById("emo").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; draft.emoji = b.dataset.e; draft.photo = ""; drawDraft(); };
+document.getElementById("ttl").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; draft.title = b.dataset.t; drawDraft(); };
+document.getElementById("photoBtn").onclick = ()=>document.getElementById("photoIn").click();
+document.getElementById("photoDel").onclick = ()=>{ draft.photo = ""; drawDraft(); };
+document.getElementById("photoIn").onchange = e=>{
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  const fr = new FileReader();
+  fr.onload = ()=>{ const im = new Image(); im.onload = ()=>{ const S = 192, c = document.createElement("canvas"); c.width = c.height = S; const x = c.getContext("2d"), m = Math.min(im.width, im.height);
+      x.drawImage(im, (im.width-m)/2, (im.height-m)/2, m, m, 0, 0, S, S); draft.photo = c.toDataURL("image/jpeg", 0.85); drawDraft(); };
+    im.src = fr.result; };
+  fr.readAsDataURL(f); e.target.value = "";
+};
+document.getElementById("profSave").onclick = ()=>{ draft.name = document.getElementById("nameIn").value.trim().slice(0,18); me = draft; save(P+"profile", me); document.getElementById("profOv").classList.remove("show"); render(); };
 document.querySelectorAll(".closeOv").forEach(b=>b.onclick = ()=>b.closest(".overlay").classList.remove("show"));
 render();
 // Ayarlar (oyunlarla ortak)
