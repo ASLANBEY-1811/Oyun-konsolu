@@ -2,6 +2,10 @@ package com.aslanbey.oyunkutusu;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.provider.MediaStore;
+import java.io.File;
+import java.io.FileOutputStream;
 import android.net.Uri;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -35,11 +39,23 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
-                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("image/*");
-                try { startActivityForResult(Intent.createChooser(i, "Fotoğraf seç"), PICK); }
-                catch (Exception e) { fileCb = null; return false; }
+                Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                Intent gal = new Intent(Intent.ACTION_GET_CONTENT);
+                gal.addCategory(Intent.CATEGORY_OPENABLE);
+                gal.setType("image/*");
+                try {
+                    if (p != null && p.isCaptureEnabled()) {
+                        // <input capture> → doğrudan kamera
+                        startActivityForResult(cam, PICK);
+                    } else {
+                        Intent ch = Intent.createChooser(gal, "Fotoğraf seç");
+                        ch.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{ cam });
+                        startActivityForResult(ch, PICK);
+                    }
+                } catch (Exception e) {
+                    try { startActivityForResult(Intent.createChooser(gal, "Fotoğraf seç"), PICK); }
+                    catch (Exception e2) { fileCb = null; return false; }
+                }
                 return true;
             }
         });
@@ -80,7 +96,20 @@ public class MainActivity extends Activity {
         super.onActivityResult(req, res, data);
         if (req == PICK && fileCb != null) {
             Uri[] r = null;
-            if (res == RESULT_OK && data != null && data.getData() != null) r = new Uri[]{ data.getData() };
+            if (res == RESULT_OK && data != null) {
+                if (data.getData() != null) r = new Uri[]{ data.getData() };
+                else if (data.getExtras() != null && data.getExtras().get("data") instanceof Bitmap) {
+                    // Kamera küçük önizleme döndürdü: geçici dosyaya yaz
+                    try {
+                        Bitmap bmp = (Bitmap) data.getExtras().get("data");
+                        File out = new File(getCacheDir(), "kamera_" + System.currentTimeMillis() + ".jpg");
+                        FileOutputStream fo = new FileOutputStream(out);
+                        bmp.compress(Bitmap.CompressFormat.JPEG, 92, fo);
+                        fo.close();
+                        r = new Uri[]{ Uri.fromFile(out) };
+                    } catch (Exception e) { r = null; }
+                }
+            }
             fileCb.onReceiveValue(r);
             fileCb = null;
         }

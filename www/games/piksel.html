@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Piksel Boya</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:#f6f4fb;color:#2a2440}
+.topbar h1{color:#5a3fd6;text-shadow:none}
+.iconbtn{background:#7a5cff}
+#home{width:100%;max-width:560px;flex:1;overflow:auto;padding-bottom:24px}
+.tabs{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px;font-weight:900;font-size:16px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{border:none;background:none;font:inherit;color:#8a84a0;padding:4px 0;white-space:nowrap;cursor:pointer;border-bottom:3px solid transparent}
+.tabs button.on{color:#e8405a;border-color:#e8405a}
+.lvls{display:flex;gap:6px;margin:4px 0 10px}
+.lvls button{flex:1;border:none;border-radius:12px;padding:8px 2px;font-weight:900;font-family:inherit;background:#fff;color:#5a3fd6;box-shadow:0 2px 0 #ddd6f3;cursor:pointer;font-size:13px}
+.lvls button.on{background:#7a5cff;color:#fff}
+.hero{display:flex;gap:8px;margin-bottom:10px}
+.hero button{flex:1;border:none;border-radius:18px;padding:12px 8px;font-weight:900;font-family:inherit;color:#fff;cursor:pointer;font-size:14px;box-shadow:0 4px 0 rgba(0,0,0,.15);text-align:left;display:flex;align-items:center;gap:8px}
+.hero .h1{background:linear-gradient(120deg,#7a5cff,#b05cff)}
+.hero .h2{background:linear-gradient(120deg,#ff7a59,#ff4f8a)}
+.hero b{font-size:26px}
+.hero small{display:block;font-size:11px;opacity:.9;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pc{background:#fff;border-radius:18px;aspect-ratio:1;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;box-shadow:0 2px 0 #e4def5;overflow:hidden}
+.pc canvas{width:78%;height:78%;image-rendering:pixelated}
+.pc .pr{position:absolute;left:8px;bottom:6px;font-size:11px;font-weight:900;color:#7a5cff;background:#f0ecff;border-radius:8px;padding:2px 6px}
+.pc .ok{position:absolute;right:8px;top:6px;font-size:18px}
+.pc .del{position:absolute;right:6px;top:6px;border:none;background:#ffe3e8;color:#e8405a;border-radius:8px;font-weight:900;padding:2px 7px;cursor:pointer}
+.empty{grid-column:span 2;text-align:center;color:#8a84a0;font-weight:800;padding:30px 10px}
+#paint{position:fixed;inset:0;background:#fff;display:none;flex-direction:column;z-index:20}
+#paint.on{display:flex}
+.ptop{display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 12px 6px}
+.ptop .iconbtn{width:40px;height:40px;background:#f0ecff}
+.ptop .iconbtn svg path{stroke:#5a3fd6}
+#mini{width:64px;height:64px;border-radius:8px;border:1px solid #e4def5;image-rendering:pixelated;background:#fff}
+.pct{background:#f0ecff;border-radius:14px;padding:6px 12px;font-weight:900;color:#5a3fd6}
+#cv{flex:1;min-height:0;width:100%;touch-action:none;display:block}
+.boost{position:fixed;left:0;right:0;display:flex;gap:10px;padding:0 12px;pointer-events:none;justify-content:flex-start}
+.boost button{pointer-events:auto;width:50px;height:50px;border-radius:50%;border:none;background:#fff;box-shadow:0 3px 10px rgba(60,40,120,.25);font-size:24px;position:relative;cursor:pointer}
+.boost button i{position:absolute;left:-4px;top:-4px;background:#5a3fd6;color:#fff;border-radius:10px;font-size:11px;font-style:normal;font-weight:900;padding:1px 6px}
+.boost button.on{outline:3px solid #ff4f8a}
+.boost .sp{flex:1}
+.pal{display:flex;gap:10px;overflow-x:auto;padding:10px 12px max(12px,env(safe-area-inset-bottom));scrollbar-width:none;background:#fff;border-top:1px solid #eee}
+.pal::-webkit-scrollbar{display:none}
+.pal button{flex:none;width:52px;height:52px;border-radius:50%;border:none;font:900 19px system-ui;cursor:pointer;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.pal button.on{transform:scale(1.12);box-shadow:0 0 0 3px #fff,0 0 0 6px #5a3fd6}
+.pal button svg{position:absolute;inset:-5px;width:62px;height:62px;pointer-events:none}
+.pal button.done{opacity:.35}
+#fin{position:fixed;inset:0;background:rgba(20,10,40,.8);display:none;align-items:center;justify-content:center;flex-direction:column;z-index:60;gap:12px;padding:20px}
+#fin.on{display:flex}
+#fin canvas{width:min(78vw,360px);height:min(78vw,360px);image-rendering:pixelated;border-radius:16px;background:#fff}
+#fin h2{color:#fff;margin:0;font-size:26px}
+#fin .btn{max-width:320px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>🎨 Piksel Boya</h1><div style="width:46px"></div>
+  </div>
+  <div id="home">
+    <div class="hero"><button class="h1" id="camBtn"><b>📷</b><span>Fotoğrafını boya<small>Kameradan çek ya da seç</small></span></button><button class="h2" id="dailyBtn"><b>🎁</b><span>Günün resmi<small id="dailySub">Her gün yeni</small></span></button></div>
+    <input type="file" id="photoIn" accept="image/*" hidden>
+    <div class="lvls" id="lvls"></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div>
+<div id="paint">
+  <div class="ptop">
+    <button class="iconbtn" id="pBack" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <canvas id="mini" width="64" height="64"></canvas><div class="pct" id="pct">0%</div><div style="flex:1"></div>
+    <button class="iconbtn" id="zIn" aria-label="Yakınlaştır" style="font-size:22px;color:#5a3fd6">＋</button><button class="iconbtn" id="zOut" aria-label="Uzaklaştır" style="font-size:22px;color:#5a3fd6">－</button>
+  </div>
+  <canvas id="cv"></canvas>
+  <div class="boost" id="boost"><button id="bHint" aria-label="İpucu">💡<i id="nHint">0</i></button><button id="bFill" aria-label="Boya kovası">🪣<i id="nFill">0</i></button><button id="bBomb" aria-label="Bomba">💣<i id="nBomb">0</i></button><div class="sp"></div></div>
+  <div class="pal" id="pal"></div>
+</div>
+<div id="fin"><h2>Tebrikler! 🎉</h2><canvas id="finCv"></canvas><div style="color:#d6ccff;font-weight:800" id="finSub"></div><button class="btn" id="finNext">Sıradaki resim ▶</button><button class="btn sec" id="finHome">Galeriye dön</button></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "piksel";
+const CATS = [
+ ["hayvan","🐾 Hayvanlar","🐱🐶🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🐔🐧🐦🐤🦆🦅🦉🦇🐺🐗🐴🦄🐝🐛🦋🐌🐞🐢🐍🦎🐙🦑🦐🦀🐡🐠🐟🐬🐳🐋🦈🐊🐅🐆🦓🦍🐘🦛🦏🐪🐫🦒🦘🐄🐎🐖🐏🐑🦙🐐🦌🐕🐩🐈🐓🦃🦚🦜🦢🦩🐇🦝🦨🦦🦥🐁🐿️🦔🐲🦖🦕"],
+ ["yiyecek","🍓 Yiyecek","🍏🍎🍐🍊🍋🍌🍉🍇🍓🫐🍈🍒🍑🥭🍍🥥🥝🍅🍆🥑🥦🥬🥒🌶️🌽🥕🧄🧅🥔🍠🥐🥯🍞🥖🥨🧀🥚🍳🥞🧇🍗🍖🌭🍔🍟🍕🥪🌮🌯🥗🍝🍜🍲🍛🍣🍱🥟🍤🍙🍚🍘🍥🍢🍡🍧🍨🍦🥧🧁🍰🎂🍮🍭🍬🍫🍿🍩🍪🥛☕🧃🧋🍯"],
+ ["doga","🌸 Doğa","🌵🎄🌲🌳🌴🌱🌿☘️🍀🍁🍂🍄🌷🌹🥀🌺🌸🌼🌻🌞🌝🌛⭐🌟🌈☀️⛅🌧️⛄🔥🌊🌍🪐🌋🏝️🌙❄️💧🌕🪴"],
+ ["esya","🎁 Eşyalar","⚽🏀🏈⚾🎾🏐🎱🏓🥊🎯🎮🎲🧩🎨🎸🎹🎺🎻🥁🎤🎧📷💡📚✏️🎁🎈🎀🪁⏰👑💎💍👒🎩🧢👗👠👟🎒☂️🧸🪀🏆🥇🔮🪄🧶🖍️📱💻🔑🧲🛎️🕰️⌛🪅"],
+ ["tasit","🚗 Taşıtlar ve Yerler","🚗🚕🚙🚌🚎🏎️🚓🚑🚒🚐🚚🚜🛵🏍️🚲🚂✈️🚀🛸🚁⛵🚤🚢🎡🎢🏰🏠⛺🗼🗽🏯🎠🚦🛶🚠"],
+ ["sevimli","💖 Sevimli","😀😂😍🥰😎🤩🥳😇🤖👻👽🎃😺😸😻😹🙈🙉🙊❤️🧡💛💚💙💜💖💝🌚🌝🤠🥸😋🤗🧚🧜🦸🧙👸🤴🎅⛄"],
+];
+const split = s => { try{ return [...new Intl.Segmenter("tr", {granularity:"grapheme"}).segment(s)].map(x=>x.segment); }catch(e){ return Array.from(s); } };
+const ALL = []; CATS.forEach(([k,,s])=>split(s).forEach(e=>ALL.push({e, k})));
+const LV = [["Kolay",20,6],["Orta",28,8],["Zor",36,10],["Uzman",48,12]];
+let lv = OK.load(ID+"_lv", 1), tab = OK.load(ID+"_tab", "hepsi"), prog = OK.load(ID+"_prog", {}), done = OK.load(ID+"_done", {}), photos = OK.load(ID+"_photos", []);
+let boosts = Object.assign({hint:5, fill:3, bomb:3}, OK.load(ID+"_boost", {}));
+// ---------- Resim üretimi (emoji → piksel → renk kümeleme) ----------
+const cache = {};
+function hash(s){ let h = 2166136261; for(const c of s){ h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h>>>0; }
+function quantize(px, K, seed){
+  // px: [[r,g,b],...] ; k-means++ (tohumlu)
+  let a = seed||1; const rnd = ()=>{ a = (a*1664525 + 1013904223)>>>0; return a/4294967296; };
+  const uniq = new Map(); px.forEach(p=>{ const k = (p[0]>>3)<<10 | (p[1]>>3)<<5 | (p[2]>>3); uniq.set(k, p); });
+  K = Math.min(K, uniq.size); const C = [px[(rnd()*px.length)|0].slice()];
+  const d2 = (p,q)=>(p[0]-q[0])**2*0.3 + (p[1]-q[1])**2*0.59 + (p[2]-q[2])**2*0.11;
+  while(C.length<K){ const ds = px.map(p=>Math.min(...C.map(c=>d2(p,c)))), tot = ds.reduce((x,y)=>x+y,0); if(!tot) break; let r = rnd()*tot, i = 0; while(r>ds[i] && i<px.length-1){ r -= ds[i]; i++; } C.push(px[i].slice()); }
+  let lab = new Array(px.length).fill(0);
+  for(let it=0; it<10; it++){
+    lab = px.map(p=>{ let b = 0, bd = 1e12; C.forEach((c,j)=>{ const d = d2(p,c); if(d<bd){ bd = d; b = j; } }); return b; });
+    const S = C.map(()=>[0,0,0,0]); px.forEach((p,i)=>{ const s = S[lab[i]]; s[0]+=p[0]; s[1]+=p[1]; s[2]+=p[2]; s[3]++; });
+    S.forEach((s,j)=>{ if(s[3]) C[j] = [s[0]/s[3], s[1]/s[3], s[2]/s[3]]; });
+  }
+  // birbirine çok yakın renkleri birleştir, boş kümeleri at
+  const used = C.map((_,j)=>lab.includes(j)), map = []; const out = [];
+  C.forEach((c,j)=>{ if(!used[j]) return; const m = out.findIndex(o=>d2(o,c)<120); if(m>=0) map[j] = m; else { map[j] = out.length; out.push(c); } });
+  lab = lab.map(l=>map[l]);
+  // koyudan açığa sırala (1 = en koyu)
+  const lum = c => 0.3*c[0] + 0.59*c[1] + 0.11*c[2], ord = out.map((c,i)=>i).sort((x,y)=>lum(out[x])-lum(out[y])), inv = []; ord.forEach((o,i)=>inv[o] = i);
+  return {pal: ord.map(i=>out[i].map(Math.round)), lab: lab.map(l=>inv[l])};
+}
+function fromCanvas(ctx, N, K, seed, alphaCut){
+  const d = ctx.getImageData(0,0,N,N).data, px = [], idx = [], cells = new Int16Array(N*N).fill(-1);
+  for(let i=0;i<N*N;i++){ const al = d[i*4+3]/255; if(al*255 < alphaCut) continue; px.push([d[i*4]*al + 255*(1-al), d[i*4+1]*al + 255*(1-al), d[i*4+2]*al + 255*(1-al)]); idx.push(i); }
+  if(px.length < N*N*0.1) return null;
+  const q = quantize(px, K, seed); idx.forEach((ci,j)=>cells[ci] = q.lab[j]);
+  return {N, pal:q.pal, cells};
+}
+function picOf(item, L){
+  const key = item.id || ("e:"+item.e+":"+L); if(cache[key]) return cache[key];
+  let p;
+  if(item.photo) p = {N:item.N, pal:item.pal, cells:Int16Array.from(item.cells.split(",").map(Number))};
+  else { const [,N,K] = LV[L], c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d");
+    g.textAlign = "center"; g.textBaseline = "middle"; g.font = `${Math.round(N*0.88)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.fillText(item.e, N/2, N*0.54);
+    p = fromCanvas(g, N, K, hash(item.e), 110); }
+  if(p){ p.key = key; p.total = 0; for(const v of p.cells) if(v>=0) p.total++; }
+  return cache[key] = p;
+}
+// ---------- Galeri ----------
+function lvBar(){ $("lvls").innerHTML = LV.map(([n,N],i)=>`<button data-l="${i}" class="${i===lv?"on":""}">${n}<br><small>${N}×${N}</small></button>`).join(""); }
+function tabsBar(){ const T = [["hepsi","Tümü"],["devam","Devam eden"],["bitti","Tamamlanan"],["foto","📷 Fotoğraflarım"], ...CATS.map(c=>[c[0],c[1]])];
+  $("tabs").innerHTML = T.map(([k,a])=>`<button data-t="${k}" class="${k===tab?"on":""}">${a}</button>`).join(""); }
+function items(){
+  if(tab==="foto") return photos.map(p=>Object.assign({}, p));
+  let list = ALL;
+  if(tab!=="hepsi" && tab!=="devam" && tab!=="bitti") list = ALL.filter(x=>x.k===tab);
+  if(tab==="devam") return [...photos.filter(p=>prog[p.id] && !done[p.id]), ...ALL.filter(x=>{ const k = "e:"+x.e+":"+lv; return prog[k] && !done[k]; })];
+  if(tab==="bitti") return [...photos.filter(p=>done[p.id]), ...ALL.filter(x=>done["e:"+x.e+":"+lv])];
+  return list;
+}
+let io;
+function gallery(){
+  const list = items(); $("grid").innerHTML = list.length ? list.map((x,i)=>`<div class="pc" data-i="${i}"><canvas width="1" height="1"></canvas></div>`).join("") : `<div class="empty">${tab==="foto"?"Henüz fotoğraf yok. Üstteki 📷 düğmesiyle kendi fotoğrafını sayılarla boyanacak resme çevir!":"Burada henüz resim yok."}</div>`;
+  $("grid")._list = list; if(io) io.disconnect();
+  io = new IntersectionObserver(es=>es.forEach(en=>{ if(!en.isIntersecting) return; io.unobserve(en.target); thumb(en.target, list[+en.target.dataset.i]); }), {rootMargin:"200px"});
+  [...$("grid").children].forEach(el=>el.dataset.i!=null && io.observe(el));
+}
+function thumb(el, item){
+  const p = picOf(item, lv); if(!p){ el.style.display = "none"; return; }
+  const c = el.querySelector("canvas"); c.width = c.height = p.N; drawPic(c.getContext("2d"), p, prog[p.key], true);
+  const pr = progCount(p); el.insertAdjacentHTML("beforeend", done[p.key] ? `<span class="ok">✅</span>` : pr ? `<span class="pr">${Math.floor(pr/p.total*100)}%</span>` : "");
+  if(item.photo) el.insertAdjacentHTML("beforeend", `<button class="del" data-del="${item.id}">✕</button>`);
+}
+function progCount(p){ const s = prog[p.key]; if(!s) return 0; let n = 0; for(let i=0;i<s.length;i++) if(s.charCodeAt(i)===49) n++; return n; }
+function drawPic(g, p, s, gray){
+  const img = g.createImageData(p.N, p.N);
+  for(let i=0;i<p.N*p.N;i++){ const v = p.cells[i]; if(v<0) continue; const c = p.pal[v], on = !gray || (s && s.charCodeAt(i)===49);
+    const L = 0.3*c[0] + 0.59*c[1] + 0.11*c[2], gv = 150 + L*0.4;
+    img.data[i*4] = on ? c[0] : gv; img.data[i*4+1] = on ? c[1] : gv; img.data[i*4+2] = on ? c[2] : gv; img.data[i*4+3] = 255; }
+  g.putImageData(img, 0, 0);
+}
+$("lvls").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; lv = +b.dataset.l; OK.save(ID+"_lv", lv); lvBar(); gallery(); };
+$("tabs").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; tab = b.dataset.t; OK.save(ID+"_tab", tab); tabsBar(); gallery(); };
+$("grid").onclick = e=>{
+  const d = e.target.closest("[data-del]"); if(d){ e.stopPropagation(); photos = photos.filter(p=>p.id!==d.dataset.del); delete prog[d.dataset.del]; OK.save(ID+"_photos", photos); OK.save(ID+"_prog", prog); gallery(); return; }
+  const c = e.target.closest(".pc"); if(!c) return; OK.ctx(); open($("grid")._list[+c.dataset.i]); };
+const today = (()=>{ const d = new Date(); return d.getFullYear()*372 + d.getMonth()*31 + d.getDate(); })();
+const dailyItem = () => ALL[(today*7919) % ALL.length];
+$("dailyBtn").onclick = ()=>{ OK.ctx(); open(dailyItem()); };
+$("dailySub").textContent = `Bugün: ${dailyItem().e}`;
+// ---------- Fotoğraftan resim ----------
+$("camBtn").onclick = ()=>$("photoIn").click();
+$("photoIn").onchange = e=>{
+  const f = e.target.files && e.target.files[0]; if(!f) return; e.target.value = "";
+  const fr = new FileReader(); fr.onload = ()=>{ const im = new Image(); im.onload = ()=>{
+    const N = [32,40,48,56][lv], c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"), m = Math.min(im.width, im.height);
+    g.imageSmoothingQuality = "high"; g.drawImage(im, (im.width-m)/2, (im.height-m)/2, m, m, 0, 0, N, N);
+    const p = fromCanvas(g, N, [8,10,12,14][lv], Date.now()|0, 0); if(!p) return;
+    const item = {id:"p:"+Date.now(), photo:true, N, pal:p.pal, cells:Array.from(p.cells).join(",")};
+    photos.unshift(item); photos = photos.slice(0, 12); try{ OK.save(ID+"_photos", photos); }catch(err){ photos.pop(); }
+    tab = "foto"; OK.save(ID+"_tab", tab); tabsBar(); gallery(); open(item); };
+    im.src = fr.result; }; fr.readAsDataURL(f);
+};
+// ---------- Boyama ekranı ----------
+const cv = $("cv"); let g, P, S, sel = 0, z = 1, ox = 0, oy = 0, W = 0, H = 0, base = 1, cur, tool = null, curItem;
+function open(item){
+  const p = picOf(item, lv); if(!p) return; P = p; curItem = item; cur = (prog[p.key] || "0".repeat(p.N*p.N)).split("");
+  $("paint").classList.add("on"); resize();
+  z = Math.max(1, Math.min(6, 24/base)); ox = (W - P.N*base*z)/2; oy = (H - P.N*base*z)/2; clamp();
+  sel = firstOpen(0); palBar(); upd(); draw(); boostBar();
+}
+function resize(){ const d = devicePixelRatio||1, r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W*d; cv.height = H*d; g = cv.getContext("2d"); g.setTransform(d,0,0,d,0,0); if(P) base = Math.min(W, H)/P.N*0.96; const bb = $("boost"); bb.style.bottom = ($("pal").offsetHeight + 10)+"px"; }
+function clamp(){ const sz = P.N*base*z; ox = sz<W ? (W-sz)/2 : Math.min(40, Math.max(W-sz-40, ox)); oy = sz<H ? (H-sz)/2 : Math.min(40, Math.max(H-sz-40, oy)); }
+function remainOf(k){ let n = 0; for(let i=0;i<P.cells.length;i++) if(P.cells[i]===k && cur[i]!=="1") n++; return n; }
+function firstOpen(from){ for(let k=0;k<P.pal.length;k++){ const j = (from+k)%P.pal.length; if(remainOf(j)) return j; } return 0; }
+function palBar(){
+  $("pal").innerHTML = P.pal.map((c,i)=>{ const tot = P.cells.filter(v=>v===i).length, rem = remainOf(i), fr = 1 - rem/tot, L = 0.3*c[0]+0.59*c[1]+0.11*c[2];
+    return `<button data-k="${i}" class="${i===sel?"on":""}${rem?"":" done"}" style="background:rgb(${c});color:${L>150?"#2a2440":"#fff"}">${rem?i+1:"✓"}<svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="29" fill="none" stroke="#7a5cff" stroke-width="3" stroke-dasharray="${fr*182} 182" transform="rotate(-90 31 31)"/></svg></button>`; }).join("");
+  const on = $("pal").querySelector(".on"); if(on) on.scrollIntoView({inline:"center", block:"nearest"});
+  $("boost").style.bottom = ($("pal").offsetHeight + 10) + "px";
+}
+function boostBar(){ $("nHint").textContent = boosts.hint; $("nFill").textContent = boosts.fill; $("nBomb").textContent = boosts.bomb; $("bFill").classList.toggle("on", tool==="fill"); $("bBomb").classList.toggle("on", tool==="bomb"); }
+function upd(){ let n = 0; for(let i=0;i<cur.length;i++) if(cur[i]==="1" && P.cells[i]>=0) n++; $("pct").textContent = (Math.floor(n/P.total*1000)/10) + "%"; drawPic($("mini").getContext("2d"), P, cur.join(""), true); const m = $("mini"); m.width = m.height = P.N; drawPic(m.getContext("2d"), P, cur.join(""), true); return n; }
+function draw(){
+  g.fillStyle = "#fff"; g.fillRect(0,0,W,H); const cs = base*z, N = P.N;
+  const x0 = Math.max(0, Math.floor(-ox/cs)), y0 = Math.max(0, Math.floor(-oy/cs)), x1 = Math.min(N, Math.ceil((W-ox)/cs)), y1 = Math.min(N, Math.ceil((H-oy)/cs));
+  const showN = cs >= 13; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `600 ${Math.min(cs*0.5, 18)}px system-ui`;
+  for(let y=y0;y<y1;y++) for(let x=x0;x<x1;x++){ const i = y*N+x, v = P.cells[i]; if(v<0) continue; const px = ox + x*cs, py = oy + y*cs;
+    if(cur[i]==="1"){ g.fillStyle = `rgb(${P.pal[v]})`; g.fillRect(px, py, cs+0.6, cs+0.6); continue; }
+    const c = P.pal[v], L = 0.3*c[0]+0.59*c[1]+0.11*c[2], gv = Math.round(225 + L*0.11);
+    g.fillStyle = v===sel ? "#b9b3cc" : `rgb(${gv},${gv},${gv})`; g.fillRect(px, py, cs+0.6, cs+0.6);
+    if(showN){ g.fillStyle = v===sel ? "#2a2440" : "#6a6480"; g.fillText(v+1, px+cs/2, py+cs/2+1); } }
+  if(cs >= 13){ g.strokeStyle = "rgba(120,110,150,.25)"; g.lineWidth = 1; g.beginPath(); for(let x=x0;x<=x1;x++){ g.moveTo(ox+x*cs, oy+y0*cs); g.lineTo(ox+x*cs, oy+y1*cs); } for(let y=y0;y<=y1;y++){ g.moveTo(ox+x0*cs, oy+y*cs); g.lineTo(ox+x1*cs, oy+y*cs); } g.stroke(); }
+}
+let raf = 0; const redraw = ()=>{ if(!raf) raf = requestAnimationFrame(()=>{ raf = 0; draw(); }); };
+const cellAt = (x, y) => { const cs = base*z, cx = Math.floor((x-ox)/cs), cy = Math.floor((y-oy)/cs); return cx>=0 && cy>=0 && cx<P.N && cy<P.N ? cy*P.N+cx : -1; };
+let lastSnd = 0, changed = false;
+function paint(i, force){
+  if(i<0 || P.cells[i]<0 || cur[i]==="1") return false;
+  if(!force && P.cells[i]!==sel) return false;
+  cur[i] = "1"; changed = true; const t = performance.now(); if(t-lastSnd > 45){ lastSnd = t; OK.tone(700 + (i%7)*40, 0.03, "sine", 0.05); } return true;
+}
+function commit(){
+  if(!changed) return; changed = false; prog[P.key] = cur.join(""); OK.save(ID+"_prog", prog); const n = upd();
+  if(!remainOf(sel)){ OK.sfx.good(); OK.vib(20); sel = firstOpen(sel); }
+  palBar();
+  if(n>=P.total && !done[P.key]) finish();
+}
+function fillRegion(i){ const v = P.cells[i]; if(v<0 || cur[i]==="1") return; const st = [i], seen = new Set([i]);
+  while(st.length){ const k = st.pop(); paint(k, true); const x = k%P.N, y = (k/P.N)|0; [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{ const X = x+dx, Y = y+dy; if(X<0||Y<0||X>=P.N||Y>=P.N) return; const j = Y*P.N+X; if(!seen.has(j) && P.cells[j]===v && cur[j]!=="1"){ seen.add(j); st.push(j); } }); } }
+// dokunma: tek parmak boyar (seçili numaradan başlarsa) ya da kaydırır; iki parmak yakınlaştırır
+const pts = new Map(); let mode = null, start = null, pinch = null;
+cv.addEventListener("pointerdown", e=>{ cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if(pts.size===2){ const [a,b] = [...pts.values()]; pinch = {d:Math.hypot(a[0]-b[0], a[1]-b[1]), z, mx:(a[0]+b[0])/2, my:(a[1]+b[1])/2, ox, oy}; mode = "pinch"; return; }
+  const i = cellAt(e.offsetX, e.offsetY); start = {x:e.offsetX, y:e.offsetY, ox, oy, i, moved:false};
+  if(tool && i>=0 && P.cells[i]>=0){ if(tool==="fill" && boosts.fill>0){ fillRegion(i); boosts.fill--; } else if(tool==="bomb" && boosts.bomb>0){ const x = i%P.N, y = (i/P.N)|0; for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++){ const X = x+dx, Y = y+dy; if(X>=0&&Y>=0&&X<P.N&&Y<P.N) paint(Y*P.N+X, true); } boosts.bomb--; OK.tone(90,0.3,"sawtooth",0.15); }
+    tool = null; OK.save(ID+"_boost", boosts); boostBar(); commit(); redraw(); mode = null; return; }
+  mode = (i>=0 && P.cells[i]===sel && cur[i]!=="1") ? "paint" : "pan";
+  if(mode==="paint"){ paint(i); redraw(); }
+});
+cv.addEventListener("pointermove", e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.offsetX, e.offsetY]);
+  if(mode==="pinch" && pts.size>=2){ const [a,b] = [...pts.values()], d = Math.hypot(a[0]-b[0], a[1]-b[1]), mx = (a[0]+b[0])/2, my = (a[1]+b[1])/2;
+    const nz = Math.max(1, Math.min(10, pinch.z*d/pinch.d)); ox = mx - (pinch.mx - pinch.ox)*nz/pinch.z; oy = my - (pinch.my - pinch.oy)*nz/pinch.z; z = nz; clamp(); redraw(); return; }
+  if(mode==="paint"){ const prev = start.last || [start.x, start.y], steps = Math.ceil(Math.hypot(e.offsetX-prev[0], e.offsetY-prev[1])/(base*z*0.4))||1;
+    for(let s=1;s<=steps;s++) paint(cellAt(prev[0]+(e.offsetX-prev[0])*s/steps, prev[1]+(e.offsetY-prev[1])*s/steps)); start.last = [e.offsetX, e.offsetY]; redraw(); }
+  else if(mode==="pan"){ ox = start.ox + e.offsetX - start.x; oy = start.oy + e.offsetY - start.y; if(Math.abs(e.offsetX-start.x)+Math.abs(e.offsetY-start.y) > 6) start.moved = true; clamp(); redraw(); }
+});
+const up = e=>{ pts.delete(e.pointerId);
+  if(mode==="pan" && start && !start.moved && start.i>=0 && P.cells[start.i]>=0 && cur[start.i]!=="1" && P.cells[start.i]!==sel){ OK.vib(15); OK.tone(200,0.08,"triangle",0.08); }
+  if(pts.size===0){ mode = null; commit(); redraw(); } else if(mode==="pinch" && pts.size===1){ mode = null; } };
+cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+cv.addEventListener("wheel", e=>{ e.preventDefault(); const nz = Math.max(1, Math.min(10, z*(e.deltaY<0?1.15:0.87))); ox = e.offsetX - (e.offsetX-ox)*nz/z; oy = e.offsetY - (e.offsetY-oy)*nz/z; z = nz; clamp(); redraw(); }, {passive:false});
+const zoomBy = f => { const nz = Math.max(1, Math.min(10, z*f)); ox = W/2 - (W/2-ox)*nz/z; oy = H/2 - (H/2-oy)*nz/z; z = nz; clamp(); redraw(); };
+$("zIn").onclick = ()=>zoomBy(1.5); $("zOut").onclick = ()=>zoomBy(1/1.5);
+$("pal").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; sel = +b.dataset.k; OK.sfx.click(); palBar(); redraw(); };
+$("bHint").onclick = ()=>{ if(boosts.hint<=0){ OK.sfx.bad(); return; } let t = -1; for(let i=0;i<P.cells.length;i++) if(P.cells[i]===sel && cur[i]!=="1"){ t = i; break; } if(t<0) return;
+  boosts.hint--; OK.save(ID+"_boost", boosts); boostBar(); z = Math.max(z, Math.min(8, 30/base)); const cs = base*z; ox = W/2 - (t%P.N + .5)*cs; oy = H/2 - (((t/P.N)|0) + .5)*cs; clamp(); draw();
+  const x = ox + (t%P.N)*cs, y = oy + ((t/P.N)|0)*cs; let k = 0; const fl = setInterval(()=>{ draw(); if(k%2===0){ g.strokeStyle = "#ff4f8a"; g.lineWidth = 3; g.strokeRect(x-2, y-2, cs+4, cs+4); } if(++k>5) clearInterval(fl); }, 160); };
+$("bFill").onclick = ()=>{ if(boosts.fill<=0){ OK.sfx.bad(); return; } tool = tool==="fill" ? null : "fill"; boostBar(); };
+$("bBomb").onclick = ()=>{ if(boosts.bomb<=0){ OK.sfx.bad(); return; } tool = tool==="bomb" ? null : "bomb"; boostBar(); };
+function finish(){
+  done[P.key] = 1; OK.save(ID+"_done", done); OK.setBest(ID, Object.keys(done).length);
+  boosts.hint += 2; boosts.fill += 1; boosts.bomb += 1; OK.save(ID+"_boost", boosts);
+  const fc = $("finCv"); fc.width = fc.height = P.N; const fg = fc.getContext("2d"); OK.sfx.win(); OK.vib([30,40,30]);
+  // boyanma animasyonu: hücreler sırayla açılır
+  const order = [...Array(P.N*P.N).keys()].filter(i=>P.cells[i]>=0).sort((a,b)=>P.cells[a]-P.cells[b] || a-b); const tmp = "0".repeat(P.N*P.N).split(""); let k = 0;
+  $("finSub").textContent = `${Object.keys(done).length} resim tamamladın · Ödül: 💡+2 🪣+1 💣+1`; $("fin").classList.add("on");
+  const step = Math.max(4, Math.ceil(order.length/60)); const an = setInterval(()=>{ for(let s=0;s<step && k<order.length;s++) tmp[order[k++]] = "1"; drawPic(fg, P, tmp.join(""), true); if(k>=order.length) clearInterval(an); }, 30);
+}
+$("finHome").onclick = ()=>{ $("fin").classList.remove("on"); closePaint(); };
+$("finNext").onclick = ()=>{ $("fin").classList.remove("on"); const list = $("grid")._list || ALL; let i = list.indexOf(curItem), nx = null;
+  for(let k=1;k<=list.length;k++){ const it = list[(i+k)%list.length], pp = picOf(it, lv); if(pp && !done[pp.key]){ nx = it; break; } } nx ? open(nx) : closePaint(); };
+function closePaint(){ $("paint").classList.remove("on"); P = null; gallery(); }
+$("pBack").onclick = closePaint;
+function back(){ if($("fin").classList.contains("on")){ $("finHome").onclick(); return; } if($("paint").classList.contains("on")) closePaint(); else OK.goCatalog(); }
+$("backBtn").onclick = back; window.onBack = ()=>{ back(); return true; };
+addEventListener("resize", ()=>{ if(P){ resize(); clamp(); draw(); } });
+lvBar(); tabsBar(); gallery();
+window.__px = ()=>({P:P?{N:P.N, pal:P.pal.length, total:P.total, key:P.key}:null, sel, cells:P?Array.from(P.cells):null, cur:P?cur.join(""):null, base, z, ox, oy, ALL:ALL.length});
+}
+</script>
+</body>
+</html>

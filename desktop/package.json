@@ -1,7 +1,7 @@
 {
   "name": "oyun-kutusu",
   "productName": "Oyun Kutusu",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Oyun Kutusu - Türkçe mini oyun koleksiyonu",
   "author": "Aslanbey",
   "main": "main.js",

@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  VERSION: 2.2.${{ github.run_number }}
+  VERSION: 2.3.${{ github.run_number }}
 
 jobs:
   hazirla:
@@ -134,6 +134,10 @@ jobs:
           printf '{"appId":"com.aslanbey.oyunkutusu","appName":"Oyun Kutusu","webDir":"www","ios":{"contentInset":"never"}}' > capacitor.config.json
           npx cap add ios
           npx cap sync ios
+          # Kamera ve galeri izin açıklamaları (profil fotoğrafı, fotoğraftan boyama)
+          PL=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Profil fotoğrafı ve fotoğraftan boyama için kamera kullanılır.'" $PL || true
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'Profil fotoğrafı ve fotoğraftan boyama için galeriden resim seçilir.'" $PL || true
           # Uygulama simgesi
           ICON=ios/App/App/Assets.xcassets/AppIcon.appiconset
           sips -z 1024 1024 ../icons/icon.png --out "$ICON/AppIcon-512@2x.png" || true

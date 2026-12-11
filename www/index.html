@@ -129,14 +129,17 @@ header .sp{flex:1}
   <input id="search" type="search" placeholder="🔍 Oyun ara…" autocomplete="off" aria-label="Oyun ara">
   <div id="chips" class="chips"></div>
   <div id="grid"></div>
-  <div class="foot">Oyun Kutusu v2.2</div>
+  <div class="foot">Oyun Kutusu v2.3</div>
 </div>
 
 <div class="overlay" id="profOv"><div class="card" style="max-height:88vh;overflow:auto">
   <div class="pfh"><div class="av" id="pfAv"></div><div class="small" id="pfLv" style="margin:0"></div></div>
-  <div class="pbt" style="margin-top:10px"><button id="photoBtn">📷 Fotoğraf seç</button><button id="photoDel">🙂 Simge kullan</button></div>
-  <input type="file" id="photoIn" accept="image/*" hidden>
+  <div class="lbl">FOTOĞRAF</div>
+  <div class="pbt"><button id="camBtn">📸 Kamerayla çek</button><button id="photoBtn">🖼️ Galeriden seç</button></div>
+  <input type="file" id="photoIn" accept="image/*" hidden><input type="file" id="camIn" accept="image/*" capture="user" hidden>
+  <div class="lbl">YA DA EMOJİ SEÇ</div>
   <div class="emo" id="emo"></div>
+  <div class="pbt"><input class="inp" id="emoIn" placeholder="Kendi emojini yaz ✍️" style="flex:1;font-size:15px;padding:9px"><button id="emoOk">Kullan</button></div>
   <div class="lbl">İSMİN</div><input class="inp" id="nameIn" maxlength="18" placeholder="Adını yaz">
   <div class="lbl">UNVANIN</div><div class="ttl" id="ttl"></div>
   <div class="stats" id="pfStats"></div>
@@ -162,6 +165,7 @@ const B = (c1,c2)=>`linear-gradient(160deg,${c1},${c2})`;
 // Küçük çizimler
 const blk = (x,y,s,c)=>`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s*.2}" fill="${c}"/><rect x="${x+s*.12}" y="${y+s*.1}" width="${s*.76}" height="${s*.22}" rx="${s*.1}" fill="#fff" opacity=".35"/>`;
 const ART = {
+  piksel: `<svg viewBox="0 0 100 100" shape-rendering="crispEdges">${["..1111..",".122221.","12222221","1232232 1".replace(" ",""),"12222221","12444421",".122221.","..1111.."].map((r,y)=>[...r].map((c,x)=>c==="."?"":`<rect x="${10+x*10}" y="${10+y*10}" width="10" height="10" fill="${{1:"#3a2a5a",2:"#ffb84d",3:"#fff",4:"#ff6b8a"}[c]}"/>`).join("")).join("")}<g font-size="7" font-weight="900" fill="#6a6480" font-family="system-ui">${[[62,74,"2"],[72,74,"2"],[72,64,"1"]].map(([x,y,t])=>`<rect x="${x-2}" y="${y-7}" width="10" height="10" fill="#e4e0ee"/><text x="${x+1}" y="${y}">${t}</text>`).join("")}</g></svg>`,
   boyama: `<svg viewBox="0 0 100 100"><path d="M50 12c22 0 40 15 40 34 0 12-9 16-17 14-7-2-10 4-7 10 4 9-5 18-16 18C28 88 10 72 10 50 10 28 28 12 50 12z" fill="#fff6e8" stroke="#7a2a7a" stroke-width="3"/>${[["#ff4b5c",30,34],["#ffd93b",48,26],["#4cd97b",66,34],["#3d6fff",28,54],["#a35cff",40,70]].map(([c,x,y])=>`<circle cx="${x}" cy="${y}" r="7" fill="${c}"/>`).join("")}<path d="M62 92 L84 52 L90 56 L70 95 Z" fill="#9a6232"/><path d="M84 52 L88 44 L94 48 L90 56Z" fill="#ff7eb6"/></svg>`,
   pasta: `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="88" rx="40" ry="6" fill="rgba(0,0,0,.2)"/><rect x="16" y="58" width="68" height="26" rx="6" fill="#8a5232"/><rect x="24" y="36" width="52" height="24" rx="6" fill="#ff8fb6"/><path d="M22 40 Q30 48 36 40 Q44 48 50 40 Q58 48 64 40 Q72 48 78 40 L78 34 L22 34Z" fill="#fff"/><text x="34" y="32" font-size="14">🍓</text><text x="52" y="32" font-size="14">🍓</text><rect x="48" y="12" width="4" height="12" fill="#ffd93b"/><path d="M50 4 Q54 10 50 13 Q46 10 50 4" fill="#ff9a3d"/></svg>`,
   alfabe: `<svg viewBox="0 0 100 100"><rect x="0" y="72" width="100" height="28" fill="#5ccf7c"/><text x="14" y="62" font-size="44" font-weight="900" fill="#fff" stroke="#2f8a4a" stroke-width="2" font-family="system-ui">A</text><text x="52" y="62" font-size="44" font-weight="900" fill="#ffd93b" stroke="#2f8a4a" stroke-width="2" font-family="system-ui">b</text><text x="10" y="92" font-size="16">🌷</text><text x="40" y="92" font-size="16">🌼</text><text x="70" y="92" font-size="16">🌸</text></svg>`,
@@ -200,6 +204,7 @@ const ART = {
   xox: `<svg viewBox="0 0 100 100"><path d="M36 8V92M64 8V92M8 36H92M8 64H92" stroke="#fff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/><path d="M14 14L30 30M30 14L14 30" stroke="#ff6b8b" stroke-width="7" stroke-linecap="round"/><circle cx="50" cy="50" r="9" stroke="#7cf3ff" stroke-width="7" fill="none"/><path d="M70 70L86 86M86 70L70 86" stroke="#ff6b8b" stroke-width="7" stroke-linecap="round"/><circle cx="78" cy="22" r="9" stroke="#7cf3ff" stroke-width="7" fill="none"/><path d="M14 86L86 14" stroke="#ffd34d" stroke-width="4" stroke-linecap="round" opacity=".0"/></svg>`,
 };
 const GAMES = [
+  {sec:"Öne Çıkan", wide:true, id:"piksel", url:"games/piksel.html", name:"Piksel Boya", desc:"Sayılarla piksel boyama: 270'ten fazla resim × 4 zorluk, kendi fotoğrafını boyanabilir resme çevir, yakınlaştır, ipucu, kova ve bomba.", bg:B("#7a5cff","#ff4f8a"), best:()=>load(P+"piksel_best",0), fmt:v=>`🎨 ${v} resim`, badge:"YENİ"},
   {sec:"Öne Çıkan", wide:true, id:"ders", url:"games/ders.html", name:"Ders Pratik", desc:"8 ders, 85 alıştırma: Türkçe, Matematik, Fen, Sosyal, Tarih, Müzik, Görsel Sanatlar, Zeka ve Mantık. Sonsuz soru, gelişim raporu, günlük hedef.", bg:B("#2a9d8f","#1d4f5c"), best:()=>load(P+"ders_best",0), fmt:v=>`✅ ${v} doğru`},
   {sec:"Öne Çıkan", wide:true, id:"iq", url:"games/iq.html", name:"Zeka Arenası", desc:"Çok yüksek zorluk: 1.200 soruluk Uzman Soru Bankası (24 bölüm), 30 soruluk IQ testi, Raven tarzı matrisler, yalancı bulmacaları, zor diziler, hafıza, Hanoi.", badge:"1200 SORU", bg:B("#6a3fd6","#1d2b6b"), best:()=>load(P+"iq_best",0), fmt:v=>`🧠 ${v} puan`},
   {sec:"Öne Çıkan", wide:true, id:"cark", url:"games/carkifelek.html", name:"Çarkıfelek", desc:"Çarkı çevir, harfleri bul, ifadeyi çöz! 12 kategoride 450'den fazla Türkçe ifade.", bg:B("#7b3fd6","#3b1f6b"), best:()=>load(P+"cark_best",0), fmt:v=>`💰 ${v}`},
@@ -238,7 +243,7 @@ const GAMES = [
   {sec:"Arcade", id:"yilan", url:"games/yilan.html", name:"Yılan", desc:"Elmaları ye, uza, çarpma.", bg:B("#35b56a","#1f7a45"), best:()=>load(P+"yilan_best",0), fmt:v=>`👑 ${v}`},
 ];
 // ---------- Akıllı katalog: etiketler, arama, filtre, favori, profil, başarım, görev ----------
-const TAG = {ders:"egitim", iq:"zeka", cark:"zeka", bilgi:"egitim", nota:"muzik", calgi:"muzik", seker:"bulmaca", tetris:"bulmaca", renk:"bulmaca", blok:"bulmaca", kelimelik:"zeka", sudoku:"zeka", kaydir:"bulmaca", "2048":"bulmaca", mayin:"zeka", hafiza:"zeka", xox:"zeka kart", hizlimat:"egitim", araba:"aksiyon", ucankus:"aksiyon arcade", yilan:"aksiyon arcade", satranc:"zeka kart", penalti:"spor", basket:"spor", uzay:"aksiyon", macera:"macera", boyama:"cocuk", pasta:"cocuk egitim", alfabe:"cocuk egitim", sayilar:"cocuk egitim", solitaire:"kart", dama:"kart zeka", balon:"bulmaca arcade", tugla:"arcade aksiyon", meyve:"arcade aksiyon", kule:"arcade"};
+const TAG = {ders:"egitim", iq:"zeka", cark:"zeka", bilgi:"egitim", nota:"muzik", calgi:"muzik", seker:"bulmaca", tetris:"bulmaca", renk:"bulmaca", blok:"bulmaca", kelimelik:"zeka", sudoku:"zeka", kaydir:"bulmaca", "2048":"bulmaca", mayin:"zeka", hafiza:"zeka", xox:"zeka kart", hizlimat:"egitim", araba:"aksiyon", ucankus:"aksiyon arcade", yilan:"aksiyon arcade", satranc:"zeka kart", penalti:"spor", basket:"spor", uzay:"aksiyon", macera:"macera", piksel:"cocuk bulmaca", boyama:"cocuk", pasta:"cocuk egitim", alfabe:"cocuk egitim", sayilar:"cocuk egitim", solitaire:"kart", dama:"kart zeka", balon:"bulmaca arcade", tugla:"arcade aksiyon", meyve:"arcade aksiyon", kule:"arcade"};
 const CHIPS = [["hepsi","Tümü"],["fav","⭐ Favoriler"],["zeka","🧠 Zeka"],["egitim","🎓 Eğitim"],["cocuk","🎀 Minikler"],["bulmaca","🧩 Bulmaca"],["kart","🃏 Kart ve Masa"],["arcade","🕹️ Arcade"],["muzik","🎵 Müzik"],["spor","⚽ Spor"],["aksiyon","🚀 Aksiyon"],["macera","🗺️ Macera"]];
 const fileId = g => g.url.split("/").pop().replace(".html","");
 let filter = "hepsi", query = "", favs = load(P+"favs", []);
@@ -276,6 +281,7 @@ function achievements(){
     ["🏀","Basketçi","Basketbolda 80 puan", b("basket")/80],
     ["🚀","Galaksi Koruyucu","Uzay Savunması'nda 10.000 puan", b("uzay")/10000],
     ["🗺️","Kâşif","Macera Koşusu'nda 10. bölüm", b("macera")/10],
+    ["🖼️","Piksel Sanatçısı","Piksel Boya'da 10 resim tamamla", b("piksel")/10],
     ["🎨","Minik Ressam","Boyama Atölyesi'nde 4 resim tamamla", b("boyama")/4],
     ["🌼","Alfabe Kahramanı","Harf Bahçesi'nde 29 harfin hepsi", b("alfabe")/29],
     ["🎂","Pastacı","Pasta Atölyesi'nde 30 yıldız", b("pasta")/30],
@@ -336,9 +342,9 @@ function card(g, i, hero){
     <div><h3>${g.name}</h3><p>${g.desc}</p>${b?`<div class="chip">${g.fmt(b)}</div>`:""}${hero?`<div><span class="play">▶ Oyna</span></div>`:""}</div></div>`;
 }
 // ---------- Profil ----------
-const EMO = ["🦁","🐯","🦊","🐼","🐸","🦄","🐲","🚀","⚽","🎮","👑","🌟"];
+const EMO = ["🐱","😺","😻","🐈","🐶","🦁","🐯","🦊","🐼","🐰","🐻","🐨","🐸","🦄","🐲","🦋","🌸","🌟","👑","🎀","🚀","⚽","🎮","🧸","😎","🥳","🤖","👻"];
 const TITLES = ["Oyun Sever","Zeka Avcısı","Bulmaca Ustası","Müzisyen","Sporcu","Kâşif","Şampiyon","Öğrenci"];
-let me = Object.assign({name:"", title:"", emoji:"🦁", photo:""}, load(P+"profile", {}));
+let me = Object.assign({name:"", title:"", emoji:"🐱", photo:""}, load(P+"profile", {}));
 const rankName = lv => lv>=30?"Efsane":lv>=20?"Büyükusta":lv>=12?"Usta":lv>=7?"Deneyimli":lv>=3?"Oyuncu":"Çaylak";
 const avHTML = (p, big) => p.photo ? "" : (p.emoji||"🦁");
 function setAv(el, p, lv){ el.style.backgroundImage = p.photo ? `url(${p.photo})` : ""; el.innerHTML = avHTML(p) + (lv ? `<span class="lvb">${lv}</span>` : ""); }
@@ -419,14 +425,18 @@ function openProfile(){
 }
 function drawDraft(){
   setAv(document.getElementById("pfAv"), draft);
-  document.getElementById("emo").innerHTML = EMO.map(e=>`<button class="${!draft.photo && draft.emoji===e?"on":""}" data-e="${e}">${e}</button>`).join("");
+  document.getElementById("emo").innerHTML = (EMO.includes(draft.emoji) ? [] : [draft.emoji]).concat(EMO).map(e=>`<button class="${!draft.photo && draft.emoji===e?"on":""}" data-e="${e}">${e}</button>`).join("");
   document.getElementById("ttl").innerHTML = ["", ...TITLES].map(t=>`<button class="${draft.title===t?"on":""}" data-t="${t}">${t||"Otomatik"}</button>`).join("");
 }
 document.getElementById("avBtn").onclick = openProfile;
 document.getElementById("emo").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; draft.emoji = b.dataset.e; draft.photo = ""; drawDraft(); };
 document.getElementById("ttl").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; draft.title = b.dataset.t; drawDraft(); };
 document.getElementById("photoBtn").onclick = ()=>document.getElementById("photoIn").click();
-document.getElementById("photoDel").onclick = ()=>{ draft.photo = ""; drawDraft(); };
+document.getElementById("camBtn").onclick = ()=>document.getElementById("camIn").click();
+document.getElementById("camIn").onchange = e=>document.getElementById("photoIn").onchange(e);
+document.getElementById("emoOk").onclick = ()=>{ const v = document.getElementById("emoIn").value.trim(); if(!v) return;
+  let first = v; try{ first = [...new Intl.Segmenter("tr", {granularity:"grapheme"}).segment(v)][0].segment; }catch(err){ first = Array.from(v).slice(0,2).join(""); }
+  draft.emoji = first; draft.photo = ""; document.getElementById("emoIn").value = ""; drawDraft(); };
 document.getElementById("photoIn").onchange = e=>{
   const f = e.target.files && e.target.files[0]; if(!f) return;
   const fr = new FileReader();

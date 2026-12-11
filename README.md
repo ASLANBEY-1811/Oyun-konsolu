@@ -1,6 +1,11 @@
 # Oyun Kutusu 🎮
 
-Tek uygulamada 36 Türkçe oyun, çalgı ve ders pratiği.
+Tek uygulamada 37 Türkçe oyun, çalgı ve ders pratiği.
+
+**v2.3 yenilikleri:**
+- **Piksel Boya** (sayılarla boyama): 340'tan fazla resim (hayvanlar, yiyecekler, doğa, eşyalar, taşıtlar, sevimli) × 4 zorluk (20×20'den 48×48'e). Numaralı renge dokun, aynı numaralı kareleri dokunarak ya da sürükleyerek boya; iki parmakla yakınlaştır, kaydır; küçük önizleme ve yüzde ilerleme; 💡 ipucu, 🪣 kova, 💣 bomba; bitince boyanma animasyonu. **Kendi fotoğrafını** (kamera ya da galeri) sayılarla boyanacak resme çevirir. Günün resmi, devam eden ve tamamlanan sekmeleri.
+- **Profil:** kamerayla fotoğraf çekme, 28 emoji (varsayılan 🐱) ve klavyeden istenen emojiyi yazıp kullanma.
+- Android'de kamera desteği, iOS'ta kamera/galeri izin açıklamaları.
 
 **v2.2 yenilikleri:**
 - **Minikler** bölümü (sesli anlatımlı, öğretici çocuk oyunları): Boyama Atölyesi (8 resim, sayılarla boyama, serbest çizim), Pasta Atölyesi (sayma, renk, hafıza), Harf Bahçesi (29 harfi iz sürerek yazma ve resimle eşleştirme), Sayı Parkı (4-5, 6-7, 8+ yaş: sayma, toplama, çıkarma, çarpma, şekiller, örüntü, saat, kesir).

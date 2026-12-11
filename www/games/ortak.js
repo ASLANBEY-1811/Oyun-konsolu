@@ -95,6 +95,7 @@ window.OK = (function(){
     tugla:["Tuğla Kır","Raketi parmağınla sağa-sola kaydır.","Topu düşürmeden tüm tuğlaları kır.","Düşen güçlendirmeleri raketle yakala."],
     meyve:["Meyve Kes","Parmağını meyvelerin üstünden kaydırarak kes.","Tek hamlede 3+ meyve kombo yapar.","Bombaya dokunma; 3 meyve kaçırırsan oyun biter."],
     kule:["Kule Kur","Hareket eden blok tam üstteki bloğun hizasına gelince dokun.","Taşan kısım kesilir, blok küçülür.","Art arda mükemmel bırakış bloğu büyütür."],
+    piksel:["Piksel Boya","Bir resim seç. Alttaki numaralı renklerden birine dokun.","Aynı numaralı kareleri boya: dokun ya da parmağını sürükle.","İki parmakla ya da ＋/－ ile yakınlaştır, boş yerden sürükleyerek kaydır.","💡 ipucu kareyi gösterir, 🪣 bölgeyi doldurur, 💣 çevreyi boyar. 📷 ile kendi fotoğrafını boya!"],
     boyama:["Boyama Atölyesi","Alttan bir renk seç.","Resmin bir bölümüne dokunarak boya.","Serbest çizim modunda parmağınla istediğini çiz."],
     pasta:["Pasta Atölyesi","Müşterinin istediği pastaya bak.","Katları, kremayı ve süsleri aynısı olacak şekilde ekle.","Sayıları doğru say, 'Teslim et'e bas!"],
     alfabe:["Harf Bahçesi","Harfi dinle, kesikli çizginin üstünden parmağınla geçerek yaz.","Sonra o harfle başlayan resmi bul.","Her harf bir çiçek açtırır!"],
