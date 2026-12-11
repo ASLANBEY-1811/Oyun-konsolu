@@ -1,9 +1,14 @@
 # Oyun Kutusu 🎮
 
-Tek uygulamada Türkçe mini oyun koleksiyonu. Açılışta katalogdan istediğin oyunu seç.
+Tek uygulamada 26 Türkçe oyun, çalgı ve ders pratiği. Ana ekranda arama, kategori filtresi, favoriler, son oynananlar, seviye/XP profili, 33 başarım ve her gün yenilenen günlük görevler vardır.
 
 | Oyun | Nasıl oynanır |
 |---|---|
+| ♟️ Satranç | Tüm kurallar (rok, geçerken alma, terfi, şah-mat, pat); alfa-beta yapay zekâ (Kolay/Orta/Zor) + 2 kişilik, geri al, ipucu, tahta çevirme. Hamle üreteci perft testleriyle doğrulandı |
+| ⚽ Penaltı | Kaydırarak şut, kaleciyken bölge seçerek kurtarış, 5'er atış + seri penaltı, 3 zorluk, forma rengi |
+| 🏀 Basketbol | Kaydırarak atış, fizikli çember, swish bonusu, seri çarpanı, hareketli pota, süre |
+| 🚀 Uzay Savunması | Dalga sistemi, dalış yapan düşmanlar, 4 güçlendirme, her 5 dalgada ana gemi |
+| 🗺️ Macera Koşusu | Platform oyunu: her bölüm üretilir, altın, diken, canavar (üstüne zıplayarak yenilir), kontrol noktası, can |
 | 🧠 Zeka Arenası | Yüksek zorluk: 30 soruluk süreli IQ testi (eğlence amaçlı tahmini puan), Raven tarzı matris bulmacaları, zor sayı dizileri, sembol denklemleri, mantık, hafıza dizisi, Işıkları Söndür, Hanoi Kuleleri; hepsi sonsuz ve seviyeli |
 | 🎵 Nota Yağmuru | Piano Tiles tarzı: kayan karolara dokunarak melodiyi çal. 11 telifsiz klasik/geleneksel ezgi + Rast, Hicaz, Nihavend, Kürdi, Uşşak, majör, minör, pentatonik makamlarda sonsuz şarkı; piyano, bağlama, gitar, ud, ney, keman sesi |
 | 🎹 Çalgı Stüdyosu | Çok dokunuşlu piyano (6 ses seçeneği), perdeli bağlama sapı (koma perdeleriyle), akorlu gitar, kaydırmalı keman, makam dizili ney, darbuka/davul/def/zil pedleri, usul çalar (Sofyan, Düyek, Aksak, Çiftetelli), metronom, kaydet-çal |

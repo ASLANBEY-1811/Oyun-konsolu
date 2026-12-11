@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Uzay Savunması</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:#000}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;padding:0 12px;pointer-events:none;z-index:5;gap:8px}
+.hud .iconbtn{pointer-events:auto}
+.hb{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:4px 10px;font-weight:900;font-size:15px;text-align:center}
+.hb span{display:block;font-size:10px;color:#9ab;letter-spacing:1px}
+#hp{display:flex;gap:3px}
+#hp i{width:14px;height:14px;border-radius:3px;background:#3cf}
+#hp i.off{background:#333}
+#wave{position:fixed;left:0;right:0;top:38%;text-align:center;font-weight:900;font-size:36px;color:#7cf3ff;text-shadow:0 0 20px #3cf;pointer-events:none;opacity:0;z-index:5}
+#wave.on{animation:wv 1.8s}
+@keyframes wv{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <button class="iconbtn" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="hb"><span>SKOR</span><b id="score">0</b></div>
+  <div class="hb"><span>DALGA</span><b id="wv">1</b></div>
+  <div class="hb"><span>ZIRH</span><div id="hp"></div></div>
+</div>
+<div id="wave"></div>
+<div class="overlay show" id="start"><div class="card">
+  <h2>🚀 Uzay Savunması</h2>
+  <div class="sub">Parmağını ekranda gezdir, gemin onu takip etsin ve otomatik ateş etsin. Güçlendirmeleri topla: <b>⚡ çift atış</b>, <b>🛡 kalkan</b>, <b>❤ zırh</b>, <b>💣 bomba</b>. Her 5 dalgada bir dev ana gemi gelir!</div>
+  <div class="sub" id="bestT"></div>
+  <button class="btn" id="goBtn">▶ BAŞLA</button>
+  <button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<div class="overlay" id="over"><div class="card">
+  <h2>Gemin Düştü 💥</h2><div id="oRec" class="newrec" style="display:none">🎉 YENİ REKOR! 🎉</div>
+  <div class="big" id="oS">0</div><div class="sub" id="oSub"></div>
+  <button class="btn" id="oAgain">↻ Tekrar</button><button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "uzay", cv = $("cv"), g = cv.getContext("2d");
+let parts = [], W, H, S, ship, bullets, ebullets, enemies, items, stars, score, wave, waveT, running = false, paused = false, last = 0, fireT = 0, target = null, best = OK.best(ID), startBest, shake = 0, sprites = {};
+function resize(){ const d = devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0); S = Math.min(W/400, H/760);
+  stars = [...Array(120)].map(()=>({x:Math.random()*W, y:Math.random()*H, z:Math.random()*2+0.3})); buildSprites(); }
+function sprite(w, h, fn){ const c = document.createElement("canvas"), d = 2; c.width = w*d; c.height = h*d; const x = c.getContext("2d"); x.scale(d,d); fn(x, w, h); return c; }
+function buildSprites(){
+  const s = 44*S;
+  sprites.ship = sprite(s, s*1.1, (x,w,h)=>{ const gr = x.createLinearGradient(0,0,w,0); gr.addColorStop(0,"#2a7fff"); gr.addColorStop(.5,"#bfe6ff"); gr.addColorStop(1,"#2a7fff");
+    x.fillStyle = gr; x.beginPath(); x.moveTo(w/2,0); x.lineTo(w*0.62,h*0.45); x.lineTo(w,h*0.78); x.lineTo(w*0.62,h*0.72); x.lineTo(w*0.58,h*0.92); x.lineTo(w*0.42,h*0.92); x.lineTo(w*0.38,h*0.72); x.lineTo(0,h*0.78); x.lineTo(w*0.38,h*0.45); x.closePath(); x.fill();
+    x.fillStyle = "#0a2a55"; x.beginPath(); x.ellipse(w/2, h*0.38, w*0.08, h*0.13, 0, 0, 7); x.fill(); x.fillStyle = "#7cf3ff"; x.beginPath(); x.ellipse(w/2-1, h*0.35, w*0.03, h*0.06, 0, 0, 7); x.fill(); });
+  const en = (c1, c2, shape) => sprite(36*S, 30*S, (x,w,h)=>{ const gr = x.createLinearGradient(0,0,0,h); gr.addColorStop(0,c1); gr.addColorStop(1,c2); x.fillStyle = gr;
+    x.beginPath(); if(shape===0){ x.moveTo(0,0); x.lineTo(w,0); x.lineTo(w*0.5,h); } else if(shape===1){ x.ellipse(w/2,h/2,w/2,h/2.6,0,0,7); } else { x.moveTo(w/2,0); x.lineTo(w,h*0.5); x.lineTo(w/2,h); x.lineTo(0,h*0.5); } x.closePath(); x.fill();
+    x.fillStyle = "#ff3355"; x.beginPath(); x.arc(w/2, h*0.42, w*0.1, 0, 7); x.fill(); });
+  sprites.en = [en("#ff9a3d","#a33b00",0), en("#b65cff","#4a1580",1), en("#5bd85b","#1d6b1d",2)];
+  sprites.boss = sprite(160*S, 90*S, (x,w,h)=>{ const gr = x.createLinearGradient(0,0,0,h); gr.addColorStop(0,"#ff5d7a"); gr.addColorStop(1,"#5a0a1e"); x.fillStyle = gr;
+    x.beginPath(); x.moveTo(0,h*0.3); x.lineTo(w*0.2,0); x.lineTo(w*0.8,0); x.lineTo(w,h*0.3); x.lineTo(w*0.75,h); x.lineTo(w*0.25,h); x.closePath(); x.fill();
+    x.fillStyle = "#ffd34d"; [0.25,0.5,0.75].forEach(f=>{ x.beginPath(); x.arc(w*f, h*0.45, 8, 0, 7); x.fill(); }); });
+}
+function start(){ OK.ctx(); OK.hide("start"); OK.hide("over"); resize();
+  ship = {x:W/2, y:H*0.82, hp:5, max:5, dbl:0, shield:0, inv:0}; bullets = []; ebullets = []; enemies = []; items = []; parts = []; score = 0; wave = 0; startBest = best; running = true; paused = false; target = null; nextWave(); hud(); }
+function hud(){ $("score").textContent = score; $("wv").textContent = wave; $("hp").innerHTML = [...Array(ship.max)].map((_,i)=>`<i class="${i<ship.hp?"":"off"}"></i>`).join(""); }
+function nextWave(){
+  wave++; const w = $("wave"); const boss = wave%5===0; w.textContent = boss ? `⚠ ANA GEMİ ⚠` : `DALGA ${wave}`; w.classList.remove("on"); void w.offsetWidth; w.classList.add("on");
+  if(boss){ enemies.push({boss:true, x:W/2, y:-80*S, w:160*S, h:90*S, hp:40+wave*12, max:40+wave*12, vx:1.4*S, t:0, fire:0}); return; }
+  const n = 6 + wave*2, rows = Math.ceil(n/6);
+  for(let i=0;i<n;i++){ const type = Math.min(2, (Math.random()*Math.min(3, 1+wave/2))|0);
+    enemies.push({type, x:W*(0.12 + 0.76*(i%6)/5), y:-40*S - Math.floor(i/6)*50*S - Math.random()*30, hp:[1,2,3][type]+Math.floor(wave/4), w:36*S, h:30*S, t:Math.random()*6, ph:Math.random()*6, dive:false, fire:Math.random()*3000+1500, baseY:H*(0.12+0.08*Math.floor(i/6))}); }
+}
+function boom(x, y, n, c){ for(let i=0;i<n;i++){ const a = Math.random()*6.28, v = Math.random()*4+1; parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, l:1, c:c||["#ffd34d","#ff8a3d","#fff","#ff3d5a"][i%4], s:Math.random()*3+1.5}); } }
+function hitShip(){
+  if(ship.inv>0) return; if(ship.shield>0){ ship.shield = 0; boom(ship.x, ship.y, 20, "#7cf3ff"); OK.tone(400,0.2,"sine",0.15); ship.inv = 800; return; }
+  ship.hp--; ship.inv = 1200; shake = 12; boom(ship.x, ship.y, 24); OK.tone(110,0.4,"sawtooth",0.18,0,50); OK.vib([60,40,60]); hud();
+  if(ship.hp<=0){ running = false; boom(ship.x, ship.y, 80); setTimeout(end, 900); }
+}
+function end(){ if(score>best){ best = score; OK.setBest(ID, best); } $("oS").textContent = score; $("oRec").style.display = score>startBest ? "block" : "none"; $("oSub").textContent = `${wave}. dalgaya ulaştın · En iyi ${best}`; OK.sfx.over(); OK.show("over"); }
+function update(dt){
+  const k = dt/16.67;
+  for(const s of stars){ s.y += s.z*k*(running?1.5:0.6); if(s.y>H){ s.y = 0; s.x = Math.random()*W; } }
+  for(const p of parts){ p.x+=p.vx*k; p.y+=p.vy*k; p.vx*=0.97; p.vy*=0.97; p.l-=0.025*k; } parts = parts.filter(p=>p.l>0);
+  if(shake>0) shake -= 0.6*k;
+  if(!running || paused) return;
+  if(target){ ship.x += (target.x - ship.x)*Math.min(1,0.25*k); ship.y += (target.y - 70*S - ship.y)*Math.min(1,0.25*k); }
+  ship.x = Math.max(20, Math.min(W-20, ship.x)); ship.y = Math.max(H*0.35, Math.min(H-30, ship.y));
+  ship.inv = Math.max(0, ship.inv - dt); if(ship.dbl>0) ship.dbl -= dt; if(ship.shield>0) ship.shield -= dt;
+  fireT -= dt; if(fireT<=0){ fireT = 170; const sp = -12*S;
+    if(ship.dbl>0){ bullets.push({x:ship.x-10*S, y:ship.y-20*S, vx:-0.8*S, vy:sp}, {x:ship.x+10*S, y:ship.y-20*S, vx:0.8*S, vy:sp}, {x:ship.x, y:ship.y-26*S, vx:0, vy:sp}); }
+    else bullets.push({x:ship.x, y:ship.y-26*S, vx:0, vy:sp}); OK.tone(900,0.03,"square",0.015); }
+  for(const b of bullets){ b.x += b.vx*k; b.y += b.vy*k; } bullets = bullets.filter(b=>b.y>-20);
+  for(const b of ebullets){ b.x += b.vx*k; b.y += b.vy*k; if(Math.hypot(b.x-ship.x, b.y-ship.y) < 16*S){ b.dead = true; hitShip(); } } ebullets = ebullets.filter(b=>!b.dead && b.y<H+20 && b.y>-20 && b.x>-20 && b.x<W+20);
+  for(const e of enemies){
+    e.t += dt/1000;
+    if(e.boss){ e.y += ((H*0.16) - e.y)*0.02*k; e.x += e.vx*k; if(e.x<e.w/2||e.x>W-e.w/2) e.vx*=-1; e.fire -= dt;
+      if(e.fire<=0){ e.fire = Math.max(500, 1300 - wave*30); for(let a=-2;a<=2;a++){ const ang = Math.PI/2 + a*0.22; ebullets.push({x:e.x, y:e.y+e.h/2, vx:Math.cos(ang)*4*S, vy:Math.sin(ang)*4*S}); } } }
+    else { if(!e.dive){ e.y += (e.baseY - e.y)*0.03*k; e.x += Math.sin(e.t*1.5+e.ph)*1.2*S*k;
+        if(e.y > e.baseY-5 && Math.random() < 0.0009*k*(1+wave*0.3)) { e.dive = true; e.vx = (ship.x-e.x)/120; } }
+      else { e.y += (3+wave*0.15)*S*k; e.x += e.vx*k; if(e.y > H+40){ e.y = -40; e.dive = false; } }
+      e.fire -= dt; if(e.fire<=0 && e.y>0){ e.fire = Math.max(900, 3200 - wave*120) + Math.random()*1500; const a = Math.atan2(ship.y-e.y, ship.x-e.x); ebullets.push({x:e.x, y:e.y+10, vx:Math.cos(a)*3.2*S, vy:Math.sin(a)*3.2*S}); } }
+    if(!e.boss && Math.abs(e.x-ship.x) < (e.w/2+14*S) && Math.abs(e.y-ship.y) < (e.h/2+14*S)){ e.hp = 0; e.crash = true; hitShip(); }
+    for(const b of bullets){ if(!b.dead && Math.abs(b.x-e.x) < e.w/2 && Math.abs(b.y-e.y) < e.h/2){ b.dead = true; e.hp--; e.flash = 60; if(e.boss) boom(b.x, b.y, 2, "#ffd34d"); } }
+  }
+  bullets = bullets.filter(b=>!b.dead);
+  for(const e of enemies) if(e.hp<=0 && !e.gone){ e.gone = true;
+    const pts = e.boss ? 500*Math.ceil(wave/5) : (e.type+1)*10*(1+Math.floor(wave/3)); score += e.crash ? 0 : pts; boom(e.x, e.y, e.boss?120:16); OK.tone(e.boss?80:200,e.boss?0.6:0.15,"sawtooth",e.boss?0.25:0.08,0,40); if(e.boss){ shake = 20; OK.sfx.win(); }
+    if(e.boss || Math.random()<0.12){ const t = e.boss ? "❤" : ["⚡","🛡","❤","💣","⚡"][(Math.random()*5)|0]; items.push({x:e.x, y:e.y, t}); } }
+  enemies = enemies.filter(e=>!e.gone);
+  for(const it of items){ it.y += 2*S*k; if(Math.hypot(it.x-ship.x, it.y-ship.y) < 30*S){ it.dead = true; OK.sfx.good();
+    if(it.t==="⚡") ship.dbl = 9000; else if(it.t==="🛡") ship.shield = 10000; else if(it.t==="❤"){ ship.hp = Math.min(ship.max, ship.hp+1); } else { enemies.forEach(e=>{ if(!e.boss) e.hp = 0; else e.hp -= 15; }); ebullets = []; shake = 14; boom(W/2, H/3, 60, "#fff"); } } }
+  items = items.filter(i=>!i.dead && i.y<H+30);
+  if(!enemies.length){ nextWave(); }
+  hud();
+}
+function draw(){
+  g.save(); if(shake>0) g.translate((Math.random()-.5)*shake, (Math.random()-.5)*shake);
+  g.fillStyle = "#04030f"; g.fillRect(-20,-20,W+40,H+40);
+  const neb = g.createRadialGradient(W*0.7, H*0.25, 10, W*0.7, H*0.25, W*0.8); neb.addColorStop(0,"rgba(90,40,160,.35)"); neb.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle = neb; g.fillRect(0,0,W,H);
+  for(const s of stars){ g.fillStyle = `rgba(255,255,255,${0.3+s.z*0.3})`; g.fillRect(s.x, s.y, s.z, s.z*2); }
+  for(const it of items){ g.font = `${26*S}px system-ui`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "rgba(255,255,255,.15)"; g.beginPath(); g.arc(it.x, it.y, 18*S, 0, 7); g.fill(); g.fillText(it.t, it.x, it.y); }
+  for(const e of enemies){
+    if(e.boss){ g.drawImage(sprites.boss, e.x-e.w/2, e.y-e.h/2, e.w, e.h); g.fillStyle = "#333"; g.fillRect(e.x-e.w/2, e.y-e.h/2-12, e.w, 6); g.fillStyle = "#ff3d5a"; g.fillRect(e.x-e.w/2, e.y-e.h/2-12, e.w*e.hp/e.max, 6); }
+    else { g.globalAlpha = e.flash>0 ? 0.5 : 1; g.drawImage(sprites.en[e.type], e.x-e.w/2, e.y-e.h/2, e.w, e.h); g.globalAlpha = 1; }
+    if(e.flash) e.flash -= 16;
+  }
+  g.fillStyle = "#7cf3ff"; for(const b of bullets){ g.fillRect(b.x-2*S, b.y-8*S, 4*S, 14*S); }
+  for(const b of ebullets){ g.fillStyle = "#ff4d6d"; g.beginPath(); g.arc(b.x, b.y, 4.5*S, 0, 7); g.fill(); }
+  if(ship && ship.hp>0 && (ship.inv<=0 || Math.floor(ship.inv/100)%2)){
+    const fl = 8+Math.random()*10; g.fillStyle = "#ffb020"; g.beginPath(); g.moveTo(ship.x-6*S, ship.y+16*S); g.lineTo(ship.x+6*S, ship.y+16*S); g.lineTo(ship.x, ship.y+16*S+fl*S); g.fill();
+    const sw = 44*S; g.drawImage(sprites.ship, ship.x-sw/2, ship.y-sw*0.55, sw, sw*1.1);
+    if(ship.shield>0){ g.strokeStyle = `rgba(124,243,255,${0.5+0.3*Math.sin(performance.now()/100)})`; g.lineWidth = 3; g.beginPath(); g.arc(ship.x, ship.y, 32*S, 0, 7); g.stroke(); }
+  }
+  for(const p of parts){ g.globalAlpha = Math.max(0,p.l); g.fillStyle = p.c; g.fillRect(p.x-p.s/2, p.y-p.s/2, p.s, p.s); } g.globalAlpha = 1;
+  g.restore();
+}
+function loop(t){ const dt = Math.min(40, t-last); last = t; if(ship){ update(dt); draw(); } else { update(dt); g.fillStyle="#04030f"; g.fillRect(0,0,W,H); for(const s of stars){ g.fillStyle="#fff"; g.fillRect(s.x,s.y,s.z,s.z*2);} } requestAnimationFrame(loop); }
+cv.addEventListener("pointerdown", e=>{ target = {x:e.clientX, y:e.clientY}; OK.ctx(); });
+addEventListener("pointermove", e=>{ if(target || e.pointerType==="mouse") target = {x:e.clientX, y:e.clientY}; });
+addEventListener("pointerup", e=>{ if(e.pointerType!=="mouse") target = null; });
+addEventListener("keydown", e=>{ if(!ship) return; const d = {ArrowLeft:[-30,0],ArrowRight:[30,0],ArrowUp:[0,-30],ArrowDown:[0,30]}[e.key]; if(d){ ship.x += d[0]; ship.y += d[1]; } });
+function pause(){ if(!running) return; paused = true; $("goBtn").textContent = "▶ DEVAM"; OK.show("start"); }
+$("goBtn").onclick = ()=>{ if(paused){ paused = false; OK.hide("start"); } else start(); };
+$("oAgain").onclick = start;
+$("backBtn").onclick = ()=>{ running && !paused ? pause() : OK.goCatalog(); }; window.onBack = ()=>{ $("backBtn").onclick(); return true; };
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) pause(); });
+$("bestT").textContent = best ? `En yüksek skor: ${best}` : "";
+addEventListener("resize", resize);
+resize(); requestAnimationFrame(t=>{ last = t; loop(t); });
+}
+</script>
+</body>
+</html>

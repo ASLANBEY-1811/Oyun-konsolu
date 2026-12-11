@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Basketbol</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:#2a1a10}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;padding:0 12px;pointer-events:none;z-index:5}
+.hud .iconbtn{pointer-events:auto}
+.hb{background:rgba(0,0,0,.5);border-radius:14px;padding:6px 12px;text-align:center;font-weight:900;min-width:80px}
+.hb span{display:block;font-size:11px;color:#ffd9b3;letter-spacing:1px}.hb b{font-size:22px}
+#msg{position:fixed;left:0;right:0;top:44%;text-align:center;font-weight:900;font-size:34px;color:#ffd34d;text-shadow:0 3px 0 rgba(0,0,0,.4);pointer-events:none;opacity:0;z-index:5}
+#msg.on{animation:pop .9s}
+@keyframes pop{0%{opacity:0;transform:scale(.5)}20%{opacity:1;transform:scale(1.1)}100%{opacity:0;transform:translateY(-40px)}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="hb"><span>SKOR</span><b id="score">0</b></div>
+  <div class="hb"><span>SÜRE</span><b id="time">60</b></div>
+</div>
+<div id="msg"></div>
+<div class="overlay show" id="start"><div class="card">
+  <h2>🏀 Basketbol</h2>
+  <div class="sub">Topu potaya doğru <b>yukarı kaydırarak</b> at. Çembere değmeden giren basket (Swish) ekstra puan! Seri yaptıkça puan katlanır, 10 sayıdan sonra pota hareket etmeye başlar. Her basket +2 saniye.</div>
+  <div class="sub" id="bestT"></div>
+  <button class="btn" id="goBtn">▶ BAŞLA</button>
+  <button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<div class="overlay" id="over"><div class="card">
+  <h2>Süre Doldu! ⏱</h2><div id="oRec" class="newrec" style="display:none">🎉 YENİ REKOR! 🎉</div>
+  <div class="big" id="oS">0</div><div class="sub" id="oSub"></div>
+  <button class="btn" id="oAgain">↻ Tekrar</button><button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "basket", cv = $("cv"), g = cv.getContext("2d");
+let W, H, S, hoop, ball, score, made, streak, timeLeft, running = false, last = 0, swipe = null, best = OK.best(ID), startBest, parts = [], netWave = 0, shots;
+function resize(){ const d = devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0); S = Math.min(W/400, H/760); }
+function resetHoop(){ hoop = {x:W/2, y:H*0.3, r:44*S, vx:0, board:{w:150*S, h:100*S}}; }
+function resetBall(){ ball = {x: W*(0.3+Math.random()*0.4), y:H*0.82, vx:0, vy:0, r:22*S, live:false, touched:false, scored:false, above:false, rot:0, fade:0}; }
+function say(t, c){ const m = $("msg"); m.textContent = t; m.style.color = c||"#ffd34d"; m.classList.remove("on"); void m.offsetWidth; m.classList.add("on"); }
+function start(){ OK.ctx(); OK.hide("start"); OK.hide("over"); resize(); resetHoop(); resetBall(); score = 0; made = 0; streak = 0; shots = 0; timeLeft = 60; running = true; startBest = best; $("score").textContent = 0; }
+function throwBall(dx, dy, dt){
+  const len = Math.hypot(dx,dy), need = ball.y - hoop.y;
+  const apex = need * Math.max(0.6, Math.min(1.5, len/(H*0.28)));
+  ball.vy = -Math.sqrt(2*GR()*apex); ball.vx = dx/Math.abs(dy) * Math.abs(ball.vy) * 0.55;
+  ball.live = true; shots++; OK.tone(220,0.08,"sine",0.2,0,160);
+}
+const GR = () => 0.55 * S * 1.0;
+function rimPoints(){ return [{x:hoop.x-hoop.r, y:hoop.y}, {x:hoop.x+hoop.r, y:hoop.y}]; }
+function update(dt){
+  const k = dt/16.67;
+  if(running){ timeLeft -= dt/1000; if(timeLeft<=0){ timeLeft = 0; end(); } $("time").textContent = Math.ceil(timeLeft); }
+  if(made>=10){ hoop.vx = hoop.vx || 1.6*S; hoop.x += hoop.vx*k*(1+Math.min(2, (made-10)/12)); if(hoop.x < hoop.board.w/2+10 || hoop.x > W-hoop.board.w/2-10) hoop.vx *= -1; }
+  netWave = Math.max(0, netWave - 0.03*k);
+  for(const p of parts){ p.x+=p.vx*k; p.y+=p.vy*k; p.vy+=0.25*k; p.l-=0.03*k; } parts = parts.filter(p=>p.l>0);
+  if(!ball.live) return;
+  const sub = 4;
+  for(let s=0;s<sub;s++){
+    const kk = k/sub; ball.vy += GR()*kk; ball.x += ball.vx*kk; ball.y += ball.vy*kk; ball.rot += ball.vx*0.02*kk;
+    // çember uçları
+    for(const p of rimPoints()){ const dx = ball.x - p.x, dy = ball.y - p.y, d = Math.hypot(dx,dy), min = ball.r*0.78 + 4*S;
+      if(d < min){ const nx = dx/d, ny = dy/d, dot = ball.vx*nx + ball.vy*ny; if(dot<0){ ball.vx -= 1.6*dot*nx; ball.vy -= 1.6*dot*ny; ball.vx *= 0.85; ball.vy *= 0.85; } ball.x = p.x + nx*min; ball.y = p.y + ny*min; ball.touched = true; OK.tone(700,0.05,"square",0.04); } }
+    if(ball.y < hoop.y - ball.r) ball.above = true;
+    // basket
+    if(!ball.scored && ball.above && ball.vy>0 && ball.y > hoop.y && ball.y - ball.vy*kk <= hoop.y && Math.abs(ball.x-hoop.x) < hoop.r - ball.r*0.55){ scoreIt(); }
+  }
+  if(ball.x < -50 || ball.x > W+50 || ball.y > H+60){ if(!ball.scored){ streak = 0; if(running) say("Kaçtı!", "#ff8a8a"); } resetBall(); }
+}
+function scoreIt(){
+  ball.scored = true; made++; streak++; netWave = 1;
+  const swish = !ball.touched, mult = Math.min(5, 1 + Math.floor(streak/3)), pts = (swish ? 3 : 2) * mult;
+  score += pts; $("score").textContent = score; timeLeft = Math.min(99, timeLeft + 2);
+  say(swish ? `SWISH! +${pts}` : `+${pts}`, swish ? "#7cf3ff" : "#ffd34d"); if(streak>=3 && streak%3===0) setTimeout(()=>say(`🔥 ${streak} SERİ! x${mult}`), 400);
+  OK.tone(swish?990:660,0.12,"triangle",0.14); OK.tone(1320,0.1,"triangle",0.1,0.08); OK.vib(20);
+  for(let i=0;i<14;i++){ const a = Math.random()*6.28; parts.push({x:hoop.x, y:hoop.y+10, vx:Math.cos(a)*3, vy:Math.sin(a)*3-2, l:1, c:swish?"#7cf3ff":"#ffd34d"}); }
+}
+function end(){ running = false; if(score>best){ best = score; OK.setBest(ID, best); }
+  $("oS").textContent = score; $("oRec").style.display = score>startBest ? "block" : "none";
+  $("oSub").textContent = `${made} basket · %${shots?Math.round(made/shots*100):0} isabet · En iyi ${best}`; OK.sfx.over(); setTimeout(()=>OK.show("over"), 400); }
+function draw(){
+  // salon
+  const bg = g.createLinearGradient(0,0,0,H); bg.addColorStop(0,"#3b2a4d"); bg.addColorStop(0.55,"#2a1d36"); bg.addColorStop(0.56,"#c98a4b"); bg.addColorStop(1,"#a56a34"); g.fillStyle = bg; g.fillRect(0,0,W,H);
+  g.strokeStyle = "rgba(0,0,0,.12)"; for(let x=0;x<W;x+=34){ g.beginPath(); g.moveTo(x, H*0.56); g.lineTo(x + (x-W/2)*0.6, H); g.stroke(); }
+  g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 3; g.beginPath(); g.ellipse(W/2, H*0.9, W*0.42, H*0.12, 0, Math.PI, 0); g.stroke();
+  // pano
+  const bw = hoop.board.w, bh = hoop.board.h, bx = hoop.x - bw/2, by = hoop.y - bh*0.85;
+  g.fillStyle = "#555"; g.fillRect(hoop.x-5*S, by+bh, 10*S, H*0.56-(by+bh));
+  g.fillStyle = "rgba(255,255,255,.92)"; g.fillRect(bx, by, bw, bh); g.strokeStyle = "#e0484f"; g.lineWidth = 4*S; g.strokeRect(bx+3, by+3, bw-6, bh-6); g.strokeRect(hoop.x-26*S, by+bh*0.45, 52*S, bh*0.5);
+  // ağ (arka)
+  const nw = netWave;
+  g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 1.5;
+  for(let i=0;i<=6;i++){ const t = i/6, x0 = hoop.x - hoop.r + t*hoop.r*2, x1 = hoop.x - hoop.r*0.6 + t*hoop.r*1.2 + Math.sin(i+performance.now()/60)*nw*5; g.beginPath(); g.moveTo(x0, hoop.y); g.lineTo(x1, hoop.y + 46*S*(1+nw*0.3)); g.stroke(); }
+  for(let j=1;j<=3;j++){ const yy = hoop.y + j*14*S*(1+nw*0.3), ww = hoop.r*(1-j*0.13); g.beginPath(); g.moveTo(hoop.x-ww, yy); g.lineTo(hoop.x+ww, yy); g.stroke(); }
+  // top (çemberin arkasındaysa çemberden önce çiz)
+  const behind = ball.live && ball.above && ball.vy>0 && ball.y < hoop.y + 30*S;
+  if(behind) drawBall();
+  g.strokeStyle = "#ff6a00"; g.lineWidth = 6*S; g.beginPath(); g.ellipse(hoop.x, hoop.y, hoop.r, 8*S, 0, 0, Math.PI*2); g.stroke();
+  if(!behind) drawBall();
+  for(const p of parts){ g.globalAlpha = Math.max(0,p.l); g.fillStyle = p.c; g.fillRect(p.x-3,p.y-3,6,6); } g.globalAlpha = 1;
+  if(swipe && swipe.cur){ g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 4; g.setLineDash([8,8]); g.beginPath(); g.moveTo(swipe.x, swipe.y); g.lineTo(swipe.cur.x, swipe.cur.y); g.stroke(); g.setLineDash([]); }
+}
+function drawBall(){
+  const r = ball.r; g.fillStyle = "rgba(0,0,0,.25)"; if(!ball.live){ g.beginPath(); g.ellipse(ball.x, ball.y+r, r, r*0.3, 0, 0, 7); g.fill(); }
+  g.save(); g.translate(ball.x, ball.y); g.rotate(ball.rot);
+  const gr = g.createRadialGradient(-r*0.3,-r*0.3,r*0.1,0,0,r); gr.addColorStop(0,"#ffb15c"); gr.addColorStop(1,"#d9600f"); g.fillStyle = gr; g.beginPath(); g.arc(0,0,r,0,7); g.fill();
+  g.strokeStyle = "#3a1a05"; g.lineWidth = 2; g.beginPath(); g.moveTo(-r,0); g.lineTo(r,0); g.moveTo(0,-r); g.lineTo(0,r); g.stroke();
+  g.beginPath(); g.arc(-r*1.35, 0, r, -0.7, 0.7); g.stroke(); g.beginPath(); g.arc(r*1.35, 0, r, Math.PI-0.7, Math.PI+0.7); g.stroke();
+  g.restore();
+}
+function loop(t){ const dt = Math.min(40, t-last); last = t; if(hoop){ update(dt); draw(); } requestAnimationFrame(loop); }
+cv.addEventListener("pointerdown", e=>{ if(!running || ball.live) return; OK.ctx(); if(Math.hypot(e.clientX-ball.x, e.clientY-ball.y) < ball.r*3.5) swipe = {x:e.clientX, y:e.clientY, t:performance.now()}; });
+addEventListener("pointermove", e=>{ if(swipe) swipe.cur = {x:e.clientX, y:e.clientY}; });
+addEventListener("pointerup", e=>{ if(!swipe) return; const dx = e.clientX-swipe.x, dy = e.clientY-swipe.y, dt = performance.now()-swipe.t; swipe = null; if(dy < -40) throwBall(dx, dy, dt); });
+$("goBtn").onclick = start; $("oAgain").onclick = start;
+$("bestT").textContent = best ? `En yüksek skor: ${best}` : "";
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden && running){ running = false; OK.show("start"); $("goBtn").textContent = "▶ YENİDEN BAŞLA"; } });
+addEventListener("resize", ()=>{ resize(); if(hoop){ resetHoop(); resetBall(); } });
+resize(); resetHoop(); resetBall(); requestAnimationFrame(t=>{ last = t; loop(t); });
+window.__bb = ()=>({ball:{x:ball.x,y:ball.y}, hoop:{x:hoop.x,y:hoop.y}, H, W, S, g:GR()});
+}
+</script>
+</body>
+</html>

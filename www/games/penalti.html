@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Penaltı</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:#1f6d2e}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;padding:0 12px;pointer-events:none;z-index:5}
+.hud .iconbtn{pointer-events:auto}
+.board{background:rgba(0,0,0,.55);border-radius:14px;padding:6px 12px;font-weight:900;text-align:center;min-width:180px}
+.board .row{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:14px}
+.board .d{letter-spacing:2px;font-size:13px}
+#msg{position:fixed;left:0;right:0;top:34%;text-align:center;font-weight:900;font-size:44px;text-shadow:0 4px 0 rgba(0,0,0,.4);pointer-events:none;opacity:0;z-index:5}
+#msg.on{animation:pop 1.2s}
+@keyframes pop{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.15)}75%{opacity:1;transform:scale(1)}100%{opacity:0}}
+#tip{position:fixed;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));text-align:center;font-weight:900;font-size:17px;text-shadow:0 2px 4px rgba(0,0,0,.6);pointer-events:none;z-index:5}
+.colors{display:flex;gap:10px;justify-content:center;margin:10px 0}
+.colors button{width:44px;height:44px;border-radius:50%;border:4px solid transparent;cursor:pointer}
+.colors button.on{border-color:#fff}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="board"><div class="row"><span>SEN</span><span class="d" id="dMe"></span><b id="sMe">0</b></div><div class="row"><span>RAKİP</span><span class="d" id="dAi"></span><b id="sAi">0</b></div></div>
+  <div style="width:46px"></div>
+</div>
+<div id="msg"></div>
+<div id="tip"></div>
+<div class="overlay show" id="start"><div class="card">
+  <h2>⚽ Penaltı Atışları</h2>
+  <div class="sub">Sırayla 5'er penaltı! Şut atarken topu kaleye doğru <b>kaydır</b> (ne kadar uzun kaydırırsan o kadar yükseğe gider). Kaleciyken rakip vurmadan önce kalenin bir bölgesine <b>dokun</b>.</div>
+  <div class="sub" style="margin:0">Forma rengin</div>
+  <div class="colors" id="colors"></div>
+  <div class="seg" id="diff"><button data-d="0">Kolay</button><button data-d="1">Orta</button><button data-d="2">Zor</button></div>
+  <div class="sub" id="rec"></div>
+  <button class="btn" id="goBtn">▶ MAÇA BAŞLA</button>
+</div></div>
+<div class="overlay" id="over"><div class="card">
+  <h2 id="oT"></h2><div class="big" id="oS"></div><div class="sub" id="oSub"></div>
+  <button class="btn" id="oAgain">↻ Rövanş</button><button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "penalti", cv = $("cv"), g = cv.getContext("2d");
+const KITS = ["#e53935","#1e88e5","#fdd835","#43a047","#8e24aa","#ffffff"];
+let kit = OK.load(ID+"_kit", 0), diff = OK.load(ID+"_diff", 1);
+let W, H, goal, ball, keeper, phase = "menu", shots, turn, tStart, swipe = null, aiAim = null, userDive = null, round, last = 0, crowd = [];
+function resize(){ const d = devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0);
+  const gw = Math.min(W*0.86, 520); goal = {x:(W-gw)/2, y:H*0.2, w:gw, h:gw*0.36};
+  crowd = [...Array(160)].map(()=>({x:Math.random()*W, y:Math.random()*goal.y*0.85, c:`hsl(${Math.random()*360},60%,${40+Math.random()*30}%)`, p:Math.random()*6})); }
+function resetBall(){ ball = {x:W/2, y:H*0.78, r:Math.min(W,H)*0.045, s:1, anim:null}; keeper = {x:W/2, y:goal.y+goal.h, dx:0, dy:0, anim:0, side:0, up:0}; }
+// Kale bölgeleri: 3 sütun × 2 satır
+function zoneOf(px, py){ const c = Math.max(0, Math.min(2, Math.floor((px-goal.x)/(goal.w/3)))), r = py < goal.y + goal.h/2 ? 0 : 1; return {c, r}; }
+function zoneCenter(c, r){ return {x: goal.x + goal.w*(c+0.5)/3, y: goal.y + goal.h*(r===0?0.3:0.72)}; }
+function startMatch(){ OK.ctx(); OK.hide("start"); OK.hide("over"); shots = {me:[], ai:[]}; turn = "me"; round = 0; resize(); resetBall(); nextTurn(); }
+function nextTurn(){
+  resetBall(); userDive = null; aiAim = null; swipe = null;
+  const done = n => n.length;
+  const meN = shots.me.length, aiN = shots.ai.length, sm = shots.me.filter(Boolean).length, sa = shots.ai.filter(Boolean).length;
+  // bitti mi?
+  if(meN<=5 && aiN<=5){ const remMe = 5-meN, remAi = 5-aiN; if(sm > sa + remAi || sa > sm + remMe) return finish(); }
+  if(meN>=5 && aiN>=5 && meN===aiN && sm!==sa) return finish();
+  turn = meN<=aiN ? "me" : "ai";
+  if(turn==="me"){ phase = "shoot"; $("tip").textContent = "Topa dokun ve kaleye doğru kaydır!"; }
+  else { phase = "save"; $("tip").textContent = "Kalecisin! Rakip vurmadan bir bölgeye dokun"; tStart = performance.now();
+    const c = Math.random()<0.6 ? (Math.random()<.5?0:2) : 1, r = Math.random()<0.55 ? 1 : 0; aiAim = {c, r, miss: Math.random() < [0.12,0.08,0.04][diff]}; }
+  hud();
+}
+function hud(){ const dot = a => a.map(x=>x?"●":"○").join("") + "·".repeat(Math.max(0,5-a.length));
+  $("dMe").textContent = dot(shots.me); $("dAi").textContent = dot(shots.ai); $("sMe").textContent = shots.me.filter(Boolean).length; $("sAi").textContent = shots.ai.filter(Boolean).length; }
+function say(t, c){ const m = $("msg"); m.textContent = t; m.style.color = c||"#fff"; m.classList.remove("on"); void m.offsetWidth; m.classList.add("on"); }
+// ---------- Şut ----------
+function shoot(dx, dy, len){
+  phase = "fly"; $("tip").textContent = "";
+  const tx = W/2 + dx/Math.max(1,-dy) * (ball.y - (goal.y+goal.h*0.5)) * 1.0;
+  const power = Math.min(1.3, len/(H*0.35));
+  const ty = goal.y + goal.h*(1.05 - power*0.95);
+  // kaleci tahmini
+  const r = Math.random(), skill = [0.28,0.4,0.55][diff];
+  const z = zoneOf(tx, ty); let kc;
+  if(r < skill) kc = z.c; else kc = [0,1,2][(Math.random()*3)|0];
+  const kr = Math.random()<0.5 ? z.r : (Math.random()<.5?0:1);
+  diveKeeper(kc, kr);
+  animateBall(tx, ty, (res)=>resolveShot(tx, ty, kc, kr));
+}
+function diveKeeper(c, r){ const zc = zoneCenter(c, r); keeper.anim = performance.now(); keeper.tx = zc.x; keeper.ty = zc.y; keeper.side = c-1; keeper.up = r===0 ? 1 : 0; }
+function animateBall(tx, ty, cb){ ball.anim = {t0:performance.now(), x0:ball.x, y0:ball.y, tx, ty, dur:520, cb}; OK.tone(120,0.12,"sine",0.4,0,60); }
+function resolveShot(tx, ty, kc, kr){
+  const inside = tx > goal.x + ball.r*0.4 && tx < goal.x + goal.w - ball.r*0.4 && ty > goal.y + ball.r*0.4;
+  const post = !inside && (Math.abs(tx-goal.x) < ball.r || Math.abs(tx-goal.x-goal.w) < ball.r || Math.abs(ty-goal.y) < ball.r*0.8) && ty < goal.y+goal.h+ball.r;
+  const z = zoneOf(tx, ty), kp = zoneCenter(kc, kr), dist = Math.hypot(tx-kp.x, ty-kp.y), reach = goal.w*[0.16,0.19,0.22][diff];
+  let res;
+  if(post){ res = "post"; } else if(!inside){ res = "out"; } else if(dist < reach){ res = "save"; } else res = "goal";
+  shots.me.push(res==="goal"); hud();
+  if(res==="goal"){ say("GOOOL! ⚽", "#ffd34d"); OK.sfx.win(); OK.vib([30,30,60]); crowdJump = 1; }
+  else if(res==="save"){ say("KURTARDI! 🧤", "#7cf3ff"); OK.sfx.bad(); }
+  else if(res==="post"){ say("DİREK! 😱", "#ff9a3d"); OK.tone(1200,0.3,"square",0.08); }
+  else { say("AUT!", "#ff5d5d"); OK.sfx.bad(); }
+  setTimeout(nextTurn, 1500);
+}
+// ---------- Kurtarış ----------
+function aiShoot(){
+  phase = "fly";
+  const zc = zoneCenter(aiAim.c, aiAim.r); let tx = zc.x + (Math.random()-.5)*goal.w*0.12, ty = zc.y + (Math.random()-.5)*goal.h*0.15;
+  if(aiAim.miss){ tx = Math.random()<.5 ? goal.x - ball.r*2 : goal.x + goal.w + ball.r*2; }
+  if(userDive) diveKeeper(userDive.c, userDive.r); else diveKeeper(1, 1);
+  animateBall(tx, ty, ()=>{
+    const ud = userDive || {c:1, r:1}, kp = zoneCenter(ud.c, ud.r), dist = Math.hypot(tx-kp.x, ty-kp.y);
+    let res; if(aiAim.miss) res = "out"; else if(dist < goal.w*0.2) res = "save"; else res = "goal";
+    shots.ai.push(res==="goal"); hud();
+    if(res==="save"){ say("SÜPER KURTARIŞ! 🧤", "#7cf3ff"); OK.sfx.win(); OK.vib([30,30,60]); crowdJump = 1; }
+    else if(res==="out"){ say("Dışarı! 😮‍💨", "#ffd34d"); OK.sfx.good(); }
+    else { say("Gol yedin…", "#ff5d5d"); OK.sfx.bad(); }
+    setTimeout(nextTurn, 1500);
+  });
+}
+function finish(){
+  phase = "end"; const sm = shots.me.filter(Boolean).length, sa = shots.ai.filter(Boolean).length, win = sm > sa;
+  if(win){ const w = OK.load(ID+"_wins",0)+1; OK.save(ID+"_wins", w); OK.setBest(ID, w); }
+  $("oT").textContent = win ? "🏆 KAZANDIN!" : "Kaybettin 😔"; $("oS").textContent = `${sm} - ${sa}`;
+  $("oSub").textContent = `Toplam galibiyet: ${OK.load(ID+"_wins",0)}`; win ? OK.sfx.win() : OK.sfx.over();
+  setTimeout(()=>OK.show("over"), 600);
+}
+// ---------- Çizim ----------
+let crowdJump = 0;
+function drawPlayer(x, y, s, color, arms){ // basit kaleci
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = "#2b2b2b"; g.fillRect(-10, -18, 8, 22); g.fillRect(2, -18, 8, 22);
+  g.fillStyle = color; g.beginPath(); g.roundRect ? g.roundRect(-16, -58, 32, 42, 8) : g.rect(-16,-58,32,42); g.fill();
+  g.strokeStyle = color; g.lineWidth = 8; g.lineCap = "round"; g.beginPath(); g.moveTo(-14,-50); g.lineTo(-14-arms*14, -50-arms*22); g.moveTo(14,-50); g.lineTo(14+arms*14, -50-arms*22); g.stroke();
+  g.fillStyle = "#ffd9b3"; g.beginPath(); g.arc(0, -70, 12, 0, 7); g.fill();
+  g.fillStyle = "#f5f5f5"; g.beginPath(); g.arc(-14-arms*14, -52-arms*24, 6, 0, 7); g.arc(14+arms*14, -52-arms*24, 6, 0, 7); g.fill();
+  g.restore();
+}
+function draw(t){
+  // tribün
+  g.fillStyle = "#24304a"; g.fillRect(0,0,W,goal.y);
+  crowd.forEach(c=>{ const j = crowdJump>0 ? Math.abs(Math.sin(t/80+c.p))*6*crowdJump : Math.sin(t/600+c.p)*1; g.fillStyle = c.c; g.beginPath(); g.arc(c.x, c.y - j, 5, 0, 7); g.fill(); });
+  if(crowdJump>0) crowdJump = Math.max(0, crowdJump-0.008);
+  // çim şeritleri
+  for(let i=0;i<10;i++){ g.fillStyle = i%2 ? "#2e8b3e" : "#34974a"; const y0 = goal.y + (H-goal.y)*i/10; g.fillRect(0, y0, W, (H-goal.y)/10+1); }
+  // ceza sahası çizgileri
+  g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(0, goal.y+goal.h); g.lineTo(W, goal.y+goal.h); g.stroke();
+  g.strokeRect(goal.x - goal.w*0.35, goal.y+goal.h, goal.w*1.7, H*0.32);
+  g.beginPath(); g.ellipse(W/2, H*0.78, 6, 3, 0, 0, 7); g.fillStyle = "#fff"; g.fill();
+  // ağ
+  g.fillStyle = "rgba(255,255,255,.06)"; g.fillRect(goal.x, goal.y, goal.w, goal.h);
+  g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1;
+  for(let x=goal.x; x<=goal.x+goal.w; x+=12){ g.beginPath(); g.moveTo(x, goal.y); g.lineTo(x, goal.y+goal.h); g.stroke(); }
+  for(let y=goal.y; y<=goal.y+goal.h; y+=12){ g.beginPath(); g.moveTo(goal.x, y); g.lineTo(goal.x+goal.w, y); g.stroke(); }
+  // bölgeler (kaleciyken)
+  if(phase==="save"){ for(let c=0;c<3;c++) for(let r=0;r<2;r++){ const sel = userDive && userDive.c===c && userDive.r===r; g.fillStyle = sel ? "rgba(124,243,255,.4)" : "rgba(255,255,255,.08)"; g.fillRect(goal.x+goal.w*c/3+3, goal.y+goal.h*r/2+3, goal.w/3-6, goal.h/2-6); }
+    const left = 1 - (performance.now()-tStart)/[1700,1300,1000][diff]; g.fillStyle = "#ffd34d"; g.fillRect(goal.x, goal.y-12, goal.w*Math.max(0,left), 6);
+    if(left<=0 && phase==="save") aiShoot(); }
+  // direkler
+  g.fillStyle = "#fff"; g.fillRect(goal.x-6, goal.y-6, 6, goal.h+6); g.fillRect(goal.x+goal.w, goal.y-6, 6, goal.h+6); g.fillRect(goal.x-6, goal.y-6, goal.w+12, 6);
+  // kaleci
+  let kx = keeper.x, ky = keeper.y, arms = 0.3, rot = 0;
+  if(keeper.anim){ const p = Math.min(1, (performance.now()-keeper.anim)/380), e = 1-(1-p)*(1-p); kx = keeper.x + (keeper.tx-keeper.x)*e; ky = keeper.y - (keeper.up? goal.h*0.35 : 0)*e; arms = 0.3+0.7*e; rot = keeper.side*e*0.9; }
+  g.save(); g.translate(kx, ky); g.rotate(rot); drawPlayer(0, 0, goal.w/420, phase==="save"||turn==="ai" ? KITS[kit] : "#222", arms); g.restore();
+  // top
+  if(ball.anim){ const a = ball.anim, p = Math.min(1, (performance.now()-a.t0)/a.dur), e = 1-(1-p)*(1-p);
+    ball.x = a.x0 + (a.tx-a.x0)*e; ball.y = a.y0 + (a.ty-a.y0)*e - Math.sin(p*Math.PI)*H*0.04; ball.s = 1 - 0.55*e;
+    if(p>=1){ const cb = a.cb; ball.anim = null; cb && cb(); } }
+  const br = ball.r*ball.s; g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(ball.x, ball.y+br*0.9, br, br*0.35, 0, 0, 7); g.fill();
+  const bg = g.createRadialGradient(ball.x-br*0.3, ball.y-br*0.3, br*0.1, ball.x, ball.y, br); bg.addColorStop(0,"#fff"); bg.addColorStop(1,"#cfcfcf");
+  g.fillStyle = bg; g.beginPath(); g.arc(ball.x, ball.y, br, 0, 7); g.fill();
+  g.fillStyle = "#222"; for(let i=0;i<5;i++){ const a = i*1.256 + (ball.anim?performance.now()/60:0); g.beginPath(); g.arc(ball.x+Math.cos(a)*br*0.55, ball.y+Math.sin(a)*br*0.55, br*0.18, 0, 7); g.fill(); } g.beginPath(); g.arc(ball.x, ball.y, br*0.22, 0, 7); g.fill();
+  // kaydırma oku
+  if(swipe && swipe.cur){ g.strokeStyle = "rgba(255,211,77,.9)"; g.lineWidth = 5; g.setLineDash([10,8]); g.beginPath(); g.moveTo(swipe.x, swipe.y); g.lineTo(swipe.cur.x, swipe.cur.y); g.stroke(); g.setLineDash([]); }
+}
+function loop(t){ last = t; if(phase!=="menu") draw(t); requestAnimationFrame(loop); }
+// ---------- Girdi ----------
+cv.addEventListener("pointerdown", e=>{ OK.ctx();
+  if(phase==="shoot" && Math.hypot(e.clientX-ball.x, e.clientY-ball.y) < ball.r*3){ swipe = {x:e.clientX, y:e.clientY, t:performance.now()}; }
+  else if(phase==="save"){ if(e.clientX>goal.x && e.clientX<goal.x+goal.w && e.clientY>goal.y-20 && e.clientY<goal.y+goal.h+40){ userDive = zoneOf(e.clientX, Math.min(e.clientY, goal.y+goal.h-1)); OK.tone(600,0.05,"triangle",0.1); } }
+});
+addEventListener("pointermove", e=>{ if(swipe) swipe.cur = {x:e.clientX, y:e.clientY}; });
+addEventListener("pointerup", e=>{ if(!swipe) return; const dx = e.clientX-swipe.x, dy = e.clientY-swipe.y, len = Math.hypot(dx,dy); const s = swipe; swipe = null; if(dy < -30) shoot(dx, dy, len); });
+document.querySelectorAll("#diff button").forEach(b=>{ b.classList.toggle("on", +b.dataset.d===diff); b.onclick = ()=>{ diff = +b.dataset.d; OK.save(ID+"_diff", diff); document.querySelectorAll("#diff button").forEach(x=>x.classList.toggle("on", x===b)); }; });
+$("colors").innerHTML = KITS.map((c,i)=>`<button data-i="${i}" style="background:${c}" class="${i===kit?"on":""}" aria-label="Renk ${i+1}"></button>`).join("");
+$("colors").addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return; kit = +b.dataset.i; OK.save(ID+"_kit", kit); document.querySelectorAll("#colors button").forEach(x=>x.classList.toggle("on", x===b)); });
+$("rec").textContent = OK.load(ID+"_wins",0) ? `Galibiyetlerin: ${OK.load(ID+"_wins",0)}` : "";
+$("goBtn").onclick = startMatch; $("oAgain").onclick = startMatch;
+addEventListener("resize", ()=>{ resize(); if(ball && !ball.anim) resetBall(); });
+resize(); resetBall(); requestAnimationFrame(loop);
+window.__pen = ()=>({phase, ball, goal});
+}
+</script>
+</body>
+</html>

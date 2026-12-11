@@ -642,5 +642,11 @@ document.addEventListener("visibilitychange", ()=>{ if(document.hidden){ musicOf
 addEventListener("keydown", e=>{ if(e.key==="Escape") window.onBack(); });
 }
 </script>
+<script>
+// Oynama istatistiği (ana ekran profili için)
+(function(){ try{ const L=k=>JSON.parse(localStorage.getItem("oyunkutusu_"+k)||"null"), S=(k,v)=>localStorage.setItem("oyunkutusu_"+k, JSON.stringify(v)); const id="blok", d=new Date(), today=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+  const pl=L("plays")||{}; pl[id]=(pl[id]||0)+1; S("plays",pl); S("recent",[id,...(L("recent")||[]).filter(x=>x!==id)].slice(0,8));
+  const t=L("today")||{date:"",played:[]}; if(t.date!==today){t.date=today;t.played=[];} if(!t.played.includes(id)) t.played.push(id); S("today",t); }catch(e){} })();
+</script>
 </body>
 </html>

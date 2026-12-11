@@ -47,6 +47,14 @@ window.OK = (function(){
       cb(Math.abs(dx)>Math.abs(dy) ? (dx>0?"R":"L") : (dy>0?"D":"U"));
     });
   }
+  // Oynama istatistikleri (ana ekrandaki profil, görevler ve başarımlar için)
+  (function track(){
+    const id = (location.pathname.split("/").pop()||"").replace(".html",""); if(!id) return;
+    const d = new Date(), today = `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+    const plays = load("plays", {}); plays[id] = (plays[id]||0) + 1; save("plays", plays);
+    const rec = load("recent", []).filter(x=>x!==id); rec.unshift(id); save("recent", rec.slice(0,8));
+    const t = load("today", {date:"", played:[]}); if(t.date!==today){ t.date = today; t.played = []; } if(!t.played.includes(id)) t.played.push(id); save("today", t);
+  })();
   function show(id){ document.getElementById(id).classList.add("show"); }
   function hide(id){ document.getElementById(id).classList.remove("show"); }
   return {load, save, settings, ctx, tone, sfx, vib, best, setBest, goCatalog, swipe, show, hide};

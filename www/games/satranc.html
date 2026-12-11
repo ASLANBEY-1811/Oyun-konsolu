@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Satranç</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+:root{--bg1:#2b2118;--bg2:#0d0906;--panel:#4a3a2a;--panel2:#5a4632}
+#app{justify-content:flex-start}
+.diffrow{width:100%;max-width:480px;flex:none}
+.status{width:100%;max-width:480px;display:flex;justify-content:space-between;align-items:center;font-weight:900;margin:6px 0;flex:none}
+.cap{font-size:18px;min-height:24px;letter-spacing:-2px}
+#board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:10px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.6),0 0 0 6px #3a2a1a;flex:none;touch-action:none}
+.sq{position:relative;display:grid;place-items:center;cursor:pointer;user-select:none}
+.sq.l{background:#f0d9b5}.sq.d{background:#b58863}
+.sq.last{box-shadow:inset 0 0 0 100px rgba(255,214,0,.35)}
+.sq.sel{box-shadow:inset 0 0 0 100px rgba(80,170,255,.45)}
+.sq.chk{background:radial-gradient(circle,#ff4d4d 20%,transparent 75%)!important}
+.sq .pc{font-size:calc(var(--cs)*.78);line-height:1;transition:transform .12s;font-family:"Segoe UI Symbol","Noto Sans Symbols2","DejaVu Sans",serif}
+.pc.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 2px 2px rgba(0,0,0,.5)}
+.pc.b{color:#1a1a1a;text-shadow:0 0 2px #fff8,0 2px 2px rgba(0,0,0,.4)}
+.sq .dot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(20,20,20,.35)}
+.sq .ring{position:absolute;inset:6%;border-radius:50%;border:4px solid rgba(20,20,20,.35)}
+.coord{position:absolute;font-size:9px;font-weight:800;opacity:.6}
+.coord.f{right:3px;bottom:1px}.coord.r{left:3px;top:1px}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:480px;margin-top:10px;flex:none}
+.tools button{border:none;border-radius:14px;padding:11px 4px;background:var(--panel2);color:#fff;font-weight:900;font-size:13px;cursor:pointer;font-family:inherit;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+#moves{width:100%;max-width:480px;font-size:12px;color:var(--muted);font-weight:700;margin-top:8px;max-height:44px;overflow:auto;flex:none}
+#think{color:#ffd34d}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <button class="iconbtn" onclick="OK.goCatalog()" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h1>Satranç</h1>
+    <button class="iconbtn" id="newBtn" aria-label="Yeni oyun">↻</button>
+  </div>
+  <div class="diffrow"><div class="seg" id="diff"><button data-d="1">Kolay</button><button data-d="2">Orta</button><button data-d="3">Zor</button><button data-d="0">2 Kişi</button></div></div>
+  <div class="status"><span class="cap" id="capTop"></span><span id="turn"></span></div>
+  <div id="board"></div>
+  <div class="status"><span class="cap" id="capBot"></span><span id="think"></span></div>
+  <div class="tools"><button id="undoBtn">↶ Geri al</button><button id="hintBtn">💡 İpucu</button><button id="flipBtn">⇅ Çevir</button><button id="colorBtn">♟ Renk</button></div>
+  <div id="moves"></div>
+</div>
+<div class="overlay" id="over"><div class="card">
+  <h2 id="oT"></h2><div class="sub" id="oS"></div>
+  <button class="btn" id="oAgain">↻ Yeni Oyun</button><button class="btn sec" id="oClose">Tahtaya Bak</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "satranc";
+const GL = {K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚︎",q:"♛︎",r:"♜︎",b:"♝︎",n:"♞︎",p:"♟︎"};
+const VAL = {P:100,N:320,B:330,R:500,Q:900,K:0};
+// Konum tabloları (beyaz açısından, 0 = a8)
+const PST = {
+P:[0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
+N:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
+B:[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
+R:[0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
+Q:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
+K:[-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20]};
+const isW = p => p && p===p.toUpperCase(), col = p => !p ? null : isW(p) ? "w" : "b";
+function startPos(){ const b = Array(64).fill(""); const back = "rnbqkbnr"; for(let i=0;i<8;i++){ b[i]=back[i]; b[8+i]="p"; b[48+i]="P"; b[56+i]=back[i].toUpperCase(); } return {b, t:"w", c:{K:1,Q:1,k:1,q:1}, ep:-1}; }
+const N_ = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]], K_ = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+function attacked(b, sq, by){
+  const r = sq>>3, c = sq&7, on = (rr,cc)=>rr>=0&&rr<8&&cc>=0&&cc<8;
+  const pr = by==="w" ? r+1 : r-1;
+  for(const dc of [-1,1]) if(on(pr,c+dc)){ const p = b[pr*8+c+dc]; if(p===(by==="w"?"P":"p")) return true; }
+  for(const [dr,dc] of N_) if(on(r+dr,c+dc)){ const p = b[(r+dr)*8+c+dc]; if(p===(by==="w"?"N":"n")) return true; }
+  for(const [dr,dc] of K_) if(on(r+dr,c+dc)){ const p = b[(r+dr)*8+c+dc]; if(p===(by==="w"?"K":"k")) return true; }
+  for(const [dr,dc,t] of [[-1,0,"RQ"],[1,0,"RQ"],[0,-1,"RQ"],[0,1,"RQ"],[-1,-1,"BQ"],[-1,1,"BQ"],[1,-1,"BQ"],[1,1,"BQ"]]){
+    let rr = r+dr, cc = c+dc; while(on(rr,cc)){ const p = b[rr*8+cc]; if(p){ if(col(p)===by && t.includes(p.toUpperCase())) return true; break; } rr+=dr; cc+=dc; } }
+  return false;
+}
+function kingSq(b, side){ return b.indexOf(side==="w"?"K":"k"); }
+function inCheck(s, side){ return attacked(s.b, kingSq(s.b, side), side==="w"?"b":"w"); }
+function pseudo(s){
+  const b = s.b, me = s.t, mv = [], on = (r,c)=>r>=0&&r<8&&c>=0&&c<8;
+  for(let i=0;i<64;i++){ const p = b[i]; if(!p || col(p)!==me) continue; const r = i>>3, c = i&7, U = p.toUpperCase();
+    if(U==="P"){ const d = me==="w"?-1:1, start = me==="w"?6:1, last = me==="w"?0:7;
+      if(on(r+d,c) && !b[(r+d)*8+c]){ mv.push({f:i,t:(r+d)*8+c,pr:r+d===last}); if(r===start && !b[(r+2*d)*8+c]) mv.push({f:i,t:(r+2*d)*8+c,dbl:1}); }
+      for(const dc of [-1,1]) if(on(r+d,c+dc)){ const t = (r+d)*8+c+dc; if(b[t] && col(b[t])!==me) mv.push({f:i,t,x:b[t],pr:r+d===last}); else if(t===s.ep) mv.push({f:i,t,ep:1,x:me==="w"?"p":"P"}); } }
+    else if(U==="N"||U==="K"){ for(const [dr,dc] of (U==="N"?N_:K_)) if(on(r+dr,c+dc)){ const t = (r+dr)*8+c+dc; if(!b[t] || col(b[t])!==me) mv.push({f:i,t,x:b[t]||undefined}); }
+      if(U==="K"){ const rk = me==="w"?7:0, op = me==="w"?"b":"w";
+        if(i===rk*8+4 && !attacked(b,i,op)){
+          if(s.c[me==="w"?"K":"k"] && !b[rk*8+5] && !b[rk*8+6] && b[rk*8+7]===(me==="w"?"R":"r") && !attacked(b,rk*8+5,op) && !attacked(b,rk*8+6,op)) mv.push({f:i,t:rk*8+6,cs:"k"});
+          if(s.c[me==="w"?"Q":"q"] && !b[rk*8+3] && !b[rk*8+2] && !b[rk*8+1] && b[rk*8]===(me==="w"?"R":"r") && !attacked(b,rk*8+3,op) && !attacked(b,rk*8+2,op)) mv.push({f:i,t:rk*8+2,cs:"q"}); } } }
+    else { const dirs = U==="R" ? [[-1,0],[1,0],[0,-1],[0,1]] : U==="B" ? [[-1,-1],[-1,1],[1,-1],[1,1]] : [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+      for(const [dr,dc] of dirs){ let rr = r+dr, cc = c+dc; while(on(rr,cc)){ const t = rr*8+cc; if(b[t]){ if(col(b[t])!==me) mv.push({f:i,t,x:b[t]}); break; } mv.push({f:i,t}); rr+=dr; cc+=dc; } } }
+  }
+  return mv;
+}
+function make(s, m){
+  const b = s.b.slice(), p = b[m.f], me = s.t; b[m.t] = m.pr ? (me==="w"?"Q":"q") : p; b[m.f] = "";
+  if(m.ep) b[m.t + (me==="w"?8:-8)] = "";
+  if(m.cs){ const rk = me==="w"?7:0; if(m.cs==="k"){ b[rk*8+5] = b[rk*8+7]; b[rk*8+7] = ""; } else { b[rk*8+3] = b[rk*8]; b[rk*8] = ""; } }
+  const c = Object.assign({}, s.c);
+  if(p==="K"){ c.K=0; c.Q=0; } if(p==="k"){ c.k=0; c.q=0; }
+  [[63,"K"],[56,"Q"],[7,"k"],[0,"q"]].forEach(([sq,k])=>{ if(m.f===sq||m.t===sq) c[k]=0; });
+  return {b, t: me==="w"?"b":"w", c, ep: m.dbl ? (m.f+m.t)/2 : -1};
+}
+function legal(s){ return pseudo(s).filter(m=>{ const n = make(s,m); return !attacked(n.b, kingSq(n.b, s.t), n.t); }); }
+function evalPos(b){ let v = 0; for(let i=0;i<64;i++){ const p = b[i]; if(!p) continue; const U = p.toUpperCase(); if(isW(p)) v += VAL[U] + PST[U][i]; else v -= VAL[U] + PST[U][(7-(i>>3))*8+(i&7)]; } return v; }
+const MVV = m => m.x ? VAL[m.x.toUpperCase()]*10 - VAL[m.x===undefined?"P":"P"] : 0;
+let nodes = 0;
+function quiesce(s, a, bt, d){
+  nodes++; const sign = s.t==="w"?1:-1, stand = sign*evalPos(s.b); if(stand>=bt) return bt; if(a<stand) a = stand; if(d<=0) return a;
+  const caps = pseudo(s).filter(m=>m.x).sort((x,y)=>MVV(y)-MVV(x));
+  for(const m of caps){ const n = make(s,m); if(attacked(n.b, kingSq(n.b, s.t), n.t)) continue; const sc = -quiesce(n, -bt, -a, d-1); if(sc>=bt) return bt; if(sc>a) a = sc; }
+  return a;
+}
+function search(s, depth, a, bt, ply){
+  nodes++; if(depth===0) return quiesce(s, a, bt, 3);
+  const ms = legal(s); if(!ms.length) return inCheck(s, s.t) ? -100000+ply : 0;
+  ms.sort((x,y)=>MVV(y)-MVV(x));
+  for(const m of ms){ const sc = -search(make(s,m), depth-1, -bt, -a, ply+1); if(sc>=bt) return bt; if(sc>a) a = sc; }
+  return a;
+}
+function bestMove(s, depth, noise){
+  nodes = 0; const ms = shuffle(legal(s)); let best = null, bv = -Infinity;
+  ms.sort((x,y)=>MVV(y)-MVV(x));
+  for(const m of ms){ const v = -search(make(s,m), depth-1, -Infinity, Infinity, 1) + (noise ? (Math.random()*noise) : 0); if(v>bv){ bv = v; best = m; } }
+  return best;
+}
+const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
+// ---------- Arayüz ----------
+let S, hist, sel = -1, targets = [], lastMv = null, level = OK.load(ID+"_lv", 2), me = OK.load(ID+"_me","w"), flip = false, busy = false, moveList = [], over = false;
+const FILES = "abcdefgh", nm = i => FILES[i&7] + (8-(i>>3));
+function layout(){ const s = Math.floor(Math.min(innerWidth-28, 480, innerHeight-330)/8)*8; $("board").style.width = $("board").style.height = s+"px"; document.documentElement.style.setProperty("--cs", (s/8)+"px"); }
+function render(){
+  const legalT = new Set(targets.map(m=>m.t)), chk = inCheck(S, S.t) ? kingSq(S.b, S.t) : -1, view = flip ? [...Array(64).keys()].reverse() : [...Array(64).keys()];
+  $("board").innerHTML = view.map((i,k)=>{ const r = i>>3, c = i&7, p = S.b[i];
+    const cls = ["sq", (r+c)%2 ? "d" : "l"]; if(lastMv && (i===lastMv.f||i===lastMv.t)) cls.push("last"); if(i===sel) cls.push("sel"); if(i===chk) cls.push("chk");
+    return `<div class="${cls.join(" ")}" data-i="${i}">${p?`<span class="pc ${isW(p)?"w":"b"}">${GL[p]}</span>`:""}${legalT.has(i)?(p?'<span class="ring"></span>':'<span class="dot"></span>'):""}${k>=56?`<span class="coord f">${FILES[c]}</span>`:""}${k%8===0?`<span class="coord r">${8-r}</span>`:""}</div>`; }).join("");
+  const capW = [], capB = []; const cnt = {}; S.b.forEach(p=>{ if(p) cnt[p]=(cnt[p]||0)+1; });
+  const full = {P:8,N:2,B:2,R:2,Q:1,p:8,n:2,b:2,r:2,q:1};
+  for(const p in full){ const miss = full[p]-(cnt[p]||0); for(let k=0;k<miss;k++) (isW(p)?capW:capB).push(GL[p]); }
+  const top = flip ? capB : capW, bot = flip ? capW : capB;
+  $("capTop").innerHTML = top.join(""); $("capBot").innerHTML = bot.join("");
+  const ms = legal(S);
+  $("turn").textContent = over ? "" : (S.t==="w"?"⚪ Beyaz":"⚫ Siyah") + " oynuyor" + (inCheck(S,S.t)?" · ŞAH!":"");
+  $("moves").textContent = moveList.map((m,i)=>(i%2===0?(i/2+1)+". ":"")+m).join("  ");
+  $("moves").scrollTop = 9999;
+  document.querySelectorAll("#diff button").forEach(b=>b.classList.toggle("on", +b.dataset.d===level));
+  $("colorBtn").textContent = me==="w" ? "♙ Beyazım" : "♟ Siyahım";
+}
+function save(){ OK.save(ID+"_game", {S, hist, moveList, lastMv, over}); }
+function newGame(){ S = startPos(); hist = []; moveList = []; lastMv = null; sel = -1; targets = []; over = false; flip = me==="b"; render(); save(); if(level && S.t!==me) aiMove(); }
+function doMove(m){
+  hist.push({S, lastMv, moveList:moveList.slice()});
+  const p = S.b[m.f]; let san = ({P:"",N:"A",B:"F",R:"K",Q:"V",K:"Ş"}[p.toUpperCase()]) + (m.x?"x":"") + nm(m.t); if(m.cs) san = m.cs==="k" ? "O-O" : "O-O-O"; if(m.pr) san += "=V";
+  S = make(S, m); lastMv = m; sel = -1; targets = [];
+  const ch = inCheck(S, S.t); if(ch) san += "+";
+  moveList.push(san);
+  m.x ? OK.tone(300,0.12,"triangle",0.16,0,180) : OK.tone(520,0.06,"triangle",0.12); if(ch) OK.tone(880,0.15,"square",0.05,0.05);
+  OK.vib(10); render(); save(); checkEnd();
+}
+function checkEnd(){
+  const ms = legal(S); if(ms.length) return false;
+  over = true; const mate = inCheck(S, S.t), winner = S.t==="w" ? "b" : "w";
+  $("oT").textContent = mate ? "ŞAH MAT! ♚" : "PAT (Berabere)";
+  $("oS").textContent = mate ? (level ? (winner===me ? "Tebrikler, kazandın! 🎉" : "Bilgisayar kazandı.") : (winner==="w"?"Beyaz":"Siyah")+" kazandı!") : "Hamle yapacak taş kalmadı, oyun berabere.";
+  if(mate && level && winner===me){ const k = ID+"_wins"+level, n = OK.load(k,0)+1; OK.save(k, n); OK.setBest(ID, OK.load(ID+"_wins1",0)+OK.load(ID+"_wins2",0)+OK.load(ID+"_wins3",0)); OK.sfx.win(); } else OK.sfx.over();
+  render(); setTimeout(()=>OK.show("over"), 600); return true;
+}
+function aiMove(){
+  if(over) return; busy = true; $("think").textContent = "🤔 Düşünüyor…";
+  setTimeout(()=>{ const t0 = performance.now(); const depth = level===1 ? 1 : level===2 ? 2 : 3; const m = bestMove(S, depth, level===1 ? 120 : level===2 ? 15 : 0);
+    const wait = Math.max(0, 350 - (performance.now()-t0)); setTimeout(()=>{ busy = false; $("think").textContent = ""; if(m) doMove(m); }, wait); }, 30);
+}
+$("board").addEventListener("click", e=>{
+  const sq = e.target.closest(".sq"); if(!sq || busy || over) return; OK.ctx(); const i = +sq.dataset.i;
+  if(level && S.t!==me) return;
+  const t = targets.find(m=>m.t===i);
+  if(t){ doMove(t); if(level && !over) aiMove(); return; }
+  if(S.b[i] && col(S.b[i])===S.t){ sel = i; targets = legal(S).filter(m=>m.f===i); OK.tone(700,0.03,"triangle",0.06); } else { sel = -1; targets = []; }
+  render();
+});
+$("undoBtn").onclick = ()=>{ if(busy || !hist.length) return; let h = hist.pop(); if(level && hist.length && h.S.t!==me){ h = hist.pop(); } if(level && h.S.t!==me && hist.length){ h = hist.pop(); } S = h.S; lastMv = h.lastMv; moveList = h.moveList; over = false; sel = -1; targets = []; OK.sfx.click(); render(); save(); };
+$("hintBtn").onclick = ()=>{ if(busy || over || (level && S.t!==me)) return; $("think").textContent = "💡 Hesaplanıyor…"; setTimeout(()=>{ const m = bestMove(S, 2, 0); $("think").textContent = m ? `💡 Öneri: ${nm(m.f)} → ${nm(m.t)}` : ""; if(m){ sel = m.f; targets = [m]; render(); } }, 30); };
+$("flipBtn").onclick = ()=>{ flip = !flip; render(); };
+$("colorBtn").onclick = ()=>{ me = me==="w"?"b":"w"; OK.save(ID+"_me", me); newGame(); };
+$("newBtn").onclick = ()=>{ OK.sfx.click(); newGame(); };
+document.querySelectorAll("#diff button").forEach(b=>b.onclick=()=>{ level = +b.dataset.d; OK.save(ID+"_lv", level); OK.sfx.click(); newGame(); });
+$("oAgain").onclick = ()=>{ OK.hide("over"); newGame(); }; $("oClose").onclick = ()=>OK.hide("over");
+addEventListener("resize", ()=>{ layout(); render(); });
+window.__chess = {legal:()=>legal(S), S:()=>S, perft:(d,s)=>{ s = s||startPos(); const f=(st,dd)=>dd===0?1:legal(st).reduce((a,m)=>a+f(make(st,m),dd-1),0); return f(s,d); }, make, startPos};
+layout();
+const sv = OK.load(ID+"_game", null);
+if(sv && sv.S && sv.S.b){ S = sv.S; hist = sv.hist||[]; moveList = sv.moveList||[]; lastMv = sv.lastMv; over = !!sv.over; flip = me==="b"; render(); if(level && !over && S.t!==me) aiMove(); } else newGame();
+}
+</script>
+</body>
+</html>

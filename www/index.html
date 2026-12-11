@@ -48,6 +48,27 @@ header .sp{flex:1}
 .chip{margin:10px 2px 0;align-self:flex-start;display:inline-flex;align-items:center;gap:5px;background:rgba(0,0,0,.25);padding:5px 10px;border-radius:20px;font-size:13px;font-weight:800;white-space:nowrap}
 .play{margin-top:12px;display:inline-flex;align-items:center;gap:6px;background:#fff;color:#2b1d5c;font-weight:900;border-radius:14px;padding:10px 18px;box-shadow:0 4px 0 rgba(0,0,0,.25);font-size:16px}
 .badge{position:absolute;top:8px;left:8px;z-index:2;background:#ff3b6b;font-size:11px;font-weight:900;padding:4px 8px;border-radius:10px;letter-spacing:.5px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.prof{display:flex;gap:8px;align-items:stretch;margin:-6px 0 12px}
+.pl{flex:1;background:rgba(255,255,255,.08);border-radius:16px;padding:10px 12px;min-width:0}
+.pl b{font-size:16px;font-weight:900}.pl small{font-size:11px;color:var(--muted);font-weight:800}
+.xpb{height:8px;background:rgba(0,0,0,.3);border-radius:5px;overflow:hidden;margin:5px 0 3px}.xpb i{display:block;height:100%;background:linear-gradient(90deg,#ffd34d,#ff8a3d);border-radius:5px}
+.pbtn{border:none;border-radius:16px;background:rgba(255,255,255,.1);color:#fff;font-weight:900;font-size:16px;padding:8px 12px;cursor:pointer;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:78px}
+.pbtn small{font-size:11px;color:var(--muted)}
+#search{width:100%;border:none;border-radius:14px;padding:12px 14px;font-size:16px;font-weight:700;background:rgba(255,255,255,.1);color:#fff;outline:none;font-family:inherit;margin-bottom:10px}
+#search::placeholder{color:rgba(255,255,255,.5)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;margin-bottom:6px}
+.fchip{flex:none;border:none;border-radius:12px;padding:8px 12px;font-weight:900;font-size:13px;background:rgba(255,255,255,.1);color:#dfe3ff;cursor:pointer;font-family:inherit}
+.fchip.on{background:#ffd34d;color:#3a2000}
+.favb{position:absolute;top:8px;right:8px;z-index:3;width:34px;height:34px;border-radius:50%;border:none;background:rgba(0,0,0,.25);color:#fff;font-size:18px;cursor:pointer}
+.favb.on{color:#ffd34d}
+.recent{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.rc{flex:none;width:96px;border-radius:16px;padding:8px;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25);text-align:center}
+.rc .art{aspect-ratio:1}.rc b{display:block;font-size:12px;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{text-align:center;color:var(--muted);font-weight:800;padding:30px 10px}
+.ach{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:rgba(0,0,0,.2);margin-bottom:8px;text-align:left;opacity:.75}
+.ach.ok{opacity:1;background:rgba(76,217,100,.18)}
+.ach .ai{font-size:26px}.ach div{flex:1;min-width:0}.ach b{display:block;font-size:15px}.ach small{font-size:12px;color:var(--muted)}
+.ach>span:last-child{font-weight:900;font-size:13px}
 .foot{text-align:center;color:rgba(255,255,255,.35);font-size:12px;margin-top:22px}
 .overlay{position:fixed;inset:0;background:rgba(5,8,25,.8);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .overlay.show{display:flex}
@@ -70,10 +91,15 @@ header .sp{flex:1}
     <div class="sp"></div>
     <button class="iconbtn" id="setBtn" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   </header>
+  <div id="prof" class="prof"></div>
+  <input id="search" type="search" placeholder="🔍 Oyun ara…" autocomplete="off" aria-label="Oyun ara">
+  <div id="chips" class="chips"></div>
   <div id="grid"></div>
-  <div class="foot">Oyun Kutusu v1.7</div>
+  <div class="foot">Oyun Kutusu v2.0</div>
 </div>
 
+<div class="overlay" id="achOv"><div class="card" style="max-height:82vh;overflow:auto"><h2>🏆 Başarımlar</h2><div id="achList"></div><button class="btn closeOv">Kapat</button></div></div>
+<div class="overlay" id="misOv"><div class="card"><h2>🎯 Günlük Görevler</h2><div class="small" style="margin-bottom:10px">Görevler her gün yenilenir.</div><div id="misList"></div><button class="btn closeOv">Kapat</button></div></div>
 <div class="overlay" id="settings"><div class="card">
   <h2>Ayarlar</h2>
   <div class="row"><span>🔊 Ses efektleri</span><button class="toggle" id="tSound" aria-label="Ses"></button></div>
@@ -91,6 +117,11 @@ const B = (c1,c2)=>`linear-gradient(160deg,${c1},${c2})`;
 // Küçük çizimler
 const blk = (x,y,s,c)=>`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s*.2}" fill="${c}"/><rect x="${x+s*.12}" y="${y+s*.1}" width="${s*.76}" height="${s*.22}" rx="${s*.1}" fill="#fff" opacity=".35"/>`;
 const ART = {
+  satranc: `<svg viewBox="0 0 100 100"><rect x="6" y="6" width="88" height="88" rx="6" fill="#b58863"/>${[...Array(16)].map((_,i)=>(i+(i>>2))%2?`<rect x="${6+(i%4)*22}" y="${6+(i>>2)*22}" width="22" height="22" fill="#f0d9b5"/>`:"").join("")}<text x="38" y="66" font-size="44" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="1.5" font-family="serif">♔</text><text x="70" y="78" font-size="36" text-anchor="middle" fill="#111" font-family="serif">♞</text></svg>`,
+  penalti: `<svg viewBox="0 0 100 100"><rect x="0" y="0" width="100" height="100" fill="#2e8b3e"/><rect x="12" y="14" width="76" height="34" fill="rgba(255,255,255,.15)" stroke="#fff" stroke-width="3"/>${[1,2,3,4,5,6].map(i=>`<line x1="${12+i*11}" y1="14" x2="${12+i*11}" y2="48" stroke="rgba(255,255,255,.4)"/>`).join("")}<circle cx="70" cy="26" r="7" fill="#fff" stroke="#222"/><rect x="44" y="30" width="10" height="16" rx="3" fill="#222"/><circle cx="49" cy="27" r="4" fill="#ffd9b3"/><circle cx="50" cy="80" r="9" fill="#fff" stroke="#222" stroke-width="2"/><circle cx="50" cy="80" r="3" fill="#222"/></svg>`,
+  basket: `<svg viewBox="0 0 100 100"><rect x="26" y="8" width="48" height="34" fill="#fff" stroke="#e0484f" stroke-width="3"/><ellipse cx="50" cy="44" rx="16" ry="4" fill="none" stroke="#ff6a00" stroke-width="4"/>${[0,1,2,3,4].map(i=>`<line x1="${36+i*7}" y1="45" x2="${40+i*5}" y2="62" stroke="#fff" stroke-width="1.5"/>`).join("")}<circle cx="38" cy="78" r="14" fill="#e8701a"/><path d="M24 78h28M38 64v28" stroke="#3a1a05" stroke-width="2"/></svg>`,
+  uzay: `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#06051a"/>${[...Array(18)].map((_,i)=>`<circle cx="${(i*37)%100}" cy="${(i*53)%100}" r="${i%3?0.8:1.4}" fill="#fff"/>`).join("")}<path d="M50 52 L58 72 L72 80 L58 80 L56 88 L44 88 L42 80 L28 80 L42 72Z" fill="#8fd0ff"/><path d="M47 88 L50 96 L53 88Z" fill="#ffb020"/><path d="M30 18 L46 18 L38 30Z" fill="#ff9a3d"/><path d="M60 22 L76 22 L68 34Z" fill="#b65cff"/><rect x="49" y="38" width="2" height="10" fill="#7cf3ff"/></svg>`,
+  macera: `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#7cc8ff"/><path d="M0 70 Q25 55 50 68 T100 62 V100 H0Z" fill="#6bbf67"/><rect x="0" y="78" width="40" height="22" fill="#8b5a2b"/><rect x="0" y="78" width="40" height="6" fill="#4caf50"/><rect x="60" y="70" width="40" height="30" fill="#8b5a2b"/><rect x="60" y="70" width="40" height="6" fill="#4caf50"/><rect x="24" y="58" width="12" height="14" rx="3" fill="#e53935"/><circle cx="30" cy="54" r="5" fill="#ffd9b3"/><circle cx="52" cy="46" r="5" fill="#ffd34d" stroke="#c79100" stroke-width="2"/><rect x="86" y="40" width="3" height="30" fill="#555"/><path d="M89 40 L99 45 L89 50Z" fill="#e53935"/></svg>`,
   iq: `<svg viewBox="0 0 100 100"><circle cx="50" cy="48" r="34" fill="#ff9ac4"/><path d="M50 16 V80 M30 30 q10 8 0 18 q-10 10 4 18 M70 30 q-10 8 0 18 q10 10 -4 18" stroke="#c2185b" stroke-width="4" fill="none" stroke-linecap="round"/><text x="50" y="96" font-size="15" font-weight="900" text-anchor="middle" fill="#ffd34d" font-family="system-ui">IQ</text></svg>`,
   calgi: `<svg viewBox="0 0 100 100"><rect x="6" y="56" width="88" height="36" rx="6" fill="#fff"/>${[0,1,2,3,4,5,6].map(i=>`<line x1="${6+i*12.6}" y1="56" x2="${6+i*12.6}" y2="92" stroke="#bbb"/>`).join("")}${[1,2,4,5,6].map(i=>`<rect x="${i*12.6-1}" y="56" width="8" height="20" fill="#222"/>`).join("")}<ellipse cx="34" cy="30" rx="16" ry="18" fill="#c47a2c"/><rect x="48" y="10" width="44" height="7" rx="3" fill="#8a5426" transform="rotate(30 48 10)"/><circle cx="34" cy="30" r="5" fill="#3a2312"/></svg>`,
   nota: `<svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" rx="10" fill="#1a1033"/>${[1,2,3].map(i=>`<line x1="${4+i*23}" y1="4" x2="${4+i*23}" y2="96" stroke="rgba(255,255,255,.12)"/>`).join("")}<rect x="7" y="10" width="17" height="26" rx="4" fill="#050508" stroke="#a078ff"/><rect x="53" y="40" width="17" height="26" rx="4" fill="#050508" stroke="#a078ff"/><rect x="30" y="66" width="17" height="26" rx="4" fill="#b9a7ff" opacity=".6"/><text x="80" y="30" font-size="22" fill="#ffd34d">♪</text></svg>`,
@@ -124,6 +155,7 @@ const GAMES = [
   {sec:"En Çok Oynananlar", id:"tetris", url:"games/tetris.html", name:"Blok Düşür", desc:"Satırları tamamla, hızlan.", bg:B("#2c3e7a","#16213e"), best:()=>load(P+"tetris_best",0), fmt:v=>`👑 ${v}`, badge:"YENİ"},
   {sec:"En Çok Oynananlar", id:"renk", url:"games/renk.html", name:"Renk Sıralama", desc:"Renkleri tüplere ayır. Sonsuz bölüm.", bg:B("#1b6b9a","#0c3550"), best:()=>load(P+"renk_best",0), fmt:v=>`🧪 ${v}. bölüm`, badge:"YENİ"},
   {sec:"En Çok Oynananlar", id:"blok", url:"games/blok.html", name:"Blok Patlat", desc:"Yerleştir, satırları patlat.", bg:B("#7b5cff","#4a2fd0"), best:()=>load("blokpatlat_best",0), fmt:v=>`👑 ${v}`},
+  {sec:"Zeka ve Kelime", id:"satranc", url:"games/satranc.html", name:"Satranç", desc:"Yapay zekâya karşı, 3 zorluk + 2 kişilik.", bg:B("#8a6a4a","#3a2a1a"), best:()=>load(P+"satranc_best",0), fmt:v=>`🏆 ${v} galibiyet`, badge:"YENİ"},
   {sec:"Zeka ve Kelime", id:"kelimelik", url:"games/kelimelik.html", name:"Kelimelik", desc:"6 denemede 5 harfli kelimeyi bul.", bg:B("#3fa34d","#1e5f2a"), best:()=>load(P+"kelimelik_best",0), fmt:v=>`🏆 ${v} kelime`, badge:"YENİ"},
   {sec:"Zeka ve Kelime", id:"sudoku", url:"games/sudoku.html", name:"Sudoku", desc:"Sonsuz bulmaca, 4 zorluk.", bg:B("#4a6fa5","#243b55"), best:()=>load(P+"sudoku_best",0), fmt:v=>`🏆 ${v} çözüldü`},
   {sec:"Zeka ve Kelime", id:"kaydir", url:"games/kaydir.html", name:"Kaydırmalı Bulmaca", desc:"Taşları kaydırıp sırala.", bg:B("#a0603a","#4a2c1d"), best:()=>load(P+"kaydir_best",0), fmt:v=>`🏆 ${v} çözüldü`, badge:"YENİ"},
@@ -132,31 +164,133 @@ const GAMES = [
   {sec:"Zeka ve Kelime", id:"hafiza", url:"games/hafiza.html", name:"Hafıza Kartları", desc:"Eşleri en az hamlede bul.", bg:B("#ff6f9f","#c93d75"), best:()=>load(P+"hafiza_best",0), fmt:v=>`🏆 ${v} hamle`},
   {sec:"Zeka ve Kelime", id:"xox", url:"games/xox.html", name:"XOX", desc:"Bilgisayara ya da arkadaşına karşı.", bg:B("#5466d6","#2f3ea3"), best:()=>load(P+"xox_best",0), fmt:v=>`🏆 ${v} galibiyet`},
   {sec:"Zeka ve Kelime", id:"hizlimat", url:"games/hizlimat.html", name:"Hızlı Matematik", desc:"60 saniyede zihinden işlem.", bg:B("#8a4fc0","#5b2a86"), best:()=>load(P+"hizlimat_best",0), fmt:v=>`👑 ${v}`},
-  {sec:"Aksiyon", wide:true, id:"araba", url:"games/araba.html", name:"Trafik Yarışı", desc:"Trafikte makas at, altın topla, yeni arabalar al. Hızlandıkça zorlaşır!", bg:B("#e0484f","#8e1f2a"), best:()=>load(P+"araba_best",0), fmt:v=>`🏁 ${v} m`},
-  {sec:"Aksiyon", id:"ucankus", url:"games/ucankus.html", name:"Uçan Kuş", desc:"Dokun, uç, borulara çarpma!", bg:B("#3db8e8","#1b84c0"), best:()=>load(P+"ucankus_best",0), fmt:v=>`👑 ${v}`},
-  {sec:"Aksiyon", id:"yilan", url:"games/yilan.html", name:"Yılan", desc:"Elmaları ye, uza, çarpma.", bg:B("#35b56a","#1f7a45"), best:()=>load(P+"yilan_best",0), fmt:v=>`👑 ${v}`},
+  {sec:"Spor", id:"penalti", url:"games/penalti.html", name:"Penaltı", desc:"Şut çek, kaleci ol, maçı kazan.", bg:B("#2e8b3e","#14532d"), best:()=>load(P+"penalti_best",0), fmt:v=>`🏆 ${v} galibiyet`, badge:"YENİ"},
+  {sec:"Spor", id:"basket", url:"games/basket.html", name:"Basketbol", desc:"Kaydır, at, swish yap!", bg:B("#e8701a","#8a3a0a"), best:()=>load(P+"basket_best",0), fmt:v=>`👑 ${v}`, badge:"YENİ"},
+  {sec:"Macera ve Aksiyon", wide:true, id:"macera", url:"games/macera.html", name:"Macera Koşusu", desc:"Zıpla, altın topla, canavarları ez! Her bölüm yeniden üretilir, sonsuz macera.", bg:B("#3aa0e8","#1b5e8a"), best:()=>load(P+"macera_best",0), fmt:v=>`🏁 ${v}. bölüm`, badge:"YENİ"},
+  {sec:"Macera ve Aksiyon", wide:true, id:"uzay", url:"games/uzay.html", name:"Uzay Savunması", desc:"Dalga dalga düşmanlar, güçlendirmeler ve dev ana gemiler. Galaksiyi kurtar!", bg:B("#2a1a6e","#06051a"), best:()=>load(P+"uzay_best",0), fmt:v=>`👑 ${v}`, badge:"YENİ"},
+  {sec:"Macera ve Aksiyon", wide:true, id:"araba", url:"games/araba.html", name:"Trafik Yarışı", desc:"Trafikte makas at, altın topla, yeni arabalar al. Hızlandıkça zorlaşır!", bg:B("#e0484f","#8e1f2a"), best:()=>load(P+"araba_best",0), fmt:v=>`🏁 ${v} m`},
+  {sec:"Macera ve Aksiyon", id:"ucankus", url:"games/ucankus.html", name:"Uçan Kuş", desc:"Dokun, uç, borulara çarpma!", bg:B("#3db8e8","#1b84c0"), best:()=>load(P+"ucankus_best",0), fmt:v=>`👑 ${v}`},
+  {sec:"Macera ve Aksiyon", id:"yilan", url:"games/yilan.html", name:"Yılan", desc:"Elmaları ye, uza, çarpma.", bg:B("#35b56a","#1f7a45"), best:()=>load(P+"yilan_best",0), fmt:v=>`👑 ${v}`},
 ];
-document.getElementById("count").textContent = `${GAMES.length} oyun · Birini seç, hemen oyna`;
-let html = "", lastSec = "", n = 0;
-for(const g of GAMES){
-  if(g.sec!==lastSec){ if(lastSec) html += "</div>"; html += `<div class="sec">${g.sec}</div><div class="grid">`; lastSec = g.sec; }
-  const b = g.best(), hero = !!g.wide;
-  html += `<div class="g${hero?" hero":""}" data-url="${g.url}" style="background:${g.bg};animation-delay:${(n++)*45}ms" role="button" aria-label="${g.name}">
-    ${g.badge?`<div class="badge">${g.badge}</div>`:""}
-    <div class="art">${ART[g.id]}</div>
-    <div>
-      <h3>${g.name}</h3><p>${g.desc}</p>
-      ${b?`<div class="chip">${g.fmt(b)}</div>`:""}
-      ${hero?`<div><span class="play">▶ Oyna</span></div>`:""}
-    </div>
-  </div>`;
+// ---------- Akıllı katalog: etiketler, arama, filtre, favori, profil, başarım, görev ----------
+const TAG = {ders:"egitim", iq:"zeka", cark:"zeka", bilgi:"egitim", nota:"muzik", calgi:"muzik", seker:"bulmaca", tetris:"bulmaca", renk:"bulmaca", blok:"bulmaca", kelimelik:"zeka", sudoku:"zeka", kaydir:"bulmaca", "2048":"bulmaca", mayin:"zeka", hafiza:"zeka", xox:"zeka", hizlimat:"egitim", araba:"aksiyon", ucankus:"aksiyon", yilan:"aksiyon", satranc:"zeka", penalti:"spor", basket:"spor", uzay:"aksiyon", macera:"macera"};
+const CHIPS = [["hepsi","Tümü"],["fav","⭐ Favoriler"],["zeka","🧠 Zeka"],["egitim","🎓 Eğitim"],["bulmaca","🧩 Bulmaca"],["muzik","🎵 Müzik"],["spor","⚽ Spor"],["aksiyon","🚀 Aksiyon"],["macera","🗺️ Macera"]];
+const fileId = g => g.url.split("/").pop().replace(".html","");
+let filter = "hepsi", query = "", favs = load(P+"favs", []);
+const L = k => load(P+k, null);
+// Başarımlar: [simge, ad, açıklama, ilerleme(0..1)]
+function achievements(){
+  const b = k => load(P+k+"_best", 0) || 0, plays = load(P+"plays", {}), played = Object.keys(plays).length;
+  const A = [
+    ["🧱","Blok Ustası","Blok Patlat'ta 2.000 puan", load("blokpatlat_best",0)/2000],
+    ["🧱","Blok Efsanesi","Blok Patlat'ta 10.000 puan", load("blokpatlat_best",0)/10000],
+    ["🔢","2048 Yolcusu","2048'de 10.000 puan", b("2048")/10000],
+    ["🐍","Dev Yılan","Yılan'da 25 elma", b("yilan")/25],
+    ["🐤","Kanatlı","Uçan Kuş'ta 20 boru", b("ucankus")/20],
+    ["❌","XOX Ustası","XOX'ta 10 galibiyet", b("xox")/10],
+    ["❓","Bilgin","Bilgi Yarışması'nda 250 doğru", b("bilgi")/250],
+    ["📚","Ansiklopedi","Bilgi Yarışması'nda 1.000 doğru", b("bilgi")/1000],
+    ["🔢","Sudokucu","10 sudoku çöz", b("sudoku")/10],
+    ["💣","Mayın Avcısı","Mayın Tarlası'nda 5 galibiyet", b("mayin")/5],
+    ["🏎️","Pilot","Trafik Yarışı'nda 3.000 m", b("araba")/3000],
+    ["⚡","Hesap Makinesi","Hızlı Matematik'te 400 puan", b("hizlimat")/400],
+    ["🎡","Çarkın Efendisi","Çarkıfelek'te 8.000 kasa", b("cark")/8000],
+    ["🟩","Kelime Avcısı","Kelimelik'te 20 kelime bul", b("kelimelik")/20],
+    ["🍬","Şeker Ustası","Şeker Patlat'ta 15 bölüm", b("seker")/15],
+    ["🧱","Satır Silici","Blok Düşür'de 10.000 puan", b("tetris")/10000],
+    ["🧪","Renk Uzmanı","Renk Sıralama'da 30 bölüm", b("renk")/30],
+    ["🧩","Kaydırıcı","Kaydırmalı Bulmaca'yı 5 kez çöz", b("kaydir")/5],
+    ["🎓","Çalışkan Öğrenci","Ders Pratik'te 200 doğru", b("ders")/200],
+    ["🏅","Ders Şampiyonu","Ders Pratik'te 2.000 doğru", b("ders")/2000],
+    ["🧠","Parlak Zihin","IQ testinde 115+ puan", b("iq")/115],
+    ["💎","Dahi","IQ testinde 135+ puan", b("iq")/135],
+    ["🎵","Ritim Ustası","Nota Yağmuru'nda 150 karo", b("nota")/150],
+    ["♟️","Şah Mat","Satrançta yapay zekâyı yen", b("satranc")/1],
+    ["👑","Büyükusta","Satrançta Zor seviyeyi yen", load(P+"satranc_wins3",0)/1],
+    ["⚽","Penaltı Kralı","5 penaltı maçı kazan", b("penalti")/5],
+    ["🏀","Basketçi","Basketbolda 80 puan", b("basket")/80],
+    ["🚀","Galaksi Koruyucu","Uzay Savunması'nda 10.000 puan", b("uzay")/10000],
+    ["🗺️","Kâşif","Macera Koşusu'nda 10. bölüm", b("macera")/10],
+    ["🎹","Müzisyen","Çalgı Stüdyosu'nu aç", (plays.calgi?1:0)],
+    ["🎮","Meraklı","10 farklı oyun oyna", played/10],
+    ["🌟","Hepsini Dene","Tüm oyunları en az bir kez oyna", played/GAMES.length],
+    ["🔥","Sadık Oyuncu","7 gün üst üste gel", (load(P+"visit",{days:0}).days||0)/7],
+  ];
+  return A.map(([ic,ad,ac,p])=>({ic, ad, ac, p:Math.max(0, Math.min(1, p||0))}));
 }
-html += "</div>";
-document.getElementById("grid").innerHTML = html;
+// Ziyaret serisi
+(function(){ const d = new Date(), today = `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`, y = new Date(d - 86400000), ys = `${y.getFullYear()}-${y.getMonth()+1}-${y.getDate()}`;
+  const v = load(P+"visit", {last:"", days:0}); if(v.last!==today){ v.days = v.last===ys ? v.days+1 : 1; v.last = today; save(P+"visit", v); } })();
+// Günlük görevler (tarihe göre her gün değişir)
+function missions(){
+  const d = new Date(), seed = d.getFullYear()*400 + d.getMonth()*31 + d.getDate(), t = load(P+"today", {date:"", played:[]}), today = `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+  const played = t.date===today ? t.played : [], ders = load(P+"ders_prog", {daily:{date:"",n:0}}), dn = ders.daily && ders.daily.date===today ? ders.daily.n : 0;
+  const has = ids => ids.some(x=>played.includes(x));
+  const POOL = [
+    ["🎮","Bugün 3 farklı oyun oyna", Math.min(1, played.length/3)],
+    ["🎮","Bugün 5 farklı oyun oyna", Math.min(1, played.length/5)],
+    ["🎓","Ders Pratik'te 10 doğru cevap ver", Math.min(1, dn/10)],
+    ["🎓","Ders Pratik'te 20 doğru cevap ver", Math.min(1, dn/20)],
+    ["🧠","Zeka Arenası'nda bir tur oyna", has(["iq"])?1:0],
+    ["♟️","Bir satranç oyunu oyna", has(["satranc"])?1:0],
+    ["🧩","Bir bulmaca çöz (Sudoku, Kaydırmalı ya da Renk Sıralama)", has(["sudoku","kaydir","renk"])?1:0],
+    ["🎵","Nota Yağmuru'nda bir şarkı çal", has(["notayagmuru"])?1:0],
+    ["⚽","Bir spor oyunu oyna", has(["penalti","basket"])?1:0],
+    ["🚀","Bir aksiyon oyunu oyna", has(["uzay","araba","ucankus","yilan"])?1:0],
+    ["🗺️","Macera Koşusu'nda bir bölüm oyna", has(["macera"])?1:0],
+    ["❓","Bilgi Yarışması'nda bir tur oyna", has(["bilgi"])?1:0],
+    ["🎡","Çarkıfelek'i çevir", has(["carkifelek"])?1:0],
+    ["🟩","Günün kelimesini dene (Kelimelik)", has(["kelimelik"])?1:0],
+  ];
+  const r = n => { let x = Math.sin(seed*(n+1))*10000; return x - Math.floor(x); };
+  const idx = [...POOL.keys()].sort((a,b)=>r(a)-r(b)).slice(0,3);
+  return idx.map(i=>({ic:POOL[i][0], ad:POOL[i][1], p:POOL[i][2]}));
+}
+function profile(){
+  const A = achievements(), done = A.filter(a=>a.p>=1).length, plays = Object.values(load(P+"plays", {})).reduce((a,b)=>a+b,0);
+  const xp = done*120 + plays*8 + Math.round(A.reduce((a,x)=>a+x.p,0)*40), lv = Math.floor(Math.sqrt(xp/60))+1, lo = 60*(lv-1)**2, hi = 60*lv**2;
+  return {done, total:A.length, xp, lv, pr:(xp-lo)/(hi-lo), streak:(load(P+"visit",{days:1}).days||1)};
+}
+function card(g, i, hero){
+  const b = g.best(), fav = favs.includes(g.id);
+  return `<div class="g${hero?" hero":""}" data-url="${g.url}" style="background:${g.bg};animation-delay:${Math.min(i,12)*40}ms" role="button" aria-label="${g.name}">
+    ${g.badge?`<div class="badge">${g.badge}</div>`:""}<button class="favb${fav?" on":""}" data-id="${g.id}" aria-label="Favori">${fav?"★":"☆"}</button>
+    <div class="art">${ART[g.id]}</div>
+    <div><h3>${g.name}</h3><p>${g.desc}</p>${b?`<div class="chip">${g.fmt(b)}</div>`:""}${hero?`<div><span class="play">▶ Oyna</span></div>`:""}</div></div>`;
+}
+function render(){
+  const pr = profile(), ms = missions(), mDone = ms.filter(m=>m.p>=1).length;
+  document.getElementById("count").textContent = `${GAMES.length} oyun · Seviye ${pr.lv} · 🔥 ${pr.streak} gün`;
+  document.getElementById("prof").innerHTML = `<div class="pl"><b>Sv ${pr.lv}</b><div class="xpb"><i style="width:${pr.pr*100}%"></i></div><small>${pr.xp} XP</small></div>
+    <button class="pbtn" id="achBtn">🏆 ${pr.done}/${pr.total}<small>Başarım</small></button><button class="pbtn" id="misBtn">🎯 ${mDone}/3<small>Görev</small></button>`;
+  document.getElementById("chips").innerHTML = CHIPS.map(([k,a])=>`<button class="fchip${k===filter?" on":""}" data-f="${k}">${a}</button>`).join("");
+  const rec = load(P+"recent", []).map(id=>GAMES.find(g=>fileId(g)===id)).filter(Boolean).slice(0,6);
+  let html = "";
+  const q = query.trim().toLocaleLowerCase("tr");
+  if(q || filter!=="hepsi"){
+    const list = GAMES.filter(g=> (filter==="hepsi" || (filter==="fav" ? favs.includes(g.id) : TAG[g.id]===filter)) && (!q || (g.name+" "+g.desc).toLocaleLowerCase("tr").includes(q)));
+    html = list.length ? `<div class="grid">${list.map((g,i)=>card(g,i,false)).join("")}</div>` : `<div class="empty">${filter==="fav" && !q ? "Henüz favorin yok. Kartlardaki ☆ simgesine dokunarak ekleyebilirsin." : "Aradığın oyun bulunamadı."}</div>`;
+  } else {
+    if(rec.length) html += `<div class="sec">Son Oynananlar</div><div class="recent">${rec.map(g=>`<div class="rc" data-url="${g.url}" style="background:${g.bg}"><div class="art">${ART[g.id]}</div><b>${g.name}</b></div>`).join("")}</div>`;
+    let lastSec = "", n = 0;
+    for(const g of GAMES){ if(g.sec!==lastSec){ if(lastSec) html += "</div>"; html += `<div class="sec">${g.sec}</div><div class="grid">`; lastSec = g.sec; } html += card(g, n++, !!g.wide); }
+    html += "</div>";
+  }
+  document.getElementById("grid").innerHTML = html;
+}
 document.getElementById("grid").addEventListener("click", e=>{
-  const c = e.target.closest(".g"); if(!c) return;
+  const f = e.target.closest(".favb"); if(f){ e.stopPropagation(); const id = f.dataset.id; favs = favs.includes(id) ? favs.filter(x=>x!==id) : [...favs, id]; save(P+"favs", favs); render(); return; }
+  const c = e.target.closest(".g, .rc"); if(!c) return;
   c.style.transform = "scale(.95)"; setTimeout(()=>location.href = c.dataset.url, 120);
 });
+document.getElementById("chips").addEventListener("click", e=>{ const b = e.target.closest(".fchip"); if(b){ filter = b.dataset.f; render(); } });
+document.getElementById("search").addEventListener("input", e=>{ query = e.target.value; render(); });
+document.getElementById("prof").addEventListener("click", e=>{
+  if(e.target.closest("#achBtn")){ const A = achievements(); document.getElementById("achList").innerHTML = A.sort((a,b)=>b.p-a.p).map(a=>`<div class="ach${a.p>=1?" ok":""}"><span class="ai">${a.ic}</span><div><b>${a.ad}</b><small>${a.ac}</small><div class="xpb"><i style="width:${a.p*100}%"></i></div></div><span>${a.p>=1?"✅":Math.round(a.p*100)+"%"}</span></div>`).join(""); document.getElementById("achOv").classList.add("show"); }
+  if(e.target.closest("#misBtn")){ const M = missions(); document.getElementById("misList").innerHTML = M.map(m=>`<div class="ach${m.p>=1?" ok":""}"><span class="ai">${m.ic}</span><div><b>${m.ad}</b><div class="xpb"><i style="width:${m.p*100}%"></i></div></div><span>${m.p>=1?"✅":Math.round(m.p*100)+"%"}</span></div>`).join(""); document.getElementById("misOv").classList.add("show"); }
+});
+document.querySelectorAll(".closeOv").forEach(b=>b.onclick = ()=>b.closest(".overlay").classList.remove("show"));
+render();
 // Ayarlar (oyunlarla ortak)
 const st = Object.assign({sound:true, vib:true}, load(P+"settings", {}));
 const sync = ()=>{ document.getElementById("tSound").classList.toggle("on", st.sound); document.getElementById("tVib").classList.toggle("on", st.vib); };
@@ -165,7 +299,7 @@ document.getElementById("closeSet").onclick = ()=>document.getElementById("setti
 document.getElementById("tSound").onclick = ()=>{ st.sound=!st.sound; save(P+"settings", st); sync(); };
 document.getElementById("tVib").onclick = ()=>{ st.vib=!st.vib; save(P+"settings", st); sync(); try{ st.vib && navigator.vibrate && navigator.vibrate(25); }catch(e){} };
 // Android geri tuşu: ayarlar açıksa kapat, değilse uygulamadan çık
-window.onBack = ()=>{ const s = document.getElementById("settings"); if(s.classList.contains("show")){ s.classList.remove("show"); return true; } return false; };
+window.onBack = ()=>{ const o = document.querySelector(".overlay.show"); if(o){ o.classList.remove("show"); return true; } return false; };
 addEventListener("keydown", e=>{ if(e.key==="Escape") window.onBack(); });
 // Çevrimdışı kullanım (yalnızca web sürümünde; dosyadan açılınca atlanır)
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});

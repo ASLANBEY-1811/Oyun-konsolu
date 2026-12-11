@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Macera Koşusu</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:#6ec6ff}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;padding:0 12px;pointer-events:none;z-index:5;gap:8px}
+.hud .iconbtn{pointer-events:auto}
+.hb{background:rgba(0,0,0,.35);border-radius:12px;padding:4px 10px;font-weight:900;font-size:16px;white-space:nowrap}
+.ctl{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:12px;z-index:6}
+.ctl.l{left:14px}.ctl.r{right:14px}
+.ctl button{width:72px;height:72px;border-radius:50%;border:none;background:rgba(0,0,0,.3);color:#fff;font-size:30px;font-weight:900;box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);touch-action:none}
+.ctl button.on{background:rgba(255,255,255,.4)}
+#lvlMsg{position:fixed;left:0;right:0;top:30%;text-align:center;font-weight:900;font-size:34px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35);pointer-events:none;opacity:0;z-index:5}
+#lvlMsg.on{animation:fd 2s}
+@keyframes fd{0%{opacity:0;transform:scale(.6)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <button class="iconbtn" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="hb" id="hLvl">Bölüm 1</div><div class="hb" id="hCoin">🪙 0</div><div class="hb" id="hLife">❤️ 3</div>
+</div>
+<div class="ctl l"><button id="bL" aria-label="Sol">◀</button><button id="bR" aria-label="Sağ">▶</button></div>
+<div class="ctl r"><button id="bJ" aria-label="Zıpla">⤒</button></div>
+<div id="lvlMsg"></div>
+<div class="overlay show" id="start"><div class="card">
+  <h2>🗺️ Macera Koşusu</h2>
+  <div class="sub">Bayrağa ulaş! Boşluklardan ve dikenlerden kaçın, canavarların <b>üstüne zıplayarak</b> onları yen, altınları topla (100 altın = +1 can). Her bölüm yeniden üretilir ve gittikçe zorlaşır.</div>
+  <div class="sub" id="prog"></div>
+  <button class="btn" id="goBtn">▶ MACERAYA BAŞLA</button>
+  <button class="btn sec" id="lvl1Btn">Bölüm 1'den başla</button>
+</div></div>
+<div class="overlay" id="over"><div class="card">
+  <h2 id="oT"></h2><div class="big" id="oS"></div><div class="sub" id="oSub"></div>
+  <button class="btn" id="oAgain"></button><button class="btn sec" onclick="OK.goCatalog()">Oyunlara Dön</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "macera", cv = $("cv"), g = cv.getContext("2d");
+let W, H, T, ROWS = 12, map, cols, coins, enemies, flagX, checkX, player, cam = 0, level = OK.load(ID+"_lv", 1), lives, coinCount, running = false, paused = false, last = 0, keys = {l:0,r:0,j:0}, parts = [], bgLayer, respawn;
+function rnd(seed){ return ()=>{ seed = (seed*16807) % 2147483647; return seed/2147483647; }; }
+function resize(){ const d = devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0); T = Math.floor(H/ROWS); buildBg(); }
+function buildBg(){ const c = document.createElement("canvas"); c.width = W*2; c.height = H; const x = c.getContext("2d");
+  const r = rnd(7); for(let i=0;i<8;i++){ const cx = r()*W*2, cy = H*(0.1+r()*0.25), s = 30+r()*40; x.fillStyle = "rgba(255,255,255,.85)"; x.beginPath(); x.arc(cx,cy,s,0,7); x.arc(cx+s,cy+8,s*0.8,0,7); x.arc(cx-s,cy+10,s*0.7,0,7); x.fill(); }
+  x.fillStyle = "#8fd18a"; x.beginPath(); x.moveTo(0,H); for(let px=0; px<=W*2; px+=20) x.lineTo(px, H*0.62 - Math.sin(px/170)*H*0.08 - Math.sin(px/63)*H*0.02); x.lineTo(W*2,H); x.fill();
+  x.fillStyle = "#6bbf67"; x.beginPath(); x.moveTo(0,H); for(let px=0; px<=W*2; px+=20) x.lineTo(px, H*0.72 - Math.sin(px/110+1)*H*0.05); x.lineTo(W*2,H); x.fill();
+  bgLayer = c; }
+// ---------- Bölüm üretimi ----------
+function genLevel(lv){
+  const r = rnd(lv*9973+17), len = 70 + lv*15; cols = len; map = [...Array(len)].map(()=>Array(ROWS).fill(0)); coins = []; enemies = [];
+  let x = 0, gh = 3; const solid = (c, h) => { for(let y=0;y<h;y++) map[c][ROWS-1-y] = y===h-1 ? 1 : 2; };
+  for(; x<8; x++) solid(x, gh);
+  while(x < len-10){
+    const f = r();
+    if(f < 0.28){ const w = 2 + Math.floor(r()*Math.min(2, 1+lv/3)); x += w; if(r()<0.6) for(let k=0;k<w+1;k++) coins.push({x:x-w+k-0.5, y:ROWS-gh-2.5-Math.sin(k/(w)*Math.PI)*1.5, got:false}); const seg = 3+Math.floor(r()*3); for(let k=0;k<seg && x<len-10;k++, x++) solid(x, gh); continue; }
+    else if(f < 0.45){ gh = Math.max(2, Math.min(6, gh + (r()<0.5?1:-1))); }
+    else if(f < 0.6 && lv>1){ const w = 3+Math.floor(r()*3), py = ROWS-gh-2; x += 1; for(let k=0;k<w;k++){ if(x+k<len){ map[x+k][py] = 3; coins.push({x:x+k+0.5, y:py-0.6, got:false}); } } x += w + 1; const seg = 3+Math.floor(r()*2); for(let k=0;k<seg && x<len-10;k++, x++) solid(x, gh); continue; }
+    else if(f < 0.75){ const seg = 3+Math.floor(r()*4); for(let k=0;k<seg && x<len-10;k++, x++){ solid(x, gh); if(k===1 && seg>=4 && r()<0.35+lv*0.03) map[x][ROWS-1-gh] = 4; } continue; }
+    else { const seg = 5+Math.floor(r()*5); for(let k=0;k<seg && x<len-10;k++, x++){ solid(x, gh); if(k===2 && r() < 0.5+lv*0.04) enemies.push({x:x+0.5, y:ROWS-gh-1, vx:-(0.025+lv*0.002), alive:true, w:0.8, h:0.8, minX:x-1, maxX:x+seg-3}); if(r()<0.25) coins.push({x:x+0.5, y:ROWS-gh-1.5, got:false}); } continue; }
+    const seg = 3+Math.floor(r()*3); for(let k=0;k<seg && x<len-10;k++, x++) solid(x, gh);
+  }
+  for(; x<len; x++) solid(x, gh);
+  flagX = len-5; checkX = Math.floor(len/2);
+  // kontrol noktasını yere oturt
+  return gh;
+}
+const tile = (c, r) => (c<0||c>=cols||r<0||r>=ROWS) ? (r>=ROWS ? 0 : 0) : map[c][r];
+const isSolid = (c, r) => { const t = tile(c, r); return t===1||t===2||t===3; };
+function groundY(c){ for(let r=0;r<ROWS;r++) if(isSolid(c, r)) return r; return ROWS; }
+function spawn(atX){ const c = Math.floor(atX); let gy = groundY(c); let cc = c; while(gy>=ROWS && cc>0){ cc--; gy = groundY(cc); } player = {x:cc+0.5, y:gy-0.01, vx:0, vy:0, w:0.7, h:0.95, onGround:false, coyote:0, jbuf:0, face:1, inv:1200, anim:0}; cam = Math.max(0, player.x*T - W*0.35); }
+function startLevel(){ genLevel(level); respawn = 2; spawn(respawn); $("hLvl").textContent = `Bölüm ${level}`; const m = $("lvlMsg"); m.textContent = `Bölüm ${level}`; m.classList.remove("on"); void m.offsetWidth; m.classList.add("on"); hud(); }
+function newGame(from){ OK.ctx(); OK.hide("start"); OK.hide("over"); level = from; lives = 3; coinCount = 0; running = true; paused = false; resize(); startLevel(); }
+function hud(){ $("hCoin").textContent = `🪙 ${coinCount}`; $("hLife").textContent = `❤️ ${lives}`; }
+function burst(x, y, c, n){ for(let i=0;i<n;i++){ const a = Math.random()*6.28; parts.push({x:x*T, y:y*T, vx:Math.cos(a)*3, vy:Math.sin(a)*3-2, l:1, c}); } }
+function die(){
+  if(player.inv>0) return; lives--; hud(); OK.tone(200,0.4,"sawtooth",0.15,0,60); OK.vib([60,40,60]); burst(player.x, player.y-0.5, "#ff5d5d", 20);
+  if(lives<=0){ running = false; $("oT").textContent = "Oyun Bitti"; $("oS").textContent = `Bölüm ${level}`; $("oSub").textContent = `${coinCount} altın topladın`; $("oAgain").textContent = `↻ Bölüm ${level}'den tekrar`; $("oAgain").onclick = ()=>newGame(level); OK.sfx.over(); setTimeout(()=>OK.show("over"), 500); return; }
+  spawn(respawn);
+}
+function update(dt){
+  for(const p of parts){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.2; p.l-=0.03; } parts = parts.filter(p=>p.l>0);
+  if(!running || paused || !player) return;
+  const k = Math.min(2, dt/16.67), p = player;
+  const ACC = 0.012, MAX = 0.13, GRAV = 0.018, JUMP = 0.33;
+  if(keys.l){ p.vx = Math.max(-MAX, p.vx - ACC*k); p.face = -1; } else if(keys.r){ p.vx = Math.min(MAX, p.vx + ACC*k); p.face = 1; } else p.vx *= Math.pow(0.78, k);
+  p.coyote -= dt; p.jbuf -= dt; p.inv = Math.max(0, p.inv - dt);
+  if(keys.j && !keys.jHeld){ p.jbuf = 140; keys.jHeld = 1; } if(!keys.j) keys.jHeld = 0;
+  if(p.jbuf>0 && (p.onGround || p.coyote>0)){ p.vy = -JUMP; p.onGround = false; p.coyote = 0; p.jbuf = 0; OK.tone(520,0.08,"square",0.05,0,900); }
+  if(!keys.j && p.vy < -0.12) p.vy += GRAV*k*1.6; // kısa basış = kısa zıplama
+  p.vy = Math.min(0.5, p.vy + GRAV*k);
+  // yatay hareket + çarpışma
+  p.x += p.vx*k;
+  const top = p.y - p.h, bot = p.y - 0.01;
+  for(let r = Math.floor(top); r<=Math.floor(bot); r++){
+    if(p.vx>0 && isSolid(Math.floor(p.x + p.w/2), r)){ p.x = Math.floor(p.x + p.w/2) - p.w/2 - 0.001; p.vx = 0; }
+    if(p.vx<0 && isSolid(Math.floor(p.x - p.w/2), r)){ p.x = Math.floor(p.x - p.w/2) + 1 + p.w/2 + 0.001; p.vx = 0; }
+  }
+  p.x = Math.max(p.w/2, p.x);
+  // dikey
+  p.y += p.vy*k; const was = p.onGround; p.onGround = false;
+  const lc = Math.floor(p.x - p.w/2 + 0.02), rc = Math.floor(p.x + p.w/2 - 0.02);
+  if(p.vy >= 0){ for(let c=lc; c<=rc; c++) if(isSolid(c, Math.floor(p.y))){ p.y = Math.floor(p.y); p.vy = 0; p.onGround = true; } }
+  else { for(let c=lc; c<=rc; c++) if(isSolid(c, Math.floor(p.y - p.h))){ p.y = Math.floor(p.y - p.h) + 1 + p.h; p.vy = 0; } }
+  if(was && !p.onGround) p.coyote = 90;
+  // diken
+  for(let c=lc; c<=rc; c++) if(tile(c, Math.floor(p.y-0.2))===4) die();
+  if(p.y > ROWS + 1) { die(); return; }
+  // altın
+  for(const co of coins) if(!co.got && Math.abs(co.x - p.x) < 0.6 && Math.abs(co.y - (p.y-0.5)) < 0.8){ co.got = true; coinCount++; OK.tone(1300,0.06,"triangle",0.08); OK.tone(1760,0.08,"triangle",0.06,0.05); if(coinCount%100===0){ lives++; OK.sfx.win(); } hud(); }
+  // düşmanlar
+  for(const e of enemies){ if(!e.alive) continue;
+    e.x += e.vx*k; const ec = Math.floor(e.x + Math.sign(e.vx)*0.45);
+    if(isSolid(ec, Math.floor(e.y-0.3)) || !isSolid(ec, Math.floor(e.y+0.05)) || e.x<e.minX || e.x>e.maxX) e.vx *= -1;
+    if(Math.abs(e.x - p.x) < (e.w+p.w)/2 && Math.abs((e.y-e.h/2) - (p.y-p.h/2)) < (e.h+p.h)/2){
+      if(p.vy > 0.02 && p.y - e.y < -0.25){ e.alive = false; p.vy = -0.22; burst(e.x, e.y-0.4, "#7a4bd6", 14); OK.tone(300,0.1,"square",0.08,0,120); coinCount += 2; hud(); }
+      else die(); } }
+  // kontrol noktası ve bayrak
+  if(p.x > checkX && respawn < checkX){ respawn = checkX; burst(checkX, groundY(checkX), "#ffd34d", 16); OK.sfx.good(); }
+  if(p.x > flagX){ running = false; OK.sfx.win(); const nl = level+1; OK.save(ID+"_lv", nl); OK.setBest(ID, Math.max(OK.best(ID), level));
+    $("oT").textContent = `🏁 Bölüm ${level} tamam!`; $("oS").textContent = `🪙 ${coinCount}`; $("oSub").textContent = `Sıradaki: Bölüm ${nl}`; $("oAgain").textContent = "Sonraki Bölüm ▶"; $("oAgain").onclick = ()=>{ OK.hide("over"); level = nl; running = true; startLevel(); }; setTimeout(()=>OK.show("over"), 400); }
+  // kamera
+  cam += ((p.x*T - W*0.38) - cam) * Math.min(1, 0.12*k); cam = Math.max(0, Math.min(cols*T - W, cam));
+  p.anim += Math.abs(p.vx)*k*3;
+}
+function draw(){
+  const sky = g.createLinearGradient(0,0,0,H); sky.addColorStop(0,"#5ab8ff"); sky.addColorStop(1,"#c9ecff"); g.fillStyle = sky; g.fillRect(0,0,W,H);
+  const bx = -(cam*0.3) % (W*2); g.drawImage(bgLayer, bx, 0); g.drawImage(bgLayer, bx + W*2, 0);
+  if(!map) return;
+  g.save(); g.translate(-Math.round(cam), H - ROWS*T);
+  const c0 = Math.max(0, Math.floor(cam/T)-1), c1 = Math.min(cols-1, Math.ceil((cam+W)/T)+1);
+  for(let c=c0;c<=c1;c++) for(let r=0;r<ROWS;r++){ const t = map[c][r]; if(!t) continue; const x = c*T, y = r*T;
+    if(t===1){ g.fillStyle = "#8b5a2b"; g.fillRect(x, y, T+1, T+1); g.fillStyle = "#4caf50"; g.fillRect(x, y, T+1, T*0.32); g.fillStyle = "#66d16a"; g.fillRect(x, y, T+1, T*0.12); }
+    else if(t===2){ g.fillStyle = "#7a4e24"; g.fillRect(x, y, T+1, T+1); g.fillStyle = "rgba(0,0,0,.08)"; g.fillRect(x+T*0.2, y+T*0.3, T*0.15, T*0.15); g.fillRect(x+T*0.6, y+T*0.65, T*0.12, T*0.12); }
+    else if(t===3){ g.fillStyle = "#c0612b"; g.fillRect(x, y, T, T*0.6); g.strokeStyle = "#7a3a14"; g.lineWidth = 2; g.strokeRect(x+1, y+1, T-2, T*0.6-2); }
+    else if(t===4){ g.fillStyle = "#9aa4b2"; for(let s=0;s<3;s++){ g.beginPath(); g.moveTo(x+s*T/3, y+T); g.lineTo(x+s*T/3+T/6, y+T*0.35); g.lineTo(x+(s+1)*T/3, y+T); g.fill(); } } }
+  // kontrol noktası ve bayrak
+  const flag = (fx, col, big) => { const gy = groundY(Math.floor(fx))*T; g.fillStyle = "#555"; g.fillRect(fx*T, gy - T*(big?4:2.5), 4, T*(big?4:2.5)); g.fillStyle = col; g.beginPath(); g.moveTo(fx*T+4, gy - T*(big?4:2.5)); g.lineTo(fx*T+4+T*(big?1.2:0.8), gy - T*(big?3.6:2.25)); g.lineTo(fx*T+4, gy - T*(big?3.2:2)); g.fill(); };
+  flag(checkX, respawn>=checkX ? "#ffd34d" : "#aaa", false); flag(flagX, "#e53935", true);
+  // altınlar
+  const tt = performance.now()/200;
+  for(const co of coins){ if(co.got || co.x*T < cam-T || co.x*T > cam+W+T) continue; const sx = Math.abs(Math.cos(tt + co.x)); g.fillStyle = "#c79100"; g.beginPath(); g.ellipse(co.x*T, co.y*T, T*0.3*sx+1, T*0.3, 0, 0, 7); g.fill(); g.fillStyle = "#ffd34d"; g.beginPath(); g.ellipse(co.x*T, co.y*T, T*0.22*sx+1, T*0.22, 0, 0, 7); g.fill(); }
+  // düşmanlar
+  for(const e of enemies){ if(!e.alive) continue; const ex = e.x*T, ey = e.y*T, s = T*0.8; g.fillStyle = "#7a4bd6"; g.beginPath(); g.ellipse(ex, ey - s*0.45, s*0.5, s*0.45 + Math.sin(tt*2+e.x)*2, 0, 0, 7); g.fill();
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(ex - s*0.17, ey - s*0.55, s*0.13, 0, 7); g.arc(ex + s*0.17, ey - s*0.55, s*0.13, 0, 7); g.fill(); g.fillStyle = "#111"; g.beginPath(); g.arc(ex - s*0.17 + Math.sign(e.vx)*2, ey - s*0.53, s*0.06, 0, 7); g.arc(ex + s*0.17 + Math.sign(e.vx)*2, ey - s*0.53, s*0.06, 0, 7); g.fill(); }
+  // oyuncu
+  const p = player; if(p && (p.inv<=0 || Math.floor(p.inv/90)%2)){ const px = p.x*T, py = p.y*T, s = T; const legA = Math.sin(p.anim)*0.35*(p.onGround?1:0);
+    g.save(); g.translate(px, py); g.scale(p.face, 1);
+    g.strokeStyle = "#1e3a8a"; g.lineWidth = s*0.16; g.lineCap = "round"; g.beginPath(); g.moveTo(-s*0.1, -s*0.3); g.lineTo(-s*0.1 + Math.sin(legA)*s*0.25, -s*0.02); g.moveTo(s*0.1, -s*0.3); g.lineTo(s*0.1 - Math.sin(legA)*s*0.25, -s*0.02); g.stroke();
+    g.fillStyle = "#e53935"; g.beginPath(); g.roundRect ? g.roundRect(-s*0.26, -s*0.72, s*0.52, s*0.45, s*0.1) : g.rect(-s*0.26,-s*0.72,s*0.52,s*0.45); g.fill();
+    g.fillStyle = "#ffd9b3"; g.beginPath(); g.arc(0, -s*0.85, s*0.2, 0, 7); g.fill();
+    g.fillStyle = "#e53935"; g.beginPath(); g.arc(0, -s*0.92, s*0.2, Math.PI, 0); g.fill(); g.fillRect(0, -s*0.95, s*0.28, s*0.07);
+    g.fillStyle = "#111"; g.beginPath(); g.arc(s*0.08, -s*0.86, s*0.035, 0, 7); g.fill();
+    g.restore(); }
+  for(const q of parts){ g.globalAlpha = Math.max(0,q.l); g.fillStyle = q.c; g.fillRect(q.x-3, q.y-3, 6, 6); } g.globalAlpha = 1;
+  g.restore();
+}
+function loop(t){ const dt = Math.min(40, t-last); last = t; update(dt); draw(); requestAnimationFrame(loop); }
+// kontroller
+const bind = (id, key) => { const b = $(id); const on = e=>{ e.preventDefault(); OK.ctx(); keys[key] = 1; b.classList.add("on"); }, off = e=>{ keys[key] = 0; b.classList.remove("on"); };
+  b.addEventListener("pointerdown", on); ["pointerup","pointercancel","pointerleave"].forEach(ev=>b.addEventListener(ev, off)); };
+bind("bL","l"); bind("bR","r"); bind("bJ","j");
+addEventListener("keydown", e=>{ if(e.key==="ArrowLeft"||e.key==="a") keys.l = 1; if(e.key==="ArrowRight"||e.key==="d") keys.r = 1; if(e.key===" "||e.key==="ArrowUp"||e.key==="w"){ keys.j = 1; e.preventDefault(); } });
+addEventListener("keyup", e=>{ if(e.key==="ArrowLeft"||e.key==="a") keys.l = 0; if(e.key==="ArrowRight"||e.key==="d") keys.r = 0; if(e.key===" "||e.key==="ArrowUp"||e.key==="w") keys.j = 0; });
+function pause(){ if(!running) return; paused = true; $("goBtn").textContent = "▶ DEVAM"; OK.show("start"); }
+$("goBtn").onclick = ()=>{ if(paused){ paused = false; OK.hide("start"); } else newGame(level); };
+$("lvl1Btn").onclick = ()=>newGame(1);
+$("backBtn").onclick = ()=>{ running && !paused ? pause() : OK.goCatalog(); }; window.onBack = ()=>{ $("backBtn").onclick(); return true; };
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) pause(); });
+$("prog").textContent = level>1 ? `Kaldığın yer: Bölüm ${level}` : "";
+addEventListener("resize", resize);
+resize(); genLevel(level); spawn(2); requestAnimationFrame(t=>{ last = t; loop(t); });
+window.__mc = ()=>{ const c = Math.floor(player.x); const gap = groundY(c+1)>=ROWS && player.x-c>0.45; const wall = groundY(c+1) < Math.floor(player.y) || groundY(c+2) < Math.floor(player.y)-0; const spike = [1,2].some(d=>tile(c+d, groundY(c+d)-1)===4); const en = enemies.some(e=>e.alive && e.x>player.x && e.x-player.x<2.2); return {prof:[...Array(10)].map((_,d)=>groundY(c+d)), x:player.x, y:player.y, lives, running, flagX, level, jump: gap||wall||spike||en, onGround:player.onGround}; };
+}
+</script>
+</body>
+</html>
