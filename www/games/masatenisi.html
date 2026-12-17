@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Masa Tenisi</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:#0c1430}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.sb{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:stretch;z-index:5;border-radius:14px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.4);font-weight:900}
+.sb div{padding:6px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:64px}
+.sb .p1{background:#d8303a}.sb .p2{background:#2a3a8a}
+.sb small{font-size:10px;opacity:.85;letter-spacing:.5px}
+.sb b{font-size:28px;line-height:1}
+.sb .sets{background:#111a3a;font-size:13px;min-width:44px}
+.sv{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffd34d;margin-left:4px;visibility:hidden}
+.sv.on{visibility:visible}
+#backBtn{position:fixed;top:max(10px,env(safe-area-inset-top));left:12px;z-index:6}
+#msg{position:fixed;left:0;right:0;top:34%;text-align:center;font:900 30px system-ui;color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.7);pointer-events:none;z-index:5;padding:0 20px;opacity:0;transition:opacity .2s}
+#msg.on{opacity:1}
+#sub{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));text-align:center;font-weight:800;font-size:14px;color:rgba(255,255,255,.75);pointer-events:none;z-index:5}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.opts button{border:none;border-radius:14px;padding:11px 6px;font-weight:900;font-family:inherit;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;font-size:14px}
+.opts button.on{background:#ffd34d;color:#3a2000}
+.opts small{display:block;font-size:11px;opacity:.8;font-weight:700}
+.lbl{font-size:12px;color:var(--muted);font-weight:900;letter-spacing:.5px;margin-top:8px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<button class="iconbtn" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="sb" id="sb"><div class="p1"><small>SEN <span class="sv" id="sv1"></span></small><b id="s1">0</b></div><div class="sets" id="sets">0 - 0</div><div class="p2"><small><span id="aiName">RAKİP</span> <span class="sv" id="sv2"></span></small><b id="s2">0</b></div></div>
+<div id="msg"></div><div id="sub"></div>
+<div class="overlay show" id="menu"><div class="card">
+  <h2>🏓 Masa Tenisi</h2>
+  <div class="sub">Raketi parmağınla tut ve topa doğru <b>savur</b>. Savurma hızı vuruş gücünü, yönü topun gideceği yeri belirler. Yukarı savurursan topspin, aşağı kesersen backspin (kesme) olur.</div>
+  <div class="lbl">RAKİP</div><div class="opts" id="diff"></div>
+  <div class="lbl">MAÇ</div><div class="opts" id="len"></div>
+  <button class="btn" id="goBtn">▶ MAÇA BAŞLA</button>
+  <button class="btn sec" id="prBtn">🎯 Antrenman (top makinesi)</button>
+  <div class="small" id="rec" style="margin-top:8px"></div>
+</div></div>
+<div class="overlay" id="over"><div class="card"><h2 id="oT"></h2><div class="big" id="oS"></div><div class="sub" id="oSub"></div><button class="btn" id="oAgain">↻ Rövanş</button><button class="btn sec" id="oMenu">Menü</button></div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "masatenisi", cv = $("cv"), g = cv.getContext("2d");
+// Ölçüler metre: masa 2.74 × 1.525, yükseklik 0.76, file 15.25 cm. z: 0 = senin uç çizgin, 2.74 = rakibin.
+const TL = 2.74, TW = 1.525, TH = 0.76, NH = 0.1525, NZ = TL/2, BR = 0.02, G = 9.81;
+const DIFF = [
+  {ad:"Kolay", ai:"Çaylak Can", spd:2.2, react:0.32, err:0.16, pow:[4.2,5.6], aim:0.25},
+  {ad:"Orta", ai:"Kulüpçü Ayşe", spd:3.2, react:0.22, err:0.09, pow:[5,7], aim:0.5},
+  {ad:"Zor", ai:"Milli Kerem", spd:4.4, react:0.14, err:0.045, pow:[6,8.6], aim:0.75},
+  {ad:"Usta", ai:"Şampiyon Ejder", spd:6, react:0.08, err:0.02, pow:[7,10], aim:0.95},
+];
+let S = Object.assign({diff:1, len:1, wins:[0,0,0,0], played:0}, OK.load(ID+"_s", {}));
+const save = () => OK.save(ID+"_s", S);
+let W, H, F, CY = 2.6, CZ = -2.6, HOR;
+function resize(){ const d = devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0); F = Math.min(W*1.5, H*0.95); HOR = H*0.74 - (CY - TH)*F/(0 - CZ); }
+const proj = (x, y, z) => { const dz = Math.max(0.05, z - CZ), s = F/dz; return {x: W/2 + x*s, y: HOR + (CY - y)*s, s}; };
+function unproj(sx, sy, z){ const s = F/(z - CZ); return {x:(sx - W/2)/s, y: CY - (sy - HOR)/s}; }
+// ---------- Durum ----------
+let ball, me, ai, mode = "menu", score = [0,0], sets = [0,0], server = 0, serveCount = 0, phase = "wait", lastHit = -1, bounceSide = [0,0], rally = 0, D, trail = [], practice = false, msgT, parts = [];
+const PZ = -0.28, AZ = TL + 0.32; // raket düzlemleri
+function resetPaddles(){ me = {x:0, y:TH + 0.2, vx:0, vy:0, hx:[], tilt:0}; ai = {x:0, y:TH + 0.22, tx:0, ty:TH + 0.22, swing:0, plan:null, wait:0}; }
+function msg(t, ms){ $("msg").textContent = t; $("msg").classList.add("on"); clearTimeout(msgT); msgT = setTimeout(()=>$("msg").classList.remove("on"), ms||1200); }
+function hud(){ $("s1").textContent = score[0]; $("s2").textContent = score[1]; $("sets").textContent = practice ? "ANTR." : `${sets[0]} - ${sets[1]}`; $("sv1").classList.toggle("on", server===0 && !practice); $("sv2").classList.toggle("on", server===1 && !practice); $("aiName").textContent = practice ? "MAKİNE" : D.ai.split(" ")[1].toUpperCase(); }
+function start(pr){
+  practice = !!pr; D = DIFF[S.diff]; score = [0,0]; sets = [0,0]; server = 0; serveCount = 0; resetPaddles(); OK.hide("menu"); OK.hide("over"); mode = "play"; hud(); newPoint();
+}
+function newPoint(){
+  ball = null; lastHit = -1; bounceSide = [0,0]; rally = 0; trail = [];
+  if(practice){ phase = "wait"; setTimeout(()=>{ if(mode==="play") machineServe(); }, 700); $("sub").textContent = "Top makinesinden gelen toplara vur"; return; }
+  if(server===0){ phase = "serve"; ball = {x:me.x, y:TH + 0.3, z:-0.05, vx:0, vy:0, vz:0, spin:0, held:true}; $("sub").textContent = "Servis: raketi savurarak topa vur (önce kendi tarafına sekmeli)"; }
+  else { phase = "aiserve"; ball = {x:0, y:TH + 0.3, z:TL + 0.05, vx:0, vy:0, vz:0, spin:0, held:true}; $("sub").textContent = ""; ai.wait = 0.9; }
+}
+// ---------- Yörünge çözücü ----------
+function simLand(b, untilZ, maxT){ // topu masaya ilk değene kadar ilerlet
+  let x = b.x, y = b.y, z = b.z, vx = b.vx, vy = b.vy, vz = b.vz; const dt = 1/240, ge = G + b.spin*3.2;
+  for(let t=0;t<maxT;t+=dt){ vy -= ge*dt; vx *= 0.999; vz *= 0.999; x += vx*dt; y += vy*dt; z += vz*dt; if(y <= TH + BR && Math.abs(x) <= TW/2 && z>=0 && z<=TL) return {x, z, t, y}; if(y < 0) return {x, z, t, y, floor:true}; }
+  return null;
+}
+function aimShot(from, tx, tz, speed, spin, clear){ // hedef noktaya düşecek hız
+  const dx = tx - from.x, dz = tz - from.z, dist = Math.hypot(dx, dz), T = dist/speed, ge = G + spin*3.2;
+  let vy = (TH + BR - from.y + 0.5*ge*T*T)/T;
+  // file kontrolü: filenin üstünden en az "clear" kadar geçsin
+  const tn = (NZ - from.z)/(dz/T); if(tn>0 && tn<T){ const yn = from.y + vy*tn - 0.5*ge*tn*tn; const need = TH + NH + clear + BR; if(yn < need){ const T2 = T*1.15; return aimShot(from, tx, tz, dist/T2, spin, clear); } }
+  return {vx:dx/T, vy, vz:dz/T, spin};
+}
+function serveVel(from, dir, tx, tz, spin){ // önce kendi yarısına, sonra karşıya
+  let best = null;
+  for(let sp=3; sp<=8; sp+=0.25) for(let k=0.15; k<=0.45; k+=0.03){ const z1 = dir>0 ? TL*k : TL*(1-k), x1 = from.x + (tx - from.x)*0.3;
+    const v = aimShot(from, x1, z1, sp*0.6, spin, -5); const b = {x:from.x, y:from.y, z:from.z, ...v}; const l1 = simLand(b, 0, 2); if(!l1 || l1.floor) continue;
+    const vy2 = -(b.vy - (G + spin*3.2)*l1.t)*0.86; const b2 = {x:l1.x, y:TH + BR + 0.001, z:l1.z, vx:b.vx*0.97, vy:vy2, vz:b.vz*0.97, spin}; const l2 = simLand(b2, 0, 2);
+    if(!l2 || l2.floor) continue; if((dir>0 && l2.z < NZ + 0.15) || (dir<0 && l2.z > NZ - 0.15)) continue;
+    const e = Math.abs(l2.z - tz) + Math.abs(l2.x - tx); if(!best || e < best.e) best = {e, v}; }
+  serveVel.ok = !!best; return best ? best.v : null;
+}
+// ---------- Vuruşlar ----------
+function playerHit(){
+  const hv = me.hx.length>1 ? me.hx : [{x:me.x, y:me.y, t:0},{x:me.x, y:me.y, t:1}];
+  const a = hv[0], b = hv[hv.length-1], dt = Math.max(0.016, (b.t - a.t)/1000), svx = (b.x - a.x)/dt, svy = (b.y - a.y)/dt, sw = Math.hypot(svx, svy*0.7);
+  const speed = Math.max(3.4, Math.min(11, 3.6 + sw*1.4)), spin = Math.max(-1, Math.min(1.6, svy*0.5));
+  let tx = Math.max(-0.68, Math.min(0.68, me.x*0.35 + svx*0.09 + (ball.x - me.x)*1.5)), tz = Math.max(NZ + 0.3, Math.min(TL - 0.08, TL*0.62 + (speed - 4)*0.14));
+  const from = {x:ball.x, y:ball.y, z:ball.z};
+  let v;
+  if(phase==="serve"){ v = serveVel(from, 1, tx*0.8, TL*0.75, Math.max(-0.5, Math.min(0.8, spin*0.5))); phase = "rally"; if(v){ Object.assign(ball, v); ball.serve = true; } else { v = aimShot(from, tx, TL*0.75, 4.5, 0, 0.05); } }
+  else { // zamanlama/konum hatası
+    const off = Math.abs(ball.x - me.x)*3 + Math.abs(ball.y - me.y)*2, err = Math.min(0.5, off*0.6 + (speed>9 ? 0.12 : 0));
+    tx += (Math.random()-.5)*err; tz += (Math.random()-.5)*err*0.8;
+    const clear = 0.03 + (Math.random()-.4)*err*0.25;
+    v = aimShot(from, tx, tz, speed, spin, clear);
+  }
+  const wasServe = ball.serve; Object.assign(ball, v); ball.serve = wasServe && rally===0; ball.held = false; lastHit = 0; bounceSide = [0,0]; rally++; me.swingFx = 1;
+  hitSound(speed); OK.vib(12);
+}
+function aiHit(){
+  const sp = D.pow[0] + Math.random()*(D.pow[1]-D.pow[0]), spin = (Math.random()-.3)*1.2*D.aim;
+  let tx = (Math.random()<D.aim ? Math.sign(Math.random()-.5)*(0.45 + Math.random()*0.25) : (Math.random()-.5)*0.6) - me.x*0.25*D.aim;
+  tx = Math.max(-0.7, Math.min(0.7, tx)); let tz = TL*0.12 + Math.random()*TL*0.3;
+  const err = D.err*(1 + Math.max(0, (Math.hypot(ball.vx, ball.vz) - 6))*0.15);
+  if(Math.random() < err){ if(Math.random()<.5) tz = -0.3; else tx = Math.sign(tx||1)*0.95; }
+  const v = aimShot({x:ball.x, y:ball.y, z:ball.z}, tx, tz, sp, spin, Math.random()<err ? -0.03 : 0.04);
+  Object.assign(ball, v); ball.serve = false; ball.vz = -Math.abs(ball.vz); lastHit = 1; bounceSide = [0,0]; rally++; ai.swing = 1; hitSound(sp);
+}
+function aiServe(){ const tx = (Math.random()-.5)*1.1, v = serveVel({x:ball.x, y:ball.y, z:ball.z}, -1, tx, TL*0.2 + Math.random()*0.3, (Math.random()-.3)*0.6) || aimShot({x:ball.x, y:ball.y, z:ball.z}, tx, TL*0.2, 4.5, 0, 0.05);
+  Object.assign(ball, v); ball.serve = !!serveVel.ok; ball.held = false; lastHit = 1; bounceSide = [0,0]; phase = "rally"; ai.swing = 1; hitSound(5); rally = 0; }
+function machineServe(){ ball = {x:(Math.random()-.5)*0.4, y:TH + 0.35, z:TL + 0.1, vx:0, vy:0, vz:0, spin:0}; const v = aimShot(ball, (Math.random()-.5)*1.0, TL*0.15 + Math.random()*0.35, 4.5 + Math.random()*2.5 + S.diff, (Math.random()-.4)*0.8, 0.06); Object.assign(ball, v); ball.serve = false; lastHit = 1; bounceSide = [0,0]; phase = "rally"; hitSound(5); }
+function hitSound(sp){ OK.tone(1400 + sp*40, 0.035, "triangle", 0.25); OK.tone(700, 0.05, "square", 0.08); }
+function bounceSound(){ OK.tone(1900, 0.025, "triangle", 0.18); OK.tone(950, 0.03, "sine", 0.1); }
+// ---------- Sayı ----------
+function point(winner, why){
+  if(phase==="dead") return; phase = "dead";
+  if(practice){ msg(winner===0 ? "✓ İyi vuruş!" : why, 900); if(winner===0) S.prac = (S.prac||0) + 1; setTimeout(()=>{ if(mode==="play") newPoint(); }, 900); return; }
+  score[winner]++; hud(); msg(why + (winner===0 ? "  +1 SEN" : `  +1 ${D.ai.split(" ")[1]}`), 1300);
+  winner===0 ? OK.sfx.good() : OK.sfx.bad(); if(rally>=8 && winner===0){ applause(); }
+  const [a, b] = score, gameOver = (a>=11 || b>=11) && Math.abs(a-b)>=2;
+  if(gameOver){ const w = a>b ? 0 : 1; sets[w]++; const need = S.len===0 ? 1 : S.len===1 ? 2 : 3;
+    if(sets[w]>=need) return setTimeout(()=>matchEnd(w), 1400);
+    setTimeout(()=>{ msg(`${w===0?"Seti kazandın!":"Seti kaybettin"}  ${a}-${b}`, 1600); score = [0,0]; server = (sets[0]+sets[1])%2; serveCount = 0; hud(); setTimeout(newPoint, 1700); }, 1300); return; }
+  serveCount++; const deuce = a>=10 && b>=10; if(serveCount >= (deuce ? 1 : 2)){ serveCount = 0; server = 1 - server; }
+  hud(); setTimeout(()=>{ if(mode==="play") newPoint(); }, 1400);
+}
+function applause(){ for(let i=0;i<14;i++) setTimeout(()=>OK.tone(300 + Math.random()*900, 0.04, "square", 0.03), i*45); }
+function matchEnd(w){ mode = "over"; S.played++; if(w===0) S.wins[S.diff]++; save(); OK.setBest(ID, S.wins.reduce((a,b)=>a+b,0));
+  $("oT").textContent = w===0 ? "Maçı kazandın! 🏆" : "Maçı kaybettin"; $("oS").textContent = `${sets[0]} - ${sets[1]}`; $("oSub").textContent = `${D.ai} (${D.ad}) · Toplam galibiyet: ${S.wins.reduce((a,b)=>a+b,0)}`;
+  w===0 ? OK.sfx.win() : OK.sfx.over(); OK.show("over"); }
+// ---------- Fizik ----------
+function step(dt){
+  if(!ball) return;
+  // yapay zekâ raketi
+  updateAI(dt);
+  if(ball.held){ if(phase==="serve"){ ball.x = me.x; ball.y = TH + 0.3 + Math.sin(performance.now()/300)*0.02; } if(phase==="aiserve"){ ai.wait -= dt; ball.x = ai.x; if(ai.wait<=0) aiServe(); } return; }
+  const ge = G + ball.spin*3.2; const pz = ball.z, py = ball.y;
+  ball.vy -= ge*dt; const drag = 1 - 0.12*dt; ball.vx *= drag; ball.vz *= drag; ball.x += ball.vx*dt; ball.y += ball.vy*dt; ball.z += ball.vz*dt;
+  // file
+  if((pz - NZ)*(ball.z - NZ) <= 0 && Math.abs(ball.x) <= TW/2 + 0.15){ if(ball.y < TH + NH + BR && ball.y > TH){ ball.z = NZ - Math.sign(ball.vz)*0.02; ball.vz *= -0.15; ball.vx *= 0.3; OK.tone(180,0.08,"triangle",0.1); if(phase==="rally") return point(1 - lastHit, "Fileye takıldı"); } }
+  // masa sekmesi
+  if(ball.vy < 0 && ball.y <= TH + BR && py > TH + BR - 0.01 && Math.abs(ball.x) <= TW/2 && ball.z >= 0 && ball.z <= TL){
+    ball.y = TH + BR; ball.vy = -ball.vy*0.88; ball.vz *= 0.97 + ball.spin*0.03; ball.vx *= 0.97; bounceSound(); spark(ball.x, ball.z);
+    const side = ball.z < NZ ? 0 : 1;
+    if(phase==="rally"){
+      if(ball.serve){ // servis: önce servisçinin yarısı, sonra karşı yarı
+        if(side===lastHit && bounceSide[side]===0){ bounceSide[side]++; }
+        else if(side!==lastHit && bounceSide[lastHit]===1){ ball.serve = false; bounceSide = [0,0]; bounceSide[side]++; }
+        else return point(1 - lastHit, "Servis hatası");
+      } else if(side===lastHit){ return point(1 - lastHit, "Kendi tarafına düştü");       } else { bounceSide[side]++; if(bounceSide[side]>=2) return point(lastHit, side===0 ? "Topa yetişemedin" : "Rakip yetişemedi"); }
+    }
+  }
+  // yere düştü ya da dışarı
+  if(ball.y < 0.05 || ball.z < -1.4 || ball.z > TL + 1.6 || Math.abs(ball.x) > 2.2){
+    if(phase==="rally"){ const other = 1 - lastHit; if(bounceSide[other]>0) return point(lastHit, lastHit===0 ? "Sayı!" : "Kaçırdın"); return point(other, lastHit===0 ? "Dışarı!" : "Rakip dışarı attı"); }
+    return;
+  }
+  // senin vuruşun
+  if(phase!=="dead" && ball.vz < 0 && pz >= PZ && ball.z < PZ + 0.02 && lastHit!==0){
+    const reach = 0.16 + (3 - S.diff)*0.015, dx = Math.abs(ball.x - me.x), dy = Math.abs(ball.y - me.y);
+    if(dx < reach && dy < reach*1.1){ if(bounceSide[0]===0 && phase==="rally" && !ball.serve) return point(0, "Rakip dışarı attı"); playerHit(); }
+  }
+  trail.push({x:ball.x, y:ball.y, z:ball.z}); if(trail.length>10) trail.shift();
+}
+// servis kuralını rally başında uygula: serviste top önce kendi tarafa seker
+function updateAI(dt){
+  ai.swing = Math.max(0, ai.swing - dt*4); me.swingFx = Math.max(0, (me.swingFx||0) - dt*4);
+  if(practice){ ai.tx = 0; }
+  else if(ball && !ball.held && ball.vz > 0 && lastHit===0 && phase==="rally"){
+    if(!ai.plan || ai.plan.id!==rally){ // tahmin: top AZ düzlemine geldiğinde nerede olur
+      let b = {...ball}, t = 0; const dt2 = 1/240; let bounced = false;
+      while(t < 3){ b.vy -= (G + b.spin*3.2)*dt2; b.x += b.vx*dt2; b.y += b.vy*dt2; b.z += b.vz*dt2; t += dt2;
+        if(b.vy<0 && b.y <= TH + BR && Math.abs(b.x)<=TW/2 && b.z>=0 && b.z<=TL){ b.vy = -b.vy*0.88; b.vz *= 0.97; bounced = true; }
+        if(b.z >= AZ - 0.05 && bounced) break; if(b.y < 0) break; }
+      const e = (1 - D.aim)*0.18; ai.plan = {id:rally, x:b.x + (Math.random()-.5)*e, y:b.y + (Math.random()-.5)*e, delay:D.react};
+    }
+    ai.plan.delay -= dt; if(ai.plan.delay<=0){ ai.tx = ai.plan.x; ai.ty = ai.plan.y; }
+  } else if(!ball || lastHit===1 || phase!=="rally"){ ai.tx += (ball && ball.held ? ball.x - ai.tx : -ai.tx*0.5)*dt*2; ai.ty = TH + 0.25; }
+  const mx = D.spd*dt; ai.x += Math.max(-mx, Math.min(mx, ai.tx - ai.x)); ai.y += Math.max(-mx, Math.min(mx, ai.ty - ai.y));
+  // rakibin vuruşu
+  if(!practice && ball && !ball.held && phase==="rally" && lastHit===0 && ball.vz>0 && ball.z >= AZ - 0.03 && bounceSide[1]>=1){
+    const dx = Math.abs(ball.x - ai.x), dy = Math.abs(ball.y - ai.y); if(dx < 0.2 && dy < 0.24) aiHit(); }
+  if(practice && ball && !ball.held && lastHit===0 && ball.z > TL + 0.2 && phase==="rally"){ if(bounceSide[1]>=1) point(0, ""); }
+}
+// ---------- Kontrol ----------
+let touch = null;
+cv.addEventListener("pointerdown", e=>{ OK.ctx(); touch = {id:e.pointerId}; movePaddle(e); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove", e=>{ if(e.pointerType==="mouse" || touch) movePaddle(e); });
+cv.addEventListener("pointerup", ()=>{ touch = null; });
+function movePaddle(e){ const p = unproj(e.clientX, e.clientY - Math.min(70, H*0.08), PZ); const nx = Math.max(-1.3, Math.min(1.3, p.x)), ny = Math.max(TH - 0.05, Math.min(TH + 0.9, p.y));
+  const t = performance.now(); me.hx.push({x:nx, y:ny, t}); while(me.hx.length && t - me.hx[0].t > 90) me.hx.shift(); me.x = nx; me.y = ny;
+  if(phase==="serve" && ball && ball.held){ const h = me.hx; if(h.length>2){ const sw = Math.hypot(h[h.length-1].x - h[0].x, h[h.length-1].y - h[0].y)/((h[h.length-1].t - h[0].t)/1000||1); if(sw > 1.4){ ball.held = false; ball.z = PZ + 0.01; ball.x = me.x; ball.y = Math.max(ball.y, TH + 0.12); lastHit = -1; playerHit(); } } } }
+// ---------- Çizim ----------
+function poly(pts, fill, stroke, lw){ g.beginPath(); pts.forEach((p,i)=>i ? g.lineTo(p.x,p.y) : g.moveTo(p.x,p.y)); g.closePath(); if(fill){ g.fillStyle = fill; g.fill(); } if(stroke){ g.strokeStyle = stroke; g.lineWidth = lw||1; g.stroke(); } }
+function drawArena(){
+  const sky = g.createLinearGradient(0,0,0,H); sky.addColorStop(0,"#0a1028"); sky.addColorStop(0.35,"#16244e"); sky.addColorStop(1,"#0c1430"); g.fillStyle = sky; g.fillRect(0,0,W,H);
+  // ışıklar
+  for(let i=0;i<5;i++){ const x = W*(0.1 + i*0.2), gr = g.createRadialGradient(x, H*0.02, 2, x, H*0.02, W*0.25); gr.addColorStop(0,"rgba(255,250,220,.35)"); gr.addColorStop(1,"rgba(255,250,220,0)"); g.fillStyle = gr; g.fillRect(x - W*0.25, 0, W*0.5, H*0.3); }
+  // zemin (kırmızı spor zemini)
+  const f1 = proj(-4, 0, -1.4), f2 = proj(4, 0, -1.4), f3 = proj(4, 0, TL + 3.5), f4 = proj(-4, 0, TL + 3.5);
+  poly([f1,f2,f3,f4], "#8a2a2a"); const fg = g.createLinearGradient(0, f4.y, 0, H); fg.addColorStop(0,"rgba(0,0,0,.35)"); fg.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle = fg; g.fillRect(0, f4.y, W, H - f4.y);
+  // arka bariyerler
+  const b1 = proj(-3.2, 0, TL + 3.2), b2 = proj(3.2, 0, TL + 3.2), b3 = proj(3.2, 0.7, TL + 3.2), b4 = proj(-3.2, 0.7, TL + 3.2);
+  poly([b1,b2,b3,b4], "#1a3a9a"); g.fillStyle = "#fff"; g.font = `900 ${Math.min(22, (b1.y - b4.y)*0.5)}px system-ui`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("OYUN KUTUSU · MASA TENİSİ", W/2, (b1.y + b4.y)/2);
+  // seyirci silüetleri
+  g.fillStyle = "rgba(255,255,255,.06)"; for(let i=0;i<26;i++){ const x = (i/25)*W, y = b4.y - 8 - (i%3)*6; g.beginPath(); g.arc(x, y - 10, 6, 0, 7); g.fill(); g.fillRect(x - 7, y - 4, 14, 14); }
+}
+function drawTable(){
+  const c = [proj(-TW/2, TH, 0), proj(TW/2, TH, 0), proj(TW/2, TH, TL), proj(-TW/2, TH, TL)];
+  // ayaklar ve gölge
+  const sh = [proj(-TW/2 - 0.1, 0, -0.1), proj(TW/2 + 0.1, 0, -0.1), proj(TW/2 + 0.1, 0, TL + 0.1), proj(-TW/2 - 0.1, 0, TL + 0.1)]; poly(sh, "rgba(0,0,0,.35)");
+  for(const [x,z] of [[-0.6,0.3],[0.6,0.3],[-0.6,TL-0.3],[0.6,TL-0.3]]){ const a = proj(x, 0, z), b = proj(x, TH, z); g.strokeStyle = "#333"; g.lineWidth = Math.max(2, 0.05*a.s); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+  // masa kalınlığı
+  const e1 = proj(-TW/2, TH - 0.03, 0), e2 = proj(TW/2, TH - 0.03, 0); poly([c[0], c[1], e2, e1], "#0a2a5a");
+  const tg = g.createLinearGradient(0, c[3].y, 0, c[0].y); tg.addColorStop(0,"#1a4aa8"); tg.addColorStop(1,"#1f5ac8"); poly(c, tg);
+  // çizgiler
+  g.strokeStyle = "#fff"; const L = (a,b,w) => { g.lineWidth = w; g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.stroke(); };
+  L(c[0], c[1], 3); L(c[1], c[2], 2); L(c[2], c[3], 2); L(c[3], c[0], 2); L(proj(0, TH, 0), proj(0, TH, TL), 1.5);
+}
+function drawNet(){
+  const a = proj(-TW/2 - 0.15, TH, NZ), b = proj(TW/2 + 0.15, TH, NZ), c = proj(TW/2 + 0.15, TH + NH, NZ), d = proj(-TW/2 - 0.15, TH + NH, NZ);
+  g.fillStyle = "rgba(20,20,30,.55)"; poly([a,b,c,d], "rgba(20,20,30,.55)");
+  g.strokeStyle = "rgba(255,255,255,.18)"; g.lineWidth = 1; for(let i=0;i<=30;i++){ const x = a.x + (b.x - a.x)*i/30; g.beginPath(); g.moveTo(x, a.y); g.lineTo(x, d.y); g.stroke(); }
+  g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(c.x, c.y); g.stroke();
+  g.fillStyle = "#222"; g.fillRect(a.x - 3, d.y, 5, a.y - d.y + 4); g.fillRect(b.x - 2, c.y, 5, b.y - c.y + 4);
+}
+function drawPaddle(x, y, z, col, alpha, swing, isAI){
+  const p = proj(x, y, z), r = 0.085*p.s; g.globalAlpha = alpha;
+  g.save(); g.translate(p.x, p.y); g.rotate((isAI ? 0.4 : -0.35) + swing*(isAI ? -0.8 : 0.9));
+  g.fillStyle = "#c89a5a"; g.fillRect(-r*0.18, r*0.7, r*0.36, r*1.1); g.fillStyle = "#8a5a2a"; g.fillRect(-r*0.18, r*1.3, r*0.36, r*0.5);
+  g.fillStyle = "#222"; g.beginPath(); g.ellipse(0, 0, r*0.98, r*1.04, 0, 0, 7); g.fill();
+  const gr = g.createRadialGradient(-r*0.3, -r*0.3, 2, 0, 0, r); gr.addColorStop(0, isAI ? "#5a6aff" : "#ff6a6a"); gr.addColorStop(1, col); g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, r*0.9, r*0.96, 0, 0, 7); g.fill();
+  g.restore(); g.globalAlpha = 1;
+}
+function drawOpponent(){
+  const p = proj(ai.x*0.8, TH + 0.35, AZ + 0.45), s = p.s; g.fillStyle = "#1a2a6a";
+  g.beginPath(); g.ellipse(p.x, p.y + 0.05*s, 0.2*s, 0.34*s, 0, 0, 7); g.fill(); g.fillStyle = "#ffd0a8"; g.beginPath(); g.arc(p.x, p.y - 0.38*s, 0.1*s, 0, 7); g.fill(); g.fillStyle = "#2a1a10"; g.beginPath(); g.arc(p.x, p.y - 0.42*s, 0.1*s, Math.PI, 0); g.fill();
+  const hand = proj(ai.x, ai.y, AZ); g.strokeStyle = "#1a2a6a"; g.lineWidth = 0.06*s; g.lineCap = "round"; g.beginPath(); g.moveTo(p.x + 0.12*s, p.y - 0.15*s); g.lineTo(hand.x, hand.y); g.stroke();
+}
+function drawBall(){
+  if(!ball) return;
+  // gölge (masa üstünde ya da yerde)
+  const onT = Math.abs(ball.x) <= TW/2 && ball.z >= 0 && ball.z <= TL, sy = onT ? TH : 0, sp = proj(ball.x, sy, ball.z), hgt = ball.y - sy;
+  g.fillStyle = `rgba(0,0,0,${Math.max(0.08, 0.4 - hgt*0.4)})`; g.beginPath(); g.ellipse(sp.x, sp.y, Math.max(1, BR*sp.s*1.4*(1 + Math.abs(hgt))), Math.max(0.5, BR*sp.s*0.5*(1 + Math.abs(hgt))), 0, 0, 7); g.fill();
+  trail.forEach((t,i)=>{ const q = proj(t.x, t.y, t.z); g.globalAlpha = i/trail.length*0.35; g.fillStyle = "#ffd8a8"; g.beginPath(); g.arc(q.x, q.y, BR*q.s*0.8, 0, 7); g.fill(); }); g.globalAlpha = 1;
+  const p = proj(ball.x, ball.y, ball.z), r = Math.max(2.5, BR*p.s); const gr = g.createRadialGradient(p.x - r*0.3, p.y - r*0.3, 0.5, p.x, p.y, r); gr.addColorStop(0, "#fff"); gr.addColorStop(1, "#ffb050");
+  g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill();
+}
+function spark(x, z){ for(let i=0;i<6;i++) parts.push({x, y:TH + 0.01, z, vx:(Math.random()-.5)*0.6, vy:Math.random()*0.5, vz:(Math.random()-.5)*0.6, l:0.35}); }
+function draw(){
+  drawArena(); drawOpponent();
+  const behind = ball && ball.z > NZ; drawTable();
+  if(behind) { drawPaddle(ai.x, ai.y, AZ, "#1a2aa8", 1, ai.swing, true); drawBall(); drawNet(); }
+  else { drawPaddle(ai.x, ai.y, AZ, "#1a2aa8", 1, ai.swing, true); drawNet(); drawBall(); }
+  for(const p of parts){ const q = proj(p.x, p.y, p.z); g.globalAlpha = p.l*2; g.fillStyle = "#fff"; g.fillRect(q.x - 1, q.y - 1, 2, 2); } g.globalAlpha = 1;
+  if(mode==="play") drawPaddle(me.x, me.y, PZ, "#c81a2a", 0.88, me.swingFx||0, false);
+}
+let last = 0, acc = 0;
+function loop(t){ const dt = Math.min(0.05, (t - (last||t))/1000); last = t;
+  if(mode==="play"){ acc += dt; while(acc > 1/480){ step(1/480); acc -= 1/480; } }
+  for(const p of parts){ p.x += p.vx*dt; p.y += p.vy*dt; p.z += p.vz*dt; p.l -= dt; } parts = parts.filter(p=>p.l>0);
+  try{ draw(); }catch(e){} requestAnimationFrame(loop); }
+// ---------- Menü ----------
+function menu(){ mode = "menu"; ball = null; resetPaddles();
+  $("diff").innerHTML = DIFF.map((d,i)=>`<button data-d="${i}" class="${i===S.diff?"on":""}">${d.ad}<small>${d.ai} · ${S.wins[i]} galibiyet</small></button>`).join("");
+  $("len").innerHTML = ["Tek set","3 setin 2'si","5 setin 3'ü"].map((n,i)=>`<button data-l="${i}" class="${i===S.len?"on":""}">${n}<small>11 sayılık set</small></button>`).join("");
+  $("rec").textContent = `Oynanan maç: ${S.played}`; OK.show("menu"); $("sub").textContent = ""; }
+$("diff").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; S.diff = +b.dataset.d; save(); menu(); };
+$("len").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; S.len = +b.dataset.l; save(); menu(); };
+$("goBtn").onclick = ()=>start(false); $("prBtn").onclick = ()=>start(true);
+$("oAgain").onclick = ()=>start(false); $("oMenu").onclick = ()=>{ OK.hide("over"); menu(); };
+function back(){ if(mode==="play"){ menu(); } else if($("over").classList.contains("show")){ OK.hide("over"); menu(); } else OK.goCatalog(); }
+$("backBtn").onclick = back; window.onBack = ()=>{ back(); return true; };
+addEventListener("resize", resize);
+resize(); resetPaddles(); D = DIFF[S.diff]; menu(); requestAnimationFrame(loop);
+window.__tt = { st:()=>({mode, phase, score, sets, ball:ball&&{x:ball.x,y:ball.y,z:ball.z,vz:ball.vz,held:ball.held}, me:{x:me.x,y:me.y}, lastHit, bounceSide, server}), proj:(x,y,z)=>proj(x,y,z), setMe:(x,y)=>{ const t = performance.now(); me.hx = [{x:me.x, y:me.y - 0.25, t:t-60},{x, y, t}]; me.x = x; me.y = y; }, PZ, serve:()=>{ if(phase==="serve" && ball && ball.held){ ball.held = false; ball.z = PZ + 0.01; me.hx = [{x:me.x, y:me.y-0.3, t:performance.now()-60},{x:me.x, y:me.y, t:performance.now()}]; playerHit(); } } };
+}
+</script>
+</body>
+</html>

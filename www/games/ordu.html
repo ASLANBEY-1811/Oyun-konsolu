@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Ordu Koşusu</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:#2a2620}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;padding:0 12px;z-index:5;pointer-events:none}
+.hud .iconbtn{pointer-events:auto}
+.hb{background:rgba(0,0,0,.4);border-radius:14px;padding:5px 12px;font-weight:900;font-size:16px}
+.hb small{display:block;font-size:10px;opacity:.75}
+#prog{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.18);overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4ab0ff,#ffd34d)}
+#tip{position:fixed;left:0;right:0;top:38%;text-align:center;font-weight:900;font-size:20px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.7);pointer-events:none;z-index:5;padding:0 24px}
+.ups{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.up{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.25);border-radius:14px;padding:8px 10px;text-align:left}
+.up b{font-size:26px}.up div{flex:1;font-weight:800;font-size:14px}.up small{display:block;color:var(--muted);font-size:11px}
+.up button{border:none;border-radius:12px;padding:9px 10px;font-weight:900;font-family:inherit;background:#ffd34d;color:#3a2000;cursor:pointer;min-width:80px}
+.up button:disabled{opacity:.4}
+.coins{font-size:20px;font-weight:900;color:#ffd34d}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud">
+  <button class="iconbtn" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="hb"><small>BÖLÜM</small><span id="lvl">1</span></div>
+  <div id="prog"><i id="progI"></i></div>
+  <div class="hb"><small>🪙</small><span id="coin">0</span></div>
+</div>
+<div id="tip"></div>
+<div class="overlay show" id="menu"><div class="card">
+  <h2>⚔️ Ordu Koşusu</h2>
+  <div class="sub">Parmağını sağa-sola kaydır, doğru kapıdan geç ve ordunu büyüt! Düşman ordularını ve sondaki devi yen.</div>
+  <div class="coins" id="mCoins"></div>
+  <div class="ups" id="ups"></div>
+  <button class="btn" id="playBtn">▶ BAŞLA</button>
+</div></div>
+<div class="overlay" id="over"><div class="card">
+  <h2 id="oT"></h2><div class="big" id="oS"></div><div class="sub" id="oSub"></div>
+  <button class="btn" id="oNext"></button><button class="btn sec" id="oMenu">Ana menü</button>
+</div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "ordu", cv = $("cv"), g = cv.getContext("2d");
+let S = Object.assign({level:1, coins:0, start:0, gelir:0, best:0}, OK.load(ID+"_s", {}));
+const save = () => OK.save(ID+"_s", S);
+const UPS = [["start","🪖","Başlangıç ordusu","Her bölüme daha çok askerle başla", k=>5+k*3],["gelir","💰","Ganimet","Bölüm sonu altın kazancı artar", k=>`×${(1+k*0.25).toFixed(2)}`]];
+const cost = k => Math.round(40*Math.pow(1.6, S[k]));
+let W, H, state = "menu", army, ax, tx, pz, events, len, enemies, boss, fx, speed = 9, fight = null, rnd, tipT;
+function resize(){ const d = devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0); }
+function seeded(a){ return ()=>{ a = (a*1664525 + 1013904223)>>>0; return a/4294967296; }; }
+const ri = (a,b) => a + Math.floor(rnd()*(b-a+1));
+// ---------- Bölüm üretimi ----------
+function build(L){
+  rnd = seeded(L*7919 + 13); events = []; let z = 14, exp = 5 + S.start*3; len = 70 + Math.min(80, L*6);
+  while(z < len - 12){
+    const r = rnd();
+    if(r < 0.55 || z < 20){ // kapı çifti: biri iyi, biri kötü ya da ikisi de farklı iyi
+      const good = () => { const t = rnd(); return t<0.45 ? {op:"+", v:ri(5, 10 + L*3)} : t<0.8 ? {op:"×", v:ri(2,3)} : {op:"+", v:ri(15, 30 + L*4)}; };
+      const bad = () => { const t = rnd(); return t<0.5 ? {op:"−", v:ri(3, 6 + L*2)} : t<0.75 ? {op:"÷", v:2} : {op:"+", v:ri(1,4)}; };
+      const A = good(), B = rnd()<0.75 ? bad() : good(), sw = rnd()<0.5;
+      const pair = sw ? [A,B] : [B,A]; events.push({t:"gate", z, L:pair[0], R:pair[1], used:false});
+      exp = Math.max(...pair.map(p=>apply(exp, p)));
+    } else if(r < 0.82){ const n = Math.max(3, Math.round(exp*(0.22 + rnd()*0.2))); events.push({t:"enemy", z, n, x:(rnd()-.5)*0.6, done:false}); exp -= n; }
+    else { events.push({t:"saw", z, x:rnd()<.5?-0.5:0.5, done:false, ang:0}); }
+    z += 9 + rnd()*5;
+  }
+  boss = {z:len, hp:Math.max(10, Math.round(exp*(0.45 + Math.min(0.25, L*0.015)))), max:0, hit:0}; boss.max = boss.hp;
+}
+function apply(n, g){ return g.op==="+" ? n + g.v : g.op==="×" ? n*g.v : g.op==="−" ? Math.max(0, n - g.v) : Math.floor(n/g.v); }
+function start(){
+  OK.hide("menu"); OK.hide("over"); build(S.level); army = 5 + S.start*3; ax = 0; tx = 0; pz = 0; fx = []; fight = null; state = "run";
+  $("lvl").textContent = S.level; $("coin").textContent = S.coins; tip("Parmağını kaydırarak yön ver 👆", 1800);
+}
+function tip(t, ms){ $("tip").textContent = t; clearTimeout(tipT); if(ms) tipT = setTimeout(()=>$("tip").textContent = "", ms); }
+// ---------- Güncelleme ----------
+function update(dt){
+  const s = dt/1000;
+  for(const p of fx){ p.t += s; } fx = fx.filter(p=>p.t < p.life);
+  if(state==="run"){
+    ax += (tx - ax)*Math.min(1, s*10);
+    if(!fight) pz += speed*s;
+    $("progI").style.width = Math.min(100, pz/len*100) + "%";
+    for(const e of events){
+      if(e.t==="gate" && !e.used && pz >= e.z){ e.used = true; const gt = ax < 0 ? e.L : e.R, before = army; army = apply(army, gt);
+        fx.push({k:"pop", txt:`${gt.op}${gt.v}`, good:army>=before, t:0, life:0.8}); army>=before ? OK.sfx.good() : OK.sfx.bad(); OK.vib(15); if(army<=0) return lose(); }
+      if(e.t==="enemy" && !e.done && pz >= e.z - 1.2 && !fight){ fight = {e, acc:0}; }
+      if(e.t==="saw"){ e.ang += s*12; if(!e.done && Math.abs(pz - e.z) < 0.6){ const d = Math.abs(ax - e.x); if(d < 0.45){ const lost = Math.max(1, Math.round(army*0.12*(1 - d/0.45) + 1)); army = Math.max(0, army - lost); fx.push({k:"pop", txt:`−${lost}`, good:false, t:0, life:0.7}); OK.tone(900,0.08,"sawtooth",0.08); } e.done = true; if(army<=0) return lose(); } }
+    }
+    if(fight){ const e = fight.e; fight.acc += s*Math.max(6, Math.min(army, e.n)*2.2); const k = Math.floor(fight.acc); if(k>0){ fight.acc -= k; const m = Math.min(k, e.n, army); e.n -= m; army -= m; if(Math.random()<0.5) OK.tone(300+Math.random()*300,0.03,"square",0.04); }
+      if(e.n<=0){ e.done = true; fight = null; OK.sfx.good(); } else if(army<=0) return lose(); }
+    if(pz >= len - 1.5){ state = "boss"; boss.t = 0; tip("⚔️ DEV!", 1200); }
+  } else if(state==="boss"){
+    boss.t += s; const rate = Math.max(8, army*1.5); boss.acc = (boss.acc||0) + s*rate; const k = Math.floor(boss.acc);
+    if(k>0){ boss.acc -= k; const m = Math.min(k, army, boss.hp); boss.hp -= m; army -= Math.ceil(m*0.6); army = Math.max(0, army); boss.hit = 0.15; OK.tone(160+Math.random()*80,0.04,"square",0.05); }
+    boss.hit = Math.max(0, boss.hit - s);
+    if(boss.hp<=0) return win(); if(army<=0) return lose();
+  }
+}
+function win(){ state = "over"; const mult = 1 + S.gelir*0.25, base = 20 + S.level*8, bonus = army*2, tot = Math.round((base + bonus)*mult);
+  S.coins += tot; S.level++; S.best = Math.max(S.best, S.level-1); save(); OK.setBest(ID, S.best); OK.sfx.win(); OK.vib([30,40,30]);
+  setTimeout(()=>{ $("oT").textContent = "Zafer! 🏆"; $("oS").textContent = `+${tot} 🪙`; $("oSub").textContent = `Dev yenildi, ${army} askerin hayatta kaldı. Yeni bölüm: ${S.level}`; $("oNext").textContent = "Sonraki bölüm ▶"; OK.show("over"); }, 700); }
+function lose(){ state = "over"; const tot = Math.round((5 + S.level*2)*(1 + S.gelir*0.25)); S.coins += tot; save(); OK.sfx.over(); OK.vib([60,40,60]);
+  setTimeout(()=>{ $("oT").textContent = "Ordun yenildi 💀"; $("oS").textContent = `+${tot} 🪙`; $("oSub").textContent = "Daha iyi kapıları seç ya da ana menüden ordunu güçlendir."; $("oNext").textContent = "↻ Tekrar dene"; OK.show("over"); }, 500); }
+// ---------- Perspektif ----------
+const HOR = () => H*0.16, sc = dz => 2.6/(dz + 0.6), FY = () => H*0.80;
+function P(x, z){ const dz = z - (pz - 2), s = sc(dz); return {x: W/2 + x*W*0.42*s, y: HOR() + (FY() - HOR())*s, s}; }
+function drawRoad(){
+  const sky = g.createLinearGradient(0,0,0,HOR()+40); sky.addColorStop(0,"#c8b8a0"); sky.addColorStop(1,"#8a7a68"); g.fillStyle = sky; g.fillRect(0,0,W,H);
+  g.fillStyle = "#5a5048"; g.fillRect(0, HOR(), W, H);
+  // duvarlar ve yol
+  const zs = []; for(let z = Math.floor(pz-2); z < pz + 70; z += 1) zs.push(z);
+  for(let i=zs.length-1;i>0;i--){ const a = P(-1, zs[i]), b = P(1, zs[i]), c = P(1, zs[i-1]), d = P(-1, zs[i-1]); if(c.y < HOR()) continue;
+    g.fillStyle = (zs[i] & 1) ? "#6e6660" : "#666059"; g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.lineTo(c.x,c.y); g.lineTo(d.x,d.y); g.fill();
+    // taş derzleri
+    g.strokeStyle = "rgba(30,25,20,.35)"; g.lineWidth = Math.max(0.5, 1.5*a.s); g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(c.x, c.y); for(let k=-3;k<=3;k++){ const o = ((zs[i]&1)?0.5:0)/3.5; const t = k/3.5 + o; if(t>-1 && t<1){ const u = P(t, zs[i]), v = P(t, zs[i-1]); g.moveTo(u.x,u.y); g.lineTo(v.x,v.y); } } g.stroke();
+    // yan duvarlar
+    const wl = P(-1.25, zs[i]), wl2 = P(-1.25, zs[i-1]), wr = P(1.25, zs[i]), wr2 = P(1.25, zs[i-1]), hgt = s => 0.5*W*0.42*s;
+    g.fillStyle = (zs[i]&1) ? "#8a8078" : "#827870"; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(wl.x, wl.y - hgt(wl.s)); g.lineTo(wl2.x, wl2.y - hgt(wl2.s)); g.lineTo(d.x, d.y); g.fill();
+    g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(wr.x, wr.y - hgt(wr.s)); g.lineTo(wr2.x, wr2.y - hgt(wr2.s)); g.lineTo(c.x, c.y); g.fill();
+  }
+  const fg = g.createLinearGradient(0, HOR(), 0, HOR()+H*0.2); fg.addColorStop(0,"rgba(200,184,160,1)"); fg.addColorStop(1,"rgba(200,184,160,0)"); g.fillStyle = fg; g.fillRect(0, HOR(), W, H*0.2);
+}
+function soldier(x, y, r, col, dark, bob){
+  g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(x, y, r*0.9, r*0.35, 0, 0, 7); g.fill();
+  g.fillStyle = col; g.beginPath(); g.ellipse(x, y - r*1.0 - bob, r*0.75, r*0.95, 0, 0, 7); g.fill();
+  g.fillStyle = dark; g.beginPath(); g.arc(x, y - r*2.1 - bob, r*0.55, 0, 7); g.fill();
+  g.fillStyle = "rgba(255,255,255,.35)"; g.beginPath(); g.arc(x - r*0.2, y - r*2.25 - bob, r*0.2, 0, 7); g.fill();
+}
+function crowd(n, cx, cz, col, dark, spread){
+  const shown = Math.min(n, 160), list = [];
+  for(let i=0;i<shown;i++){ const r = 0.055*Math.sqrt(i)*spread, a = i*2.39996; let x = cx + r*Math.cos(a), z = cz + r*Math.sin(a)*1.6; x = Math.max(-0.95, Math.min(0.95, x)); list.push([x, z, i]); }
+  list.sort((p,q)=>q[1]-p[1]); const t = performance.now()/120;
+  for(const [x,z,i] of list){ const p = P(x, z); if(p.y < HOR()) continue; soldier(p.x, p.y, Math.max(2, 0.075*W*0.42*p.s), col, dark, Math.abs(Math.sin(t + i))*2*p.s); }
+  return P(cx, cz - 0.4);
+}
+function label(p, n, col){ const txt = String(n); g.font = `900 ${Math.max(14, 22*Math.min(1.4, p.s))}px system-ui`; const w = g.measureText(txt).width + 18;
+  g.fillStyle = col; g.beginPath(); g.roundRect ? g.roundRect(p.x - w/2, p.y - 70*Math.min(1.2,p.s) - 16, w, 30, 10) : g.rect(p.x - w/2, p.y - 70*p.s - 16, w, 30); g.fill(); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, p.x, p.y - 70*Math.min(1.2,p.s) - 1); }
+function drawGate(e){
+  for(const side of [-1,1]){ const gt = side<0 ? e.L : e.R, good = gt.op==="+"||gt.op==="×", a = P(side<0?-0.98:0.02, e.z), b = P(side<0?-0.02:0.98, e.z); if(a.y < HOR()) continue; const h = 0.75*W*0.42*a.s;
+    g.globalAlpha = e.used ? 0.25 : 0.85; g.fillStyle = good ? "#2f7aff" : "#e8323c"; g.fillRect(a.x, a.y - h, b.x - a.x, h);
+    g.globalAlpha = 1; g.fillStyle = good ? "#9fd0ff" : "#ffb0b0"; g.fillRect(a.x, a.y - h, b.x - a.x, h*0.08);
+    g.fillStyle = "#fff"; g.font = `900 ${Math.max(10, h*0.42)}px system-ui`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(`${gt.op}${gt.v}`, (a.x+b.x)/2, a.y - h*0.5); }
+  const m = P(0, e.z); g.fillStyle = "#ffd34d"; g.fillRect(m.x - 3*m.s, m.y - 0.8*W*0.42*m.s, 6*m.s, 0.8*W*0.42*m.s);
+}
+function drawSaw(e){ const p = P(e.x, e.z); if(p.y < HOR()) return; const r = 0.28*W*0.42*p.s; g.save(); g.translate(p.x, p.y - r*0.7); g.rotate(e.ang);
+  g.fillStyle = "#c8ccd8"; g.beginPath(); for(let i=0;i<16;i++){ const a = i/16*Math.PI*2; g.lineTo(Math.cos(a)*r, Math.sin(a)*r); g.lineTo(Math.cos(a+0.2)*r*0.8, Math.sin(a+0.2)*r*0.8); } g.fill(); g.fillStyle = "#555"; g.beginPath(); g.arc(0,0,r*0.25,0,7); g.fill(); g.restore(); }
+function drawBoss(){
+  const p = P(0, boss.z + 1); if(p.y < HOR()) return; const s = p.s*W*0.42, sh = boss.hit>0 ? (Math.random()-.5)*6 : 0;
+  g.save(); g.translate(p.x + sh, p.y); const k = s*0.9;
+  g.fillStyle = "rgba(0,0,0,.3)"; g.beginPath(); g.ellipse(0, 0, k*0.6, k*0.18, 0, 0, 7); g.fill();
+  g.fillStyle = "#7a2a22"; g.fillRect(-k*0.32, -k*0.75, k*0.22, k*0.75); g.fillRect(k*0.1, -k*0.75, k*0.22, k*0.75);
+  g.fillStyle = boss.hit>0 ? "#ff8a7a" : "#c8443a"; g.beginPath(); g.ellipse(0, -k*1.1, k*0.5, k*0.5, 0, 0, 7); g.fill();
+  g.fillStyle = "#a0322a"; g.beginPath(); g.arc(0, -k*1.72, k*0.26, 0, 7); g.fill();
+  g.fillStyle = "#555"; g.fillRect(-k*0.3, -k*1.95, k*0.6, k*0.14); g.fillStyle = "#ffd34d"; g.fillRect(-k*0.18, -k*1.78, k*0.12, k*0.06); g.fillRect(k*0.06, -k*1.78, k*0.12, k*0.06);
+  g.strokeStyle = "#ccc"; g.lineWidth = k*0.07; g.beginPath(); g.moveTo(k*0.5, -k*1.0); g.lineTo(k*0.8, -k*1.7); g.stroke();
+  g.fillStyle = "#e8323c"; g.beginPath(); g.moveTo(-k*0.55, -k*1.3); g.lineTo(-k*0.95, -k*0.5); g.lineTo(-k*0.45, -k*0.6); g.fill();
+  g.restore();
+  // can barı
+  const bw = Math.min(W*0.7, 300), bx = W/2 - bw/2, by = HOR() + 10; g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(bx, by, bw, 16); g.fillStyle = "#e8323c"; g.fillRect(bx + 2, by + 2, (bw-4)*boss.hp/boss.max, 12);
+  g.fillStyle = "#fff"; g.font = "900 12px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(`DEV ${boss.hp}`, W/2, by + 8);
+}
+function draw(){
+  drawRoad(); if(!events) return;
+  const vis = events.filter(e=>e.z > pz - 2.5 && e.z < pz + 60).sort((a,b)=>b.z-a.z);
+  if(boss && boss.z < pz + 40 && boss.hp>0) drawBoss();
+  for(const e of vis){ if(e.t==="gate") drawGate(e); else if(e.t==="saw") drawSaw(e); else if(e.t==="enemy" && e.n>0){ const p = crowd(e.n, e.x, e.z + 0.6, "#d8443a", "#8a1a12", 1); label(p, e.n, "#c8302a"); } }
+  if(state!=="menu" && army>0){ const cz = state==="boss" ? Math.min(pz + boss.t*3, boss.z) : pz; const p = crowd(army, ax, cz, "#3a7aff", "#1a3a9a", 1); label(p, army, "#2a5cd8"); }
+  for(const f of fx){ if(f.k==="pop"){ const p = P(ax, pz); g.globalAlpha = 1 - f.t/f.life; g.fillStyle = f.good ? "#7dffa6" : "#ff7a7a"; g.font = "900 34px system-ui"; g.textAlign = "center"; g.fillText(f.txt, p.x, p.y - 120 - f.t*60); g.globalAlpha = 1; } }
+}
+let last = 0; function loop(t){ const dt = Math.min(50, t - (last||t)); last = t; update(dt); draw(); requestAnimationFrame(loop); }
+// ---------- Kontrol ----------
+let drag = null;
+cv.addEventListener("pointerdown", e=>{ drag = {x:e.clientX, tx}; OK.ctx(); });
+addEventListener("pointermove", e=>{ if(!drag) return; tx = Math.max(-0.8, Math.min(0.8, drag.tx + (e.clientX - drag.x)/(W*0.4))); });
+addEventListener("pointerup", ()=>drag = null);
+addEventListener("keydown", e=>{ if(e.key==="ArrowLeft") tx = Math.max(-0.8, tx-0.2); if(e.key==="ArrowRight") tx = Math.min(0.8, tx+0.2); });
+// ---------- Menü ----------
+function menu(){ state = "menu"; $("mCoins").textContent = `🪙 ${S.coins} · Bölüm ${S.level}`;
+  $("ups").innerHTML = UPS.map(([k,e,n,d,f])=>`<div class="up"><b>${e}</b><div>${n} <span style="color:#ffd34d">${f(S[k])}</span><small>${d}</small></div><button data-u="${k}" ${S.coins<cost(k)?"disabled":""}>🪙 ${cost(k)}</button></div>`).join("");
+  OK.show("menu"); }
+$("ups").onclick = e=>{ const b = e.target.closest("button"); if(!b || b.disabled) return; S.coins -= cost(b.dataset.u); S[b.dataset.u]++; save(); OK.sfx.good(); menu(); };
+$("playBtn").onclick = start; $("oNext").onclick = start; $("oMenu").onclick = ()=>{ OK.hide("over"); menu(); };
+function back(){ if(state==="run"||state==="boss"){ state = "menu"; menu(); } else if($("over").classList.contains("show")){ OK.hide("over"); menu(); } else OK.goCatalog(); }
+$("backBtn").onclick = back; window.onBack = ()=>{ back(); return true; };
+addEventListener("resize", resize);
+resize(); build(S.level); army = 5; ax = 0; pz = 0; fx = []; menu(); requestAnimationFrame(loop);
+window.__or = ()=>({state, army, ax, pz, len, next:events.find(e=>e.t==="gate" && !e.used && e.z>pz), boss:boss&&{hp:boss.hp}, level:S.level});
+window.__orSet = v => { tx = v; };
+}
+</script>
+</body>
+</html>

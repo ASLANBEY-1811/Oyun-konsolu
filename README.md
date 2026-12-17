@@ -1,6 +1,12 @@
 # Oyun Kutusu 🎮
 
-Tek uygulamada 37 Türkçe oyun, çalgı ve ders pratiği.
+Tek uygulamada 40 Türkçe oyun, çalgı ve ders pratiği.
+
+**v2.4 yenilikleri:**
+- **Masa Tenisi:** 3B top fiziği (yerçekimi, sekme, file, topspin/backspin), parmakla raket savurma, servis kuralları, 11 sayılık setler ve 2 fark kuralı, 4 zorlukta yapay zekâ, 1/3/5 setlik maç, antrenman modu.
+- **Şeker Diyarı** (Şeker Patlat yenilendi): 120 bölümlük harita, hamle sınırı, görevler (puan, jöle, beze, renk toplama, kiraz indirme), delikli tahtalar, kilitli şekerler, çizgili/paketli/gökkuşağı şekerler ve tüm kombinasyonları, çekiç/karıştırma/gökkuşağı yardımcıları, bölüm sonu şeker şöleni.
+- **Ordu Koşusu:** kapılardan geçerek ordunu büyüt (+, ×, −, ÷), düşman orduları, testereler, bölüm sonu dev; geliştirmeler.
+- **Minik Yolculuk:** minik arabayı sapanla fırlat; mantar ormanı, dev mutfak, arka bahçe ve oyuncak odası; gaz, fren ve havada denge; garajda geliştirme ve araba renkleri.
 
 **v2.3 yenilikleri:**
 - **Piksel Boya** (sayılarla boyama): 340'tan fazla resim (hayvanlar, yiyecekler, doğa, eşyalar, taşıtlar, sevimli) × 4 zorluk (20×20'den 48×48'e). Numaralı renge dokun, aynı numaralı kareleri dokunarak ya da sürükleyerek boya; iki parmakla yakınlaştır, kaydır; küçük önizleme ve yüzde ilerleme; 💡 ipucu, 🪣 kova, 💣 bomba; bitince boyanma animasyonu. **Kendi fotoğrafını** (kamera ya da galeri) sayılarla boyanacak resme çevirir. Günün resmi, devam eden ve tamamlanan sekmeleri.
