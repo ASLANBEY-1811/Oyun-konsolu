@@ -1,6 +1,9 @@
 # Oyun Kutusu 🎮
 
-Tek uygulamada 40 Türkçe oyun, çalgı ve ders pratiği.
+Tek uygulamada 41 Türkçe oyun, çalgı ve ders pratiği.
+
+**v2.5 yenilikleri:**
+- **Bilardo (8 top):** gerçekçi fizik (sürtünme, top-top ve bant çarpışmaları, cep ağızları), falso (takip, geri çekme, yan falso), yuvarlanan numaralı toplar, nişan rehberi (hayalet top, hedef ve beyaz top yönü), güç çubuğu, hassas nişan şeridi, top elde yerleştirme. Tam 8 top kuralları: açılış, açık masa, grup seçimi, fauller (beyaz cebe, yanlış top, temassız, bantsız), 8 topla kazanma/kaybetme. 4 zorlukta yapay zekâ, 2 oyuncu ve antrenman modu.
 
 **v2.4 yenilikleri:**
 - **Masa Tenisi:** 3B top fiziği (yerçekimi, sekme, file, topspin/backspin), parmakla raket savurma, servis kuralları, 11 sayılık setler ve 2 fark kuralı, 4 zorlukta yapay zekâ, 1/3/5 setlik maç, antrenman modu.

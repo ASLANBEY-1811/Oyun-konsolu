@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Bilardo</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{background:#101318}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#backBtn{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:6}
+#msg{position:fixed;left:0;right:0;top:44%;text-align:center;font:900 24px system-ui;color:#fff;text-shadow:0 3px 10px rgba(0,0,0,.85);pointer-events:none;z-index:7;padding:0 30px;opacity:0;transition:opacity .25s}
+#msg.on{opacity:1}
+#spinOv .card{max-width:320px}
+#spinPad{width:200px;height:200px;margin:10px auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e8e8e8 50%,#b8b8b8);position:relative;touch-action:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+#spinPad::before,#spinPad::after{content:"";position:absolute;background:rgba(0,0,0,.15)}
+#spinPad::before{left:50%;top:6%;bottom:6%;width:1px}#spinPad::after{top:50%;left:6%;right:6%;height:1px}
+#spinDot{position:absolute;width:22px;height:22px;margin:-11px;border-radius:50%;background:#e8202a;box-shadow:0 0 0 3px rgba(255,255,255,.8)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.opts button{border:none;border-radius:14px;padding:11px 6px;font-weight:900;font-family:inherit;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;font-size:14px}
+.opts button.on{background:#ffd34d;color:#3a2000}
+.opts small{display:block;font-size:11px;opacity:.8;font-weight:700}
+.lbl{font-size:12px;color:var(--muted);font-weight:900;letter-spacing:.5px;margin-top:8px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<button class="iconbtn" id="backBtn" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div id="msg"></div>
+<div class="overlay show" id="menu"><div class="card">
+  <h2>🎱 Bilardo</h2>
+  <div class="sub">Gerçek 8 top kurallarıyla bilardo. Masaya dokunarak nişan al, soldaki güç çubuğunu aşağı çekip bırakarak vur.</div>
+  <div class="lbl">MOD</div><div class="opts" id="modes"></div>
+  <div class="lbl" id="diffL">RAKİP</div><div class="opts" id="diff"></div>
+  <button class="btn" id="goBtn">▶ BAŞLA</button>
+  <div class="small" id="rec" style="margin-top:8px"></div>
+</div></div>
+<div class="overlay" id="spinOv"><div class="card"><h2>Falso</h2><div class="sub">Beyaz topun neresine vuracağını seç. Üst: takip, alt: geri çekme (draw), sağ/sol: yan falso.</div><div id="spinPad"><div id="spinDot"></div></div><button class="btn" id="spinOk">Tamam</button><button class="btn sec" id="spinReset">Ortala</button></div></div>
+<div class="overlay" id="over"><div class="card"><h2 id="oT"></h2><div class="big" id="oS"></div><div class="sub" id="oSub"></div><button class="btn" id="oAgain">↻ Yeni oyun</button><button class="btn sec" id="oMenu">Menü</button></div></div>
+<script src="ortak.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), ID = "bilardo", cv = $("cv"), g = cv.getContext("2d");
+// ---------- Masa ölçüleri (metre, 8 ft masa) ----------
+const TW = 1.12, TL = 2.24, R = 0.037, CG = 0.08, SG = 0.074, J = 1.3;
+const POCKETS = [[-0.012,-0.012,0.08],[TW+0.012,-0.012,0.08],[-0.028,TL/2,0.072],[TW+0.028,TL/2,0.072],[-0.012,TL+0.012,0.08],[TW+0.012,TL+0.012,0.08]];
+const SEGS = [];
+(function(){ const s = (a,b,c,d)=>SEGS.push([a,b,c,d]);
+  s(CG,0, TW-CG,0); s(CG,TL, TW-CG,TL);
+  s(0,CG, 0,TL/2-SG); s(0,TL/2+SG, 0,TL-CG); s(TW,CG, TW,TL/2-SG); s(TW,TL/2+SG, TW,TL-CG);
+  // cep ağızları (çeneler)
+  s(CG,0, CG-0.035*J,-0.045*J); s(TW-CG,0, TW-CG+0.035*J,-0.045*J); s(CG,TL, CG-0.035*J,TL+0.045*J); s(TW-CG,TL, TW-CG+0.035*J,TL+0.045*J);
+  s(0,CG, -0.045*J,CG-0.035*J); s(TW,CG, TW+0.045*J,CG-0.035*J); s(0,TL-CG, -0.045*J,TL-CG+0.035*J); s(TW,TL-CG, TW+0.045*J,TL-CG+0.035*J);
+  s(0,TL/2-SG, -0.045*J,TL/2-SG+0.012*J); s(0,TL/2+SG, -0.045*J,TL/2+SG-0.012*J); s(TW,TL/2-SG, TW+0.045*J,TL/2-SG+0.012*J); s(TW,TL/2+SG, TW+0.045*J,TL/2+SG-0.012*J);
+})();
+const COLORS = {1:"#f5c518",2:"#1f4fd0",3:"#d8222a",4:"#6a2a9a",5:"#ff7a1a",6:"#0f8a3a",7:"#7a1f1f",8:"#111111"};
+const ballCol = n => COLORS[n>8 ? n-8 : n];
+const DIFF = [{ad:"Kolay", ai:"Çaylak Murat", noise:0.035, guide:1},{ad:"Orta", ai:"Kahveci Hasan", noise:0.014, guide:1},{ad:"Zor", ai:"Profesör Selim", noise:0.005, guide:0.6},{ad:"Usta", ai:"Şampiyon Leyla", noise:0.0015, guide:0.35}];
+let S = Object.assign({mode:0, diff:1, wins:[0,0,0,0], played:0}, OK.load(ID+"_s", {}));
+const save = () => OK.save(ID+"_s", S);
+// ---------- Durum ----------
+let W, H, K, OX, OY, balls, cue, turn, groups, state = "menu", aim = -Math.PI/2, power = 0, spin = {x:0, y:0}, ballInHand = false, kitchen = false, shot = null, names, isBreak = true, msgT, potAnim = [], clothCv = null, lastHitSnd = 0;
+function resize(){
+  const d = devicePixelRatio||1; W = innerWidth; H = innerHeight; cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0);
+  const top = 104, bot = 58, left = 54, rail = 0.07;
+  K = Math.min((W - left - 14)/(TW + rail*2), (H - top - bot)/(TL + rail*2)); OX = left + (W - left - 14 - (TW + rail*2)*K)/2 + rail*K; OY = top + rail*K; clothCv = null;
+}
+const SX = x => OX + x*K, SY = y => OY + y*K;
+function msg(t, ms){ $("msg").textContent = t; $("msg").classList.add("on"); clearTimeout(msgT); msgT = setTimeout(()=>$("msg").classList.remove("on"), ms||1500); }
+function rack(){
+  balls = []; const dx = 2*R + 0.0005, dy = Math.sqrt(3)*R + 0.0005, apexY = TL*0.27, pos = [];
+  for(let row=0; row<5; row++) for(let i=0; i<=row; i++) pos.push([TW/2 + (i - row/2)*dx, apexY - row*dy]);
+  const nums = Array(15).fill(0); nums[0] = 1; nums[4] = 8; const [c1, c2] = Math.random()<.5 ? [2, 9] : [9, 2]; nums[10] = c1; nums[14] = c2;
+  const rest = [3,4,5,6,7,10,11,12,13,14,15].sort(()=>Math.random()-.5); for(let i=0;i<15;i++) if(!nums[i]) nums[i] = rest.shift();
+  pos.forEach(([x,y],i)=>balls.push(mkBall(nums[i], x, y)));
+  cue = mkBall(0, TW/2, TL*0.78); balls.push(cue);
+}
+function mkBall(n, x, y){ return {n, x, y, vx:0, vy:0, sp:{x:(Math.random()-.5)*0.6, y:(Math.random()-.5)*0.6}, ang:Math.random()*6.28, in:false}; }
+function newGame(){
+  rack(); fixRack(); turn = 0; groups = [null, null]; isBreak = true; ballInHand = true; kitchen = true; spin = {x:0, y:0}; power = 0; aim = -Math.PI/2; potAnim = [];
+  const D = DIFF[S.diff]; names = S.mode===0 ? ["Sen", D.ai] : S.mode===1 ? ["1. Oyuncu","2. Oyuncu"] : ["Antrenman",""];
+  OK.hide("menu"); OK.hide("over"); state = "aim"; msg(S.mode===2 ? "Serbest antrenman" : "Açılış atışı — beyaz topu yerleştirebilirsin", 2000); maybeAI();
+}
+function fixRack(){}
+// ---------- Fizik ----------
+const live = () => balls.filter(b=>!b.in);
+function moving(){ return balls.some(b=>!b.in && (b.vx||b.vy)); }
+function step(dt){
+  const L = live();
+  for(const b of L){ const sp = Math.hypot(b.vx, b.vy); if(!sp) continue;
+    const dec = (0.16 + 0.03*sp)*dt; if(sp <= dec || sp < 0.004){ b.vx = b.vy = 0; continue; } b.vx -= b.vx/sp*dec; b.vy -= b.vy/sp*dec;
+    b.x += b.vx*dt; b.y += b.vy*dt;
+    // yuvarlanma görüntüsü
+    const d = sp*dt/R; b.sp.x += b.vx/sp*d*0.5; b.sp.y += b.vy/sp*d*0.5; const m = Math.hypot(b.sp.x, b.sp.y); if(m > 1){ b.sp.x = -b.sp.x/m*(2 - m); b.sp.y = -b.sp.y/m*(2 - m); b.flip = !b.flip; }
+    b.ang += (b.vx*0.6 - b.vy*0.2)*dt/R*0.05;
+  }
+  // top-top çarpışmaları
+  for(let i=0;i<L.length;i++) for(let j=i+1;j<L.length;j++){ const a = L[i], b = L[j]; const dx = b.x - a.x, dy = b.y - a.y, d2 = dx*dx + dy*dy; if(d2 >= 4*R*R || d2===0) continue;
+    const d = Math.sqrt(d2), nx = dx/d, ny = dy/d, ov = 2*R - d; a.x -= nx*ov/2; a.y -= ny*ov/2; b.x += nx*ov/2; b.y += ny*ov/2;
+    const rv = (a.vx - b.vx)*nx + (a.vy - b.vy)*ny; if(rv <= 0) continue;
+    const e = 0.96, imp = rv*(1+e)/2; a.vx -= imp*nx; a.vy -= imp*ny; b.vx += imp*nx; b.vy += imp*ny;
+    const now = performance.now(); if(now - lastHitSnd > 25){ lastHitSnd = now; OK.tone(2400 + Math.random()*400, 0.02, "triangle", Math.min(0.3, rv*0.06)); OK.tone(1100, 0.025, "sine", Math.min(0.15, rv*0.03)); }
+    if(shot){ const other = a===cue ? b : b===cue ? a : null; if(other && !shot.first) { shot.first = other.n; applySpin(rv); } if(a===cue || b===cue || shot.first) shot.contact = true; }
+  }
+  // bantlar
+  for(const b of L){ for(const [x1,y1,x2,y2] of SEGS){ const ex = x2-x1, ey = y2-y1, l2 = ex*ex + ey*ey; let t = ((b.x-x1)*ex + (b.y-y1)*ey)/l2; t = Math.max(0, Math.min(1, t)); const qx = x1 + ex*t, qy = y1 + ey*t, dx = b.x - qx, dy = b.y - qy, d2 = dx*dx + dy*dy;
+      if(d2 >= R*R || d2===0) continue; const d = Math.sqrt(d2), nx = dx/d, ny = dy/d; b.x = qx + nx*R; b.y = qy + ny*R; const vn = b.vx*nx + b.vy*ny; if(vn >= 0) continue;
+      const tx = -ny, ty = nx, vt = b.vx*tx + b.vy*ty; let nvt = vt*0.97; if(b===cue && cue.side){ nvt += cue.side*Math.abs(vn)*0.35*(tx*0 + 1); cue.sideLeft = (cue.sideLeft||2) - 1; if(cue.sideLeft<=0) cue.side = 0; }
+      const nvn = -vn*0.8; b.vx = nvn*nx + nvt*tx; b.vy = nvn*ny + nvt*ty;
+      OK.tone(160, 0.05, "sine", Math.min(0.2, Math.abs(vn)*0.05)); if(shot && shot.contact) shot.rail = true; } }
+  // cepler
+  for(const b of L){ for(const [px,py,pr] of POCKETS){ if((b.x-px)**2 + (b.y-py)**2 < pr*pr || b.x < -0.08 || b.x > TW + 0.08 || b.y < -0.08 || b.y > TL + 0.08){ pot(b, px, py); break; } } }
+}
+function applySpin(rv){ // takip / geri çekme: beyaz topun ilk çarpışmasından sonra
+  if(!cue.follow) return; const ux = Math.cos(shot.dir), uy = Math.sin(shot.dir), k = cue.follow*Math.max(0.3, rv)*0.55;
+  cue.vx += ux*k; cue.vy += uy*k; cue.follow = 0;
+}
+function pot(b, px, py){ b.in = true; b.vx = b.vy = 0; potAnim.push({b, x:b.x, y:b.y, px, py, t:0}); OK.tone(90, 0.25, "sine", 0.3, 0, 60); OK.tone(220, 0.08, "triangle", 0.15); OK.vib(15); if(shot) shot.pots.push(b.n); }
+// ---------- Atış ----------
+function shoot(p, dir, sp){
+  if(state!=="aim" || p < 0.02) return; const v = 0.25 + p*p*7.2 + p*0.8;
+  cue.vx = Math.cos(dir)*v; cue.vy = Math.sin(dir)*v; cue.follow = sp.y; cue.side = sp.x; cue.sideLeft = 2;
+  // yan falso: hafif sapma (squirt)
+  const sq = -sp.x*0.012*p; cue.vx = Math.cos(dir + sq)*v; cue.vy = Math.sin(dir + sq)*v;
+  shot = {dir, first:null, pots:[], rail:false, contact:false, power:p, player:turn, brk:isBreak};
+  ballInHand = false; state = "moving"; OK.tone(320, 0.05, "square", 0.12 + p*0.2); OK.tone(1800, 0.02, "triangle", 0.2); OK.vib(10 + p*20); power = 0; cueAnim = 1;
+}
+let cueAnim = 0;
+function endShot(){
+  const s = shot; shot = null;
+  if(S.mode===2){ if(cue.in){ cue.in = false; placeCue(TW/2, TL*0.78); ballInHand = true; } if(live().length<=1){ msg("Tüm toplar girdi! 🎉"); setTimeout(()=>{ rack(); fixRack(); ballInHand = true; kitchen = true; }, 1200); } state = "aim"; return; }
+  const me = s.player, opp = 1 - me, pots = s.pots.filter(n=>n>0), cueIn = s.pots.includes(0);
+  const grpOf = n => n<8 ? "duz" : n>8 ? "cizgili" : "8";
+  const myG = groups[me];
+  const remaining = g2 => balls.filter(b=>!b.in && b.n>0 && grpOf(b.n)===g2).length;
+  let foul = null;
+  if(cueIn) foul = "Beyaz top cebe girdi";
+  else if(s.first===null) foul = "Hiçbir topa değmedi";
+  else if(myG && grpOf(s.first)!==myG && !(remaining(myG)===0 && s.first===8)) foul = "Önce kendi grubuna vurmalıydın";
+  else if(!myG && s.first===8 && !s.brk) foul = "Önce 8'e vurulamaz";
+  else if(!pots.length && !s.rail && !s.brk) foul = "Temastan sonra hiçbir top banda gitmedi";
+  // 8 top
+  if(pots.includes(8)){
+    if(s.brk){ respot8(); msg("8 açılışta girdi — yeniden yerleştirildi"); }
+    else { const cleared = myG && remaining(myG)===0; return gameOver(cleared && !foul ? me : opp, cleared && !foul ? "8 topu soktu!" : foul ? "8 topu faulle soktu" : "8 topu erken soktu"); }
+  }
+  // grup belirleme
+  if(!myG && !foul){ const p1 = pots.find(n=>n!==8); if(p1 && !s.brk){ groups[me] = grpOf(p1); groups[opp] = groups[me]==="duz" ? "cizgili" : "duz"; msg(`${names[me]}: ${groups[me]==="duz" ? "Düz toplar (1-7)" : "Çizgili toplar (9-15)"}`, 1800); }
+    else if(p1 && s.brk){ /* açılışta masa açık kalır */ } }
+  isBreak = false;
+  let keep = false;
+  if(!foul){ const own = groups[me]; keep = pots.some(n=>n!==8 && (!own || grpOf(n)===own)); }
+  if(cueIn){ cue.in = false; }
+  if(foul){ msg(`Faul: ${foul}. Rakibe top elde!`, 1900); turn = opp; ballInHand = true; kitchen = false; if(cue.in || cueIn){ placeCue(TW/2, TL*0.78); } OK.sfx.bad(); }
+  else if(!keep){ turn = opp; if(pots.length===0) {} }
+  else { OK.sfx.good(); }
+  if(cueIn && !ballInHand){ ballInHand = true; }
+  state = "aim"; spin = {x:0, y:0}; aim = bestDefaultAim(); maybeAI();
+}
+function respot8(){ const b = balls.find(x=>x.n===8); b.in = false; potAnim = potAnim.filter(p=>p.b!==b); let y = TL*0.25; while(live().some(o=>o!==b && Math.hypot(o.x - TW/2, o.y - y) < 2*R)) y -= 0.01; b.x = TW/2; b.y = y; b.vx = b.vy = 0; }
+function placeCue(x, y){ cue.in = false; potAnim = potAnim.filter(p=>p.b!==cue); cue.vx = cue.vy = 0; let tries = 0; while(tries++<200){ if(!live().some(o=>o!==cue && Math.hypot(o.x-x, o.y-y) < 2*R+0.002)) break; x = R + Math.random()*(TW-2*R); y = (kitchen ? TL*0.75 : R) + Math.random()*(kitchen ? TL*0.25 - R : TL - 2*R); } cue.x = x; cue.y = y; }
+function validCue(x, y){ if(x < R || x > TW - R || y < R || y > TL - R) return false; if(kitchen && y < TL*0.75) return false; return !live().some(o=>o!==cue && Math.hypot(o.x-x, o.y-y) < 2*R+0.001); }
+function gameOver(w, why){
+  state = "over"; S.played++; if(S.mode===0 && w===0) S.wins[S.diff]++; save(); OK.setBest(ID, S.wins.reduce((a,b)=>a+b,0));
+  setTimeout(()=>{ $("oT").textContent = S.mode===0 ? (w===0 ? "Kazandın! 🏆" : "Kaybettin") : `${names[w]} kazandı! 🏆`; $("oS").textContent = "🎱"; $("oSub").textContent = `${names[w===0?0:1]===names[w] ? "" : ""}${why}`; (S.mode!==0 || w===0) ? OK.sfx.win() : OK.sfx.over(); OK.show("over"); }, 700);
+}
+function bestDefaultAim(){ const own = groups[turn], targets = live().filter(b=>b.n>0 && (own ? (b.n<8 ? "duz" : b.n>8 ? "cizgili" : "8")===own : b.n!==8)); const t = targets.sort((a,b)=>Math.hypot(a.x-cue.x,a.y-cue.y) - Math.hypot(b.x-cue.x,b.y-cue.y))[0] || balls.find(b=>b.n===8 && !b.in); return t ? Math.atan2(t.y - cue.y, t.x - cue.x) : aim; }
+// ---------- Nişan hesapları ----------
+function rayCast(x, y, dir, ignore){
+  const ux = Math.cos(dir), uy = Math.sin(dir); let best = {t:Infinity};
+  for(const b of live()){ if(b===ignore) continue; const fx = b.x - x, fy = b.y - y, proj = fx*ux + fy*uy; if(proj <= 0) continue; const perp2 = fx*fx + fy*fy - proj*proj; if(perp2 > 4*R*R) continue; const t = proj - Math.sqrt(4*R*R - perp2); if(t < best.t) best = {t, ball:b}; }
+  // bant (iç sınır)
+  const ts = []; if(ux>0) ts.push((TW - R - x)/ux); if(ux<0) ts.push((R - x)/ux); if(uy>0) ts.push((TL - R - y)/uy); if(uy<0) ts.push((R - y)/uy); const tw = Math.min(...ts.filter(t=>t>0));
+  if(tw < best.t) best = {t:tw, wall:true};
+  best.x = x + ux*best.t; best.y = y + uy*best.t; return best;
+}
+// ---------- Yapay zekâ ----------
+function aiShot(){
+  const D = DIFF[S.diff], own = groups[turn], grp = n => n<8 ? "duz" : n>8 ? "cizgili" : "8";
+  let targets = live().filter(b=>b.n>0 && b.n!==8 && (!own || grp(b.n)===own)); if(own && !targets.length) targets = live().filter(b=>b.n===8); if(!own && !targets.length) targets = live().filter(b=>b.n===8);
+  if(isBreak){ return {dir:Math.atan2(TL*0.25 - cue.y, TW/2 + (Math.random()-.5)*0.01 - cue.x), p:0.95, sp:{x:0, y:0.1}}; }
+  const clear = (x1,y1,x2,y2,skip) => live().every(o=>{ if(skip.includes(o)) return true; const ex = x2-x1, ey = y2-y1, l2 = ex*ex+ey*ey; let t = ((o.x-x1)*ex + (o.y-y1)*ey)/l2; if(t<0||t>1) return true; const qx = x1+ex*t, qy = y1+ey*t; return Math.hypot(o.x-qx, o.y-qy) > 2*R*0.98; });
+  let best = null;
+  for(const b of targets) for(const [px,py] of POCKETS){
+    const tx = px + (TW/2 - px)*0.03, ty = py + (TL/2 - py)*0.015, dx = tx - b.x, dy = ty - b.y, dl = Math.hypot(dx, dy), gx = b.x - dx/dl*2*R, gy = b.y - dy/dl*2*R;
+    const cx = gx - cue.x, cy = gy - cue.y, cl = Math.hypot(cx, cy); if(cl < 1e-4) continue;
+    const cut = Math.acos(Math.max(-1, Math.min(1, (cx*dx + cy*dy)/(cl*dl)))); if(cut > 1.35) continue;
+    if(!clear(cue.x, cue.y, gx, gy, [cue, b]) || !clear(b.x, b.y, tx, ty, [b, cue])) continue;
+    // cep ağzına giriş açısı (yan cepler dik açıda zor)
+    const side = Math.abs(py - TL/2) < 0.1, entry = side ? Math.abs(dy)/dl : 1; if(side && entry > 0.75) continue;
+    const score = Math.cos(cut)*2 - (cl + dl)*0.5 - (side ? 0.3 : 0);
+    if(!best || score > best.score) best = {score, dir:Math.atan2(cy, cx), dist:cl + dl/Math.max(0.25, Math.cos(cut)), b};
+  }
+  if(best){ const p = Math.max(0.28, Math.min(0.85, 0.22 + best.dist*0.22)); return {dir:best.dir + gauss()*D.noise, p, sp:{x:0, y:(Math.random()-.5)*0.4}}; }
+  // güvenlik atışı: en yakın kendi topuna orta güçte
+  const t = targets.sort((a,b)=>Math.hypot(a.x-cue.x,a.y-cue.y) - Math.hypot(b.x-cue.x,b.y-cue.y))[0];
+  return {dir:Math.atan2(t.y - cue.y, t.x - cue.x) + gauss()*D.noise*2, p:0.45, sp:{x:0, y:0}};
+}
+function gauss(){ return (Math.random()+Math.random()+Math.random()-1.5)*1.15; }
+function aiPlaceCue(){ let best = null; for(let i=0;i<40;i++){ const x = R + Math.random()*(TW-2*R), y = (kitchen ? TL*0.76 : R) + Math.random()*(kitchen ? TL*0.24 - 2*R : TL - 2*R); if(!validCue(x, y)) continue; const ox = cue.x, oy = cue.y; cue.x = x; cue.y = y; const s = aiShot(); const val = s.p < 0.5 ? 1 : 0.5; cue.x = ox; cue.y = oy; if(!best || val > best.v) best = {v:val, x, y}; } if(best){ cue.x = best.x; cue.y = best.y; } }
+function maybeAI(){
+  if(S.mode!==0 || turn!==1 || state!=="aim") return; state = "ai";
+  setTimeout(()=>{ if(state!=="ai") return; if(ballInHand) aiPlaceCue(); const s = aiShot(); aim = s.dir; spin = s.sp; state = "aim";
+    let k = 0; const anim = setInterval(()=>{ power = Math.min(s.p, power + s.p/20); if(++k>=24){ clearInterval(anim); const p = power; power = 0; turn = 1; shoot(p, s.dir, s.sp); } }, 30); }, 900);
+}
+// ---------- Çizim ----------
+function makeCloth(){
+  const c = document.createElement("canvas"), w = Math.ceil(TW*K), h = Math.ceil(TL*K); c.width = w; c.height = h; const x = c.getContext("2d");
+  const gr = x.createRadialGradient(w/2, h/2, 10, w/2, h/2, Math.max(w,h)*0.7); gr.addColorStop(0,"#1f8a5a"); gr.addColorStop(1,"#0e5a3a"); x.fillStyle = gr; x.fillRect(0,0,w,h);
+  const id = x.getImageData(0,0,w,h); for(let i=0;i<id.data.length;i+=4){ const n = (Math.random()-.5)*14; id.data[i] += n; id.data[i+1] += n; id.data[i+2] += n; } x.putImageData(id, 0, 0);
+  x.strokeStyle = "rgba(255,255,255,.18)"; x.lineWidth = 1; x.beginPath(); x.moveTo(0, h*0.75); x.lineTo(w, h*0.75); x.stroke();
+  x.fillStyle = "rgba(255,255,255,.35)"; [[w/2, h*0.25],[w/2, h*0.75],[w/2, h/2]].forEach(([a,b])=>{ x.beginPath(); x.arc(a, b, 2, 0, 7); x.fill(); });
+  return c;
+}
+function drawTable(){
+  const rw = 0.075*K;
+  // ahşap çerçeve
+  const fx = SX(0) - rw - 10, fy = SY(0) - rw - 10, fw = TW*K + rw*2 + 20, fh = TL*K + rw*2 + 20;
+  const wood = g.createLinearGradient(fx, 0, fx + fw, 0); wood.addColorStop(0,"#5a2e14"); wood.addColorStop(0.5,"#8a4a22"); wood.addColorStop(1,"#4a2410");
+  g.fillStyle = wood; rr(fx, fy, fw, fh, 18); g.fill(); g.strokeStyle = "rgba(255,220,170,.25)"; g.lineWidth = 2; g.stroke();
+  // bantlar (yeşil)
+  g.fillStyle = "#0b4a2e"; g.fillRect(SX(0) - rw*0.55, SY(0) - rw*0.55, TW*K + rw*1.1, TL*K + rw*1.1);
+  // elmaslar
+  g.fillStyle = "#f0e0b0"; for(let i=1;i<4;i++){ const x = SX(TW*i/4); dia(x, SY(0) - rw*0.85); dia(x, SY(TL) + rw*0.85); } for(let i=1;i<8;i++){ if(i===4) continue; const y = SY(TL*i/8); dia(SX(0) - rw*0.85, y); dia(SX(TW) + rw*0.85, y); }
+  if(!clothCv) clothCv = makeCloth(); g.drawImage(clothCv, SX(0), SY(0));
+  // bant kenar gölgesi
+  g.strokeStyle = "rgba(0,0,0,.35)"; g.lineWidth = 3; g.strokeRect(SX(0) + 1.5, SY(0) + 1.5, TW*K - 3, TL*K - 3);
+  // cepler
+  for(const [px,py,pr] of POCKETS){ const gr = g.createRadialGradient(SX(px), SY(py), 1, SX(px), SY(py), pr*K*1.05); gr.addColorStop(0,"#000"); gr.addColorStop(0.8,"#111"); gr.addColorStop(1,"#3a2a1a");
+    g.fillStyle = gr; g.beginPath(); g.arc(SX(px), SY(py), pr*K*1.02, 0, 7); g.fill(); }
+  // çene çizgileri
+  g.strokeStyle = "#0b4a2e"; g.lineWidth = 0.012*K; g.lineCap = "round"; for(const [a,b,c,d] of SEGS.slice(6)){ g.beginPath(); g.moveTo(SX(a), SY(b)); g.lineTo(SX(c), SY(d)); g.stroke(); }
+}
+function dia(x, y){ g.beginPath(); g.moveTo(x, y-4); g.lineTo(x+3, y); g.lineTo(x, y+4); g.lineTo(x-3, y); g.closePath(); g.fill(); }
+function rr(x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
+function drawBall(b, x, y, r, alpha){
+  g.globalAlpha = alpha==null ? 1 : alpha;
+  g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.ellipse(x + r*0.25, y + r*0.3, r*1.02, r*0.92, 0, 0, 7); g.fill();
+  g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip();
+  const stripe = b.n > 8, base = b.n===0 ? "#f8f4e8" : stripe ? "#f8f4e8" : ballCol(b.n);
+  g.fillStyle = base; g.fillRect(x - r, y - r, 2*r, 2*r);
+  const sx = x + b.sp.x*r, sy = y + b.sp.y*r, vis = Math.max(0, 1 - (b.sp.x**2 + b.sp.y**2));
+  if(stripe){ g.save(); g.translate(sx, sy); g.rotate(Math.atan2(b.sp.y, b.sp.x) + Math.PI/2); g.fillStyle = ballCol(b.n); g.fillRect(-r*2, -r*0.55, r*4, r*1.1); g.restore();
+    if(b.flip){ /* arka yüz: bant yine görünür */ } }
+  if(b.n>0 && !b.flip){ const dr = r*0.48*Math.sqrt(vis); if(dr > 1){ g.fillStyle = "#fff"; g.beginPath(); g.ellipse(sx, sy, dr, dr, 0, 0, 7); g.fill(); g.fillStyle = "#111"; g.font = `900 ${dr*1.2}px system-ui`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(b.n, sx, sy + dr*0.06); } }
+  if(b.n===0){ g.fillStyle = "rgba(220,30,40,.6)"; g.beginPath(); g.arc(sx, sy, r*0.12*Math.sqrt(vis)+0.5, 0, 7); g.fill(); }
+  const sh = g.createRadialGradient(x - r*0.35, y - r*0.4, r*0.05, x, y, r*1.05); sh.addColorStop(0,"rgba(255,255,255,.55)"); sh.addColorStop(0.25,"rgba(255,255,255,.08)"); sh.addColorStop(0.75,"rgba(0,0,0,0)"); sh.addColorStop(1,"rgba(0,0,0,.45)");
+  g.fillStyle = sh; g.fillRect(x - r, y - r, 2*r, 2*r); g.restore();
+  g.fillStyle = "rgba(255,255,255,.9)"; g.beginPath(); g.ellipse(x - r*0.38, y - r*0.42, r*0.18, r*0.12, -0.6, 0, 7); g.fill();
+  g.globalAlpha = 1;
+}
+function drawGuide(){
+  if(state!=="aim" || moving() || cue.in) return; if(S.mode===0 && turn===1) return;
+  const D = DIFF[S.diff], gl = S.mode===0 ? D.guide : 1, hit = rayCast(cue.x, cue.y, aim, cue);
+  g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 2; g.setLineDash([]); g.beginPath(); g.moveTo(SX(cue.x), SY(cue.y)); g.lineTo(SX(hit.x), SY(hit.y)); g.stroke();
+  g.beginPath(); g.arc(SX(hit.x), SY(hit.y), R*K, 0, 7); g.stroke();
+  if(hit.ball){ const nx = hit.ball.x - hit.x, ny = hit.ball.y - hit.y, nl = Math.hypot(nx, ny), ux = nx/nl, uy = ny/nl, L = 0.35*gl;
+    const own = groups[turn], grp = n => n<8 ? "duz" : n>8 ? "cizgili" : "8", ok = !own ? hit.ball.n!==8 || false : grp(hit.ball.n)===own || (hit.ball.n===8 && !live().some(b=>b.n>0 && b.n!==8 && grp(b.n)===own));
+    g.strokeStyle = ok || !own ? "rgba(255,255,255,.9)" : "rgba(255,80,80,.9)"; g.beginPath(); g.moveTo(SX(hit.ball.x), SY(hit.ball.y)); g.lineTo(SX(hit.ball.x + ux*L), SY(hit.ball.y + uy*L)); g.stroke();
+    const dx = Math.cos(aim), dy = Math.sin(aim), dot = dx*ux + dy*uy; let tx = dx - dot*ux, ty = dy - dot*uy; const tl = Math.hypot(tx, ty);
+    if(tl > 0.02){ tx /= tl; ty /= tl; g.strokeStyle = "rgba(160,220,255,.6)"; g.setLineDash([4,4]); g.beginPath(); g.moveTo(SX(hit.x), SY(hit.y)); g.lineTo(SX(hit.x + tx*L*0.6*tl), SY(hit.y + ty*L*0.6*tl)); g.stroke(); g.setLineDash([]); }
+    if(!ok && own){ g.strokeStyle = "#ff4a4a"; g.lineWidth = 3; const cx = SX(hit.x), cy = SY(hit.y), s = R*K*0.7; g.beginPath(); g.moveTo(cx-s, cy-s); g.lineTo(cx+s, cy+s); g.moveTo(cx+s, cy-s); g.lineTo(cx-s, cy+s); g.stroke(); } }
+}
+function drawCue(){
+  if(cue.in || (state!=="aim" && cueAnim<=0)) return; const ux = Math.cos(aim), uy = Math.sin(aim), back = R*1.4 + power*0.22 + (cueAnim>0 ? -cueAnim*0.03 : 0);
+  const sx = cue.x - ux*back, sy = cue.y - uy*back, L = 1.45, ex = sx - ux*L, ey = sy - uy*L;
+  g.lineCap = "round";
+  g.strokeStyle = "rgba(0,0,0,.3)"; g.lineWidth = 0.022*K; g.beginPath(); g.moveTo(SX(sx)+5, SY(sy)+6); g.lineTo(SX(ex)+5, SY(ey)+6); g.stroke();
+  const gr = g.createLinearGradient(SX(sx), SY(sy), SX(ex), SY(ey)); gr.addColorStop(0,"#f0f0f0"); gr.addColorStop(0.015,"#2a7ad8"); gr.addColorStop(0.03,"#f2deb0"); gr.addColorStop(0.62,"#d8b078"); gr.addColorStop(0.66,"#1a1a1a"); gr.addColorStop(0.7,"#8a2a1a"); gr.addColorStop(1,"#3a1208");
+  g.strokeStyle = gr; g.lineWidth = 0.016*K; g.beginPath(); g.moveTo(SX(sx), SY(sy)); g.lineTo(SX(sx - ux*L*0.6), SY(sy - uy*L*0.6)); g.stroke();
+  g.lineWidth = 0.024*K; g.beginPath(); g.moveTo(SX(sx - ux*L*0.6), SY(sy - uy*L*0.6)); g.lineTo(SX(ex), SY(ey)); g.stroke();
+}
+function drawHUD(){
+  const top = Math.max(10, 0) + 52; g.textBaseline = "middle";
+  if(S.mode===2){ g.fillStyle = "#fff"; g.font = "900 16px system-ui"; g.textAlign = "center"; g.fillText(`Antrenman · Masada ${live().filter(b=>b.n>0).length} top`, W/2, 30); }
+  else for(let p=0;p<2;p++){ const x = p===0 ? 60 : W/2 + 6, w = W/2 - 66 + (p===0 ? 0 : 54), y = 10, act = turn===p && state!=="over";
+    g.fillStyle = act ? (p===0 ? "rgba(220,50,60,.9)" : "rgba(40,80,200,.9)") : "rgba(255,255,255,.08)"; rr(x, y, w, 44, 12); g.fill();
+    if(act){ g.strokeStyle = "#ffd34d"; g.lineWidth = 2; g.stroke(); }
+    g.fillStyle = "#fff"; g.font = "900 13px system-ui"; g.textAlign = "left"; g.fillText((act ? "▶ " : "") + names[p], x + 8, y + 13);
+    const grp = groups[p]; const list = grp ? (grp==="duz" ? [1,2,3,4,5,6,7] : [9,10,11,12,13,14,15]) : []; const rad = Math.min(7.5, (w - 16)/16);
+    if(!grp){ g.font = "700 11px system-ui"; g.fillStyle = "rgba(255,255,255,.7)"; g.fillText("Masa açık", x + 8, y + 32); }
+    list.forEach((n,i)=>{ const b = balls.find(q=>q.n===n), cx = x + 8 + rad + i*(rad*2 + 2), cy = y + 32; if(b.in){ g.fillStyle = "rgba(255,255,255,.15)"; g.beginPath(); g.arc(cx, cy, rad, 0, 7); g.fill(); } else drawBall({n, sp:{x:0,y:0}}, cx, cy, rad); });
+    if(grp && list.every(n=>balls.find(q=>q.n===n).in)){ drawBall({n:8, sp:{x:0,y:0}}, x + w - 16, y + 32, rad); } }
+  // güç çubuğu
+  const bx = 14, by = OY, bh = TL*K*0.62; g.fillStyle = "rgba(255,255,255,.1)"; rr(bx, by, 30, bh, 15); g.fill();
+  const pg = g.createLinearGradient(0, by, 0, by + bh); pg.addColorStop(0,"#5ce07c"); pg.addColorStop(0.6,"#ffd34d"); pg.addColorStop(1,"#ff3a3a"); g.fillStyle = pg; rr(bx + 4, by + 4, 22, Math.max(0, (bh - 8)*power), 11); g.fill();
+  g.fillStyle = "#fff"; g.font = "900 11px system-ui"; g.textAlign = "center"; g.fillText("GÜÇ", bx + 15, by + bh + 14); g.fillText("⬇ çek", bx + 15, by + bh + 30);
+  // falso düğmesi
+  const sx = 29, sy = by + bh + 70; drawBall({n:0, sp:{x:0,y:0}}, sx, sy, 20); g.fillStyle = "#e8202a"; g.beginPath(); g.arc(sx + spin.x*14, sy - spin.y*14, 4.5, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "800 10px system-ui"; g.fillText("FALSO", sx, sy + 32);
+  // ince ayar
+  const fy = SY(TL) + 0.075*K + 26; if(fy < H - 10){ g.fillStyle = "rgba(255,255,255,.1)"; rr(OX, fy - 14, TW*K, 28, 14); g.fill(); g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1; for(let i=0;i<40;i++){ const x = OX + ((i*14 + fineOff) % (TW*K)); g.beginPath(); g.moveTo(x, fy - 8); g.lineTo(x, fy + 8); g.stroke(); } g.fillStyle = "rgba(255,255,255,.7)"; g.font = "800 10px system-ui"; g.fillText("◀ hassas nişan ▶", OX + TW*K/2, fy); }
+  if(ballInHand && state==="aim" && !(S.mode===0 && turn===1)){ g.strokeStyle = "rgba(255,211,77,.8)"; g.lineWidth = 2; g.setLineDash([3,3]); g.beginPath(); g.arc(SX(cue.x), SY(cue.y), R*K*1.8, 0, 7); g.stroke(); g.setLineDash([]); if(kitchen){ g.strokeStyle = "rgba(255,211,77,.35)"; g.beginPath(); g.moveTo(SX(0), SY(TL*0.75)); g.lineTo(SX(TW), SY(TL*0.75)); g.stroke(); } }
+}
+let fineOff = 0;
+function draw(){
+  g.fillStyle = "#101318"; g.fillRect(0,0,W,H); const lg = g.createRadialGradient(W/2, H/2, 10, W/2, H/2, H*0.7); lg.addColorStop(0,"rgba(255,240,200,.12)"); lg.addColorStop(1,"rgba(0,0,0,0)"); g.fillStyle = lg; g.fillRect(0,0,W,H);
+  if(!balls) return; drawTable();
+  for(const p of potAnim){ const t = Math.min(1, p.t); drawBall(p.b, SX(p.x + (p.px - p.x)*t), SY(p.y + (p.py - p.y)*t), R*K*(1 - t*0.35), 1 - t); }
+  drawGuide();
+  for(const b of balls) if(!b.in) drawBall(b, SX(b.x), SY(b.y), R*K);
+  drawCue(); drawHUD();
+}
+let last = 0;
+function loop(t){ const dt = Math.min(0.033, (t - (last||t))/1000); last = t;
+  if(state==="moving"){ const ff = window.__fast||1, n = 40*ff; for(let i=0;i<n;i++) step(dt/40); if(!moving()){ endShot(); } }
+  for(const p of potAnim) p.t += dt*3; potAnim = potAnim.filter(p=>p.t < 1);
+  if(cueAnim > 0) cueAnim = Math.max(0, cueAnim - dt*5);
+  try{ draw(); }catch(e){} requestAnimationFrame(loop); }
+// ---------- Kontroller ----------
+let drag = null;
+cv.addEventListener("pointerdown", e=>{
+  if(state!=="aim" || (S.mode===0 && turn===1)) return; OK.ctx(); const x = e.clientX, y = e.clientY; cv.setPointerCapture(e.pointerId);
+  const bh = TL*K*0.62; if(x < 52 && y >= OY - 10 && y <= OY + bh + 10){ drag = {k:"power", y0:y}; return; }
+  if(x < 56 && y > OY + bh + 40 && y < OY + bh + 110){ openSpin(); return; }
+  const fy = SY(TL) + 0.075*K + 26; if(Math.abs(y - fy) < 20 && x > OX && x < OX + TW*K){ drag = {k:"fine", x0:x, a0:aim}; return; }
+  const tx = (x - OX)/K, ty = (y - OY)/K;
+  if(ballInHand && Math.hypot(tx - cue.x, ty - cue.y) < R*3){ drag = {k:"cue"}; return; }
+  drag = {k:"aim"}; setAim(tx, ty);
+});
+cv.addEventListener("pointermove", e=>{ if(!drag) return; const x = e.clientX, y = e.clientY;
+  if(drag.k==="power"){ power = Math.max(0, Math.min(1, (y - drag.y0)/(TL*K*0.5))); }
+  else if(drag.k==="fine"){ aim = drag.a0 + (x - drag.x0)*0.0012; fineOff = (x - drag.x0)*0.5; }
+  else if(drag.k==="cue"){ const tx = (x - OX)/K, ty = (y - OY)/K; if(validCue(tx, ty)){ cue.x = tx; cue.y = ty; } }
+  else setAim((x - OX)/K, (y - OY)/K); });
+cv.addEventListener("pointerup", ()=>{ if(drag && drag.k==="power"){ const p = power; if(p > 0.03) shoot(p, aim, spin); else power = 0; } drag = null; });
+function setAim(tx, ty){ if(Math.hypot(tx - cue.x, ty - cue.y) > R*0.5) aim = Math.atan2(ty - cue.y, tx - cue.x); }
+function openSpin(){ OK.show("spinOv"); placeDot(); }
+function placeDot(){ const d = $("spinDot"); d.style.left = (50 + spin.x*42) + "%"; d.style.top = (50 - spin.y*42) + "%"; }
+$("spinPad").addEventListener("pointerdown", e=>{ const set = ev=>{ const r = $("spinPad").getBoundingClientRect(); let x = ((ev.clientX - r.left)/r.width - 0.5)/0.42, y = -((ev.clientY - r.top)/r.height - 0.5)/0.42; const m = Math.hypot(x, y); if(m > 1){ x /= m; y /= m; } spin = {x, y}; placeDot(); }; set(e); const mv = ev=>set(ev); $("spinPad").addEventListener("pointermove", mv); addEventListener("pointerup", ()=>$("spinPad").removeEventListener("pointermove", mv), {once:true}); });
+$("spinOk").onclick = ()=>OK.hide("spinOv"); $("spinReset").onclick = ()=>{ spin = {x:0, y:0}; placeDot(); };
+// ---------- Menü ----------
+function menu(){ state = "menu";
+  $("modes").innerHTML = [["Yapay zekâya karşı","Tek oyuncu"],["2 Oyuncu","Aynı cihazda sırayla"],["Antrenman","Kural yok, serbest"]].map(([n,s],i)=>`<button data-m="${i}" class="${i===S.mode?"on":""}">${n}<small>${s}</small></button>`).join("");
+  $("diff").innerHTML = DIFF.map((d,i)=>`<button data-d="${i}" class="${i===S.diff?"on":""}">${d.ad}<small>${d.ai} · ${S.wins[i]} galibiyet</small></button>`).join("");
+  $("diff").style.display = $("diffL").style.display = S.mode===0 ? "" : "none"; $("rec").textContent = `Oynanan oyun: ${S.played}`; OK.show("menu"); }
+$("modes").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; S.mode = +b.dataset.m; save(); menu(); };
+$("diff").onclick = e=>{ const b = e.target.closest("button"); if(!b) return; S.diff = +b.dataset.d; save(); menu(); };
+$("goBtn").onclick = newGame; $("oAgain").onclick = newGame; $("oMenu").onclick = ()=>{ OK.hide("over"); menu(); };
+function back(){ if($("spinOv").classList.contains("show")){ OK.hide("spinOv"); return; } if(state==="aim"||state==="moving"||state==="ai"){ menu(); } else if($("over").classList.contains("show")){ OK.hide("over"); menu(); } else OK.goCatalog(); }
+$("backBtn").onclick = back; window.onBack = ()=>{ back(); return true; };
+addEventListener("resize", resize);
+resize(); rack(); fixRack(); names = ["",""]; groups = [null,null]; turn = 0; menu(); requestAnimationFrame(loop);
+window.__bi = { st:()=>({state, turn, groups, isBreak, ballInHand, live:live().map(b=>b.n), cue:{x:cue.x,y:cue.y}, mode:S.mode}), shoot:(p,d,sx,sy)=>shoot(p, d, {x:sx||0, y:sy||0}), ai:()=>aiShot(), setMode:m=>{ S.mode = m; }, balls:()=>balls.map(b=>({n:b.n,x:b.x,y:b.y,in:b.in})), step:dt=>step(dt) };
+}
+</script>
+</body>
+</html>

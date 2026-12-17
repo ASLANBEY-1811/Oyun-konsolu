@@ -129,7 +129,7 @@ header .sp{flex:1}
   <input id="search" type="search" placeholder="🔍 Oyun ara…" autocomplete="off" aria-label="Oyun ara">
   <div id="chips" class="chips"></div>
   <div id="grid"></div>
-  <div class="foot">Oyun Kutusu v2.4</div>
+  <div class="foot">Oyun Kutusu v2.5</div>
 </div>
 
 <div class="overlay" id="profOv"><div class="card" style="max-height:88vh;overflow:auto">
@@ -165,6 +165,7 @@ const B = (c1,c2)=>`linear-gradient(160deg,${c1},${c2})`;
 // Küçük çizimler
 const blk = (x,y,s,c)=>`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s*.2}" fill="${c}"/><rect x="${x+s*.12}" y="${y+s*.1}" width="${s*.76}" height="${s*.22}" rx="${s*.1}" fill="#fff" opacity=".35"/>`;
 const ART = {
+  bilardo: `<svg viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="10" fill="#7a3a18"/><rect x="16" y="16" width="68" height="68" rx="3" fill="#1f8a5a"/>${[[16,16],[84,16],[16,84],[84,84],[16,50],[84,50]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5.5" fill="#000"/>`).join("")}${[[50,34,"#f5c518"],[44.5,26,"#d8222a"],[55.5,26,"#1f4fd0"],[50,26,"#111"],[39,18.5,"#0f8a3a"],[61,18.5,"#ff7a1a"]].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="5" fill="${c}"/><circle cx="${x-1.5}" cy="${y-1.5}" r="1.5" fill="#fff" opacity=".6"/>`).join("")}<circle cx="50" cy="66" r="5" fill="#f8f4e8"/><path d="M50 72 L58 98" stroke="#d8b078" stroke-width="3.5" stroke-linecap="round"/><path d="M50 60 L50 40" stroke="#fff" stroke-width="1" stroke-dasharray="2 2"/></svg>`,
   masatenisi: `<svg viewBox="0 0 100 100"><path d="M20 70 L80 70 L68 38 L32 38 Z" fill="#1f5ac8" stroke="#fff" stroke-width="2"/><path d="M50 38 V70" stroke="#fff" stroke-width="1.5"/><rect x="26" y="50" width="48" height="6" fill="rgba(0,0,0,.5)"/><path d="M26 50 H74" stroke="#fff" stroke-width="2"/><circle cx="58" cy="30" r="4" fill="#ffb050"/><g transform="rotate(-30 30 78)"><ellipse cx="30" cy="78" rx="11" ry="12" fill="#d8303a" stroke="#222" stroke-width="2"/><rect x="27" y="89" width="6" height="10" fill="#c89a5a"/></g></svg>`,
   ordu: `<svg viewBox="0 0 100 100"><path d="M30 10 L70 10 L95 95 L5 95 Z" fill="#6e6660"/><rect x="14" y="40" width="34" height="18" fill="#2f7aff" opacity=".85"/><rect x="52" y="40" width="34" height="18" fill="#e8323c" opacity=".85"/><text x="31" y="54" font-size="12" font-weight="900" fill="#fff" text-anchor="middle" font-family="system-ui">×2</text><text x="69" y="54" font-size="12" font-weight="900" fill="#fff" text-anchor="middle" font-family="system-ui">−5</text>${[...Array(9)].map((_,i)=>`<circle cx="${40+(i%3)*10}" cy="${74+((i/3)|0)*7}" r="4" fill="#3a7aff"/>`).join("")}${[...Array(5)].map((_,i)=>`<circle cx="${42+i*4}" cy="22" r="2.5" fill="#d8443a"/>`).join("")}</svg>`,
   minik: `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="72" rx="44" ry="10" fill="#c99a68"/><ellipse cx="50" cy="70" rx="44" ry="8" fill="#9a6a40"/><path d="M70 64 L90 64 L90 56 Z" fill="#ffc21a"/><g transform="translate(40 52) rotate(-10)"><path d="M-18 4 Q-19 -6 -12 -7 L-6 -7 L-3 -11 L5 -11 L8 -6 Q17 -6 19 -1 L19 3 Q0 5 -18 4Z" fill="#2a5cff"/><rect x="-15" y="-4" width="30" height="2" fill="#fff"/><circle cx="-10" cy="5" r="5" fill="#1a1a1f"/><circle cx="11" cy="5" r="5" fill="#1a1a1f"/><circle cx="0" cy="-15" r="3.5" fill="#ffd0a8"/><path d="M-12 -8 Q-16 -22 -18 -30" stroke="#222" stroke-width="1"/><circle cx="-18" cy="-30" r="2" fill="#e8202a"/></g></svg>`,
@@ -225,7 +226,8 @@ const GAMES = [
   {sec:"En Çok Oynananlar", id:"tetris", url:"games/tetris.html", name:"Blok Düşür", desc:"Satırları tamamla, hızlan.", bg:B("#2c3e7a","#16213e"), best:()=>load(P+"tetris_best",0), fmt:v=>`👑 ${v}`},
   {sec:"En Çok Oynananlar", id:"renk", url:"games/renk.html", name:"Renk Sıralama", desc:"Renkleri tüplere ayır. Sonsuz bölüm.", bg:B("#1b6b9a","#0c3550"), best:()=>load(P+"renk_best",0), fmt:v=>`🧪 ${v}. bölüm`},
   {sec:"En Çok Oynananlar", id:"blok", url:"games/blok.html", name:"Blok Patlat", desc:"Yerleştir, satırları patlat.", bg:B("#7b5cff","#4a2fd0"), best:()=>load("blokpatlat_best",0), fmt:v=>`👑 ${v}`},
-  {sec:"Kart ve Masa", wide:true, id:"solitaire", url:"games/solitaire.html", name:"Solitaire", desc:"Klasik Klondike sabır oyunu. 1 veya 3 kart çekme, geri al, ipucu ve otomatik bitirme.", bg:B("#1f7a45","#0b3d22"), best:()=>load(P+"solitaire_best",0), fmt:v=>`🏆 ${v} galibiyet`, badge:"YENİ"},
+  {sec:"Kart ve Masa", wide:true, id:"bilardo", url:"games/bilardo.html", name:"Bilardo", desc:"Gerçek 8 top kuralları: açılış, grup seçimi, fauller, top elde. Gerçekçi fizik, falso (takip, geri çekme, yan), nişan rehberi, 4 zorlukta yapay zekâ, 2 oyuncu ve antrenman.", bg:B("#1f8a5a","#0b3a22"), best:()=>load(P+"bilardo_best",0), fmt:v=>`🏆 ${v} galibiyet`, badge:"YENİ"},
+  {sec:"Kart ve Masa", id:"solitaire", url:"games/solitaire.html", name:"Solitaire", desc:"Klasik Klondike sabır oyunu. 1 veya 3 kart çekme, geri al, ipucu ve otomatik bitirme.", bg:B("#1f7a45","#0b3d22"), best:()=>load(P+"solitaire_best",0), fmt:v=>`🏆 ${v} galibiyet`, badge:"YENİ"},
   {sec:"Kart ve Masa", id:"dama", url:"games/dama.html", name:"Türk Daması", desc:"Mecburi alma, dama taşı. 4 zorluk.", bg:B("#b07a3e","#4a2c12"), best:()=>load(P+"dama_best",0), fmt:v=>`🏆 ${v} galibiyet`, badge:"YENİ"},
   {sec:"Kart ve Masa", id:"satranc", url:"games/satranc.html", name:"Satranç", desc:"Yapay zekâya karşı, 3 zorluk + 2 kişilik.", bg:B("#8a6a4a","#3a2a1a"), best:()=>load(P+"satranc_best",0), fmt:v=>`🏆 ${v} galibiyet`},
   {sec:"Kart ve Masa", id:"xox", url:"games/xox.html", name:"XOX", desc:"Bilgisayara ya da arkadaşına karşı.", bg:B("#5466d6","#2f3ea3"), best:()=>load(P+"xox_best",0), fmt:v=>`🏆 ${v} galibiyet`},
@@ -249,7 +251,7 @@ const GAMES = [
   {sec:"Arcade", id:"yilan", url:"games/yilan.html", name:"Yılan", desc:"Elmaları ye, uza, çarpma.", bg:B("#35b56a","#1f7a45"), best:()=>load(P+"yilan_best",0), fmt:v=>`👑 ${v}`},
 ];
 // ---------- Akıllı katalog: etiketler, arama, filtre, favori, profil, başarım, görev ----------
-const TAG = {ders:"egitim", iq:"zeka", cark:"zeka", bilgi:"egitim", nota:"muzik", calgi:"muzik", seker:"bulmaca", tetris:"bulmaca", renk:"bulmaca", blok:"bulmaca", kelimelik:"zeka", sudoku:"zeka", kaydir:"bulmaca", "2048":"bulmaca", mayin:"zeka", hafiza:"zeka", xox:"zeka kart", hizlimat:"egitim", araba:"aksiyon", ucankus:"aksiyon arcade", yilan:"aksiyon arcade", satranc:"zeka kart", penalti:"spor", basket:"spor", uzay:"aksiyon", macera:"macera", masatenisi:"spor", ordu:"aksiyon arcade", minik:"macera aksiyon", piksel:"cocuk bulmaca", boyama:"cocuk", pasta:"cocuk egitim", alfabe:"cocuk egitim", sayilar:"cocuk egitim", solitaire:"kart", dama:"kart zeka", balon:"bulmaca arcade", tugla:"arcade aksiyon", meyve:"arcade aksiyon", kule:"arcade"};
+const TAG = {ders:"egitim", iq:"zeka", cark:"zeka", bilgi:"egitim", nota:"muzik", calgi:"muzik", seker:"bulmaca", tetris:"bulmaca", renk:"bulmaca", blok:"bulmaca", kelimelik:"zeka", sudoku:"zeka", kaydir:"bulmaca", "2048":"bulmaca", mayin:"zeka", hafiza:"zeka", xox:"zeka kart", hizlimat:"egitim", araba:"aksiyon", ucankus:"aksiyon arcade", yilan:"aksiyon arcade", satranc:"zeka kart", penalti:"spor", basket:"spor", uzay:"aksiyon", macera:"macera", bilardo:"kart spor", masatenisi:"spor", ordu:"aksiyon arcade", minik:"macera aksiyon", piksel:"cocuk bulmaca", boyama:"cocuk", pasta:"cocuk egitim", alfabe:"cocuk egitim", sayilar:"cocuk egitim", solitaire:"kart", dama:"kart zeka", balon:"bulmaca arcade", tugla:"arcade aksiyon", meyve:"arcade aksiyon", kule:"arcade"};
 const CHIPS = [["hepsi","Tümü"],["fav","⭐ Favoriler"],["zeka","🧠 Zeka"],["egitim","🎓 Eğitim"],["cocuk","🎀 Minikler"],["bulmaca","🧩 Bulmaca"],["kart","🃏 Kart ve Masa"],["arcade","🕹️ Arcade"],["muzik","🎵 Müzik"],["spor","⚽ Spor"],["aksiyon","🚀 Aksiyon"],["macera","🗺️ Macera"]];
 const fileId = g => g.url.split("/").pop().replace(".html","");
 let filter = "hepsi", query = "", favs = load(P+"favs", []);
@@ -287,6 +289,7 @@ function achievements(){
     ["🏀","Basketçi","Basketbolda 80 puan", b("basket")/80],
     ["🚀","Galaksi Koruyucu","Uzay Savunması'nda 10.000 puan", b("uzay")/10000],
     ["🗺️","Kâşif","Macera Koşusu'nda 10. bölüm", b("macera")/10],
+    ["🎱","Bilardo Ustası","Bilardoda yapay zekâyı 3 kez yen", b("bilardo")/3],
     ["🏓","Pinpon Ustası","Masa Tenisi'nde 3 maç kazan", b("masatenisi")/3],
     ["⚔️","Komutan","Ordu Koşusu'nda 10. bölüm", b("ordu")/10],
     ["🚙","Uzun Yol","Minik Yolculuk'ta 1.000 m", b("minik")/1000],
